@@ -338,7 +338,7 @@ async def sanctions_screen(
     return fleet_response(data, source="ofac_local", endpoint="/sanctions/screen")
 
 
-@router.get("/intelligence/entity")
+@router.get("/intelligence/entity", tags=["intelligence"])
 async def entity_intelligence(
     name: str = Query(..., description="Business or entity name"),
     state: str = Query(None, description="Two-letter state code"),
