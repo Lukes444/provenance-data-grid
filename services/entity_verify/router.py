@@ -113,12 +113,13 @@ async def entity_federal(
     return fleet_response(data, source="sam.gov", endpoint="/entity/federal")
 
 
-@router.get("/address/lookup")
+@router.get("/address/lookup", include_in_schema=False)
 async def address_lookup(
     address: str = Query(..., description="Street address"),
     state: str = Query(..., description="Two-letter state code (CT, MA, ME, NH, RI, VT)"),
 ):
-    """Look up property data for an address. Currently covers New England (CT, MA, ME, NH, RI, VT)."""
+    """DISABLED: Property data last updated July 2026. Will re-enable when data is refreshed.
+    Hidden from OpenAPI docs but still callable for testing."""
     state = state.upper()
     supported = {"CT", "MA", "ME", "NH", "RI", "VT"}
     if state not in supported:

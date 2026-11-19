@@ -223,7 +223,7 @@ async def news_headlines(
     return fleet_response(data, source="google-news", endpoint="/news/headlines")
 
 
-@router.get("/news/trending")
+@router.get("/news/trending", include_in_schema=False)
 async def news_trending(
     limit: int = Query(10, ge=1, le=25),
 ):
