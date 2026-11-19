@@ -3,8 +3,11 @@
 import time
 from contextlib import asynccontextmanager
 
+from pathlib import Path
+
 from fastapi import FastAPI, Request
-from fastapi.responses import ORJSONResponse
+from fastapi.responses import ORJSONResponse, HTMLResponse
+from fastapi.staticfiles import StaticFiles
 
 from core.config import settings, is_service_enabled
 from core.metrics import metrics
@@ -72,6 +75,19 @@ if is_service_enabled("entity_verify"):
 if is_service_enabled("prediction_markets"):
     from services.prediction_markets.router import router as prediction_markets_router
     app.include_router(prediction_markets_router)
+
+
+# --- Trust page ---
+
+STATIC_DIR = Path(__file__).parent / "static"
+
+
+@app.get("/", response_class=HTMLResponse, include_in_schema=False)
+async def trust_page():
+    index = STATIC_DIR / "index.html"
+    if index.exists():
+        return HTMLResponse(content=index.read_text())
+    return HTMLResponse(content="<h1>Fleet Data Services</h1><p><a href='/docs'>API Docs</a></p>")
 
 
 # --- Health and metrics ---
