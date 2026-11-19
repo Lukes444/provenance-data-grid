@@ -61,6 +61,22 @@ if is_service_enabled("prediction_markets"):
 
 # --- Health and metrics ---
 
+@app.get("/signing/public-key")
+async def signing_public_key():
+    """Public key for verifying Fleet response signatures.
+
+    Use this to verify any response with an 'attestation' field.
+    Algorithm: Ed25519. Signature covers SHA-256 of canonical JSON payload.
+    """
+    from core.signing import get_public_key_hex
+    return {
+        "public_key": get_public_key_hex(),
+        "algorithm": "Ed25519",
+        "usage": "Verify the 'attestation.signature' field in signed responses. "
+                 "The signature covers SHA-256(canonical_json(data + attestation_type + timestamp)).",
+    }
+
+
 @app.get("/health")
 async def health():
     from core.fallback import get_upstream_health
