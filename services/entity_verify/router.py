@@ -1,0 +1,337 @@
+"""Entity verification service: US business lookups, federal data, property data."""
+
+from fastapi import APIRouter, HTTPException, Query
+
+from core.config import get_cache_ttl
+from core.cache import cached_get, cached_set
+from core.response import fleet_response
+from services.entity_verify.upstream import (
+    search_sec_edgar,
+    lookup_nppes,
+    lookup_sam_entity,
+)
+from services.entity_verify.nep_adapter import lookup_address
+from services.entity_verify.states.socrata import search_socrata_state, get_supported_states
+from services.entity_verify.nppes_local import search_providers_local, providers_at_address
+from services.entity_verify.sec_company import get_company_detail, get_company_financials
+from services.entity_verify.sec_local import search_sec_local
+from services.entity_verify.ofac_local import screen_name as ofac_screen
+
+router = APIRouter(tags=["entity_verify"])
+
+# States with Socrata SOS APIs + NE Provenance states for address lookups
+SOS_STATES = set(get_supported_states())  # NY, PA, CT, CO, OR
+NEP_STATES = {"CT", "MA", "ME", "NH", "RI", "VT"}
+
+
+@router.get("/entity/search")
+async def entity_search(
+    name: str = Query(..., description="Business name to search"),
+    state: str = Query(None, description="Two-letter state code (optional)"),
+):
+    """Search for business entities across multiple sources.
+
+    Sources: State SOS databases (NY, PA, CT, CO, OR), SEC EDGAR, NPPES.
+    """
+    ttl = get_cache_ttl("entity_verify", "search")
+    state_upper = (state or "").upper() if state else None
+    cache_key = f"{name.lower()}:{state_upper or 'all'}"
+
+    cached = cached_get("entity_verify", "search", ttl, cache_key)
+    if cached is not None:
+        return fleet_response(cached, source="multi", cached=True, endpoint="/entity/search")
+
+    results = []
+
+    # State SOS lookups (Socrata states)
+    if state_upper and state_upper in SOS_STATES:
+        try:
+            sos_results = await search_socrata_state(state_upper, name)
+            results.extend(sos_results)
+        except Exception:
+            pass
+    elif not state_upper:
+        # Search all Socrata states if no state specified
+        import asyncio
+        tasks = [search_socrata_state(s, name, limit=3) for s in SOS_STATES]
+        outcomes = await asyncio.gather(*tasks, return_exceptions=True)
+        for outcome in outcomes:
+            if isinstance(outcome, list):
+                results.extend(outcome)
+
+    # SEC EDGAR (public companies — local DB, instant)
+    try:
+        import asyncio
+        sec_results = await asyncio.get_event_loop().run_in_executor(
+            None, search_sec_local, name, 5
+        )
+        results.extend(sec_results)
+    except Exception:
+        pass
+
+    # NPPES (healthcare providers) — use local DB (9.89M records, instant)
+    try:
+        import asyncio
+        nppes_results = await asyncio.get_event_loop().run_in_executor(
+            None, search_providers_local, name, None, None, state_upper, None, None, 5
+        )
+        results.extend(nppes_results)
+    except Exception:
+        pass
+
+    data = {
+        "query": name,
+        "state": state_upper,
+        "sources": ["sos_state", "sec_edgar", "nppes"],
+        "sos_states_available": sorted(SOS_STATES),
+        "result_count": len(results),
+        "results": results,
+    }
+
+    cached_set("entity_verify", "search", ttl, cache_key, data)
+    return fleet_response(data, source="multi", endpoint="/entity/search")
+
+
+@router.get("/entity/federal")
+async def entity_federal(
+    name: str = Query(..., description="Business name"),
+):
+    """Look up federal registrations: SAM.gov, set-aside certifications."""
+    ttl = get_cache_ttl("entity_verify", "federal")
+    cache_key = name.lower()
+
+    cached = cached_get("entity_verify", "federal", ttl, cache_key)
+    if cached is not None:
+        return fleet_response(cached, source="sam.gov", cached=True, endpoint="/entity/federal")
+
+    try:
+        data = await lookup_sam_entity(name)
+    except Exception as e:
+        raise HTTPException(status_code=502, detail=f"SAM.gov lookup error: {e}")
+
+    cached_set("entity_verify", "federal", ttl, cache_key, data)
+    return fleet_response(data, source="sam.gov", endpoint="/entity/federal")
+
+
+@router.get("/address/lookup")
+async def address_lookup(
+    address: str = Query(..., description="Street address"),
+    state: str = Query(..., description="Two-letter state code (CT, MA, ME, NH, RI, VT)"),
+):
+    """Look up property data for an address. Currently covers New England (CT, MA, ME, NH, RI, VT)."""
+    state = state.upper()
+    supported = {"CT", "MA", "ME", "NH", "RI", "VT"}
+    if state not in supported:
+        raise HTTPException(
+            status_code=400,
+            detail=f"State '{state}' not yet supported. Available: {', '.join(sorted(supported))}",
+        )
+
+    ttl = get_cache_ttl("entity_verify", "address_lookup")
+    cache_key = f"{address.lower()}:{state}"
+
+    cached = cached_get("entity_verify", "address_lookup", ttl, cache_key)
+    if cached is not None:
+        return fleet_response(cached, source="nep", cached=True, endpoint="/address/lookup")
+
+    try:
+        data = await lookup_address(address, state)
+    except Exception as e:
+        raise HTTPException(status_code=502, detail=f"Address lookup error: {e}")
+
+    if data is None:
+        raise HTTPException(status_code=404, detail=f"No property found at '{address}' in {state}")
+
+    cached_set("entity_verify", "address_lookup", ttl, cache_key, data)
+    return fleet_response(data, source="nep", endpoint="/address/lookup")
+
+
+@router.get("/address/enrich")
+async def address_enrich(
+    address: str = Query(..., description="Street address"),
+    city: str = Query(..., description="City name"),
+    state: str = Query(..., description="Two-letter state code"),
+    zip: str = Query("", description="ZIP code (optional)"),
+):
+    """Full address enrichment: property data + nearby healthcare providers + business filings.
+
+    Queries all available sources in parallel and returns a combined result.
+    Property data available for NE states (CT, MA, ME, NH, RI, VT).
+    Business filings available for NY, PA, CT, CO, OR.
+    Healthcare providers available for all 50 states.
+    SEC EDGAR available for public companies nationwide.
+    """
+    from services.entity_verify.enrichment import enrich_address
+
+    ttl = get_cache_ttl("entity_verify", "search")
+    cache_key = f"enrich:{address.lower()}:{city.lower()}:{state.upper()}"
+
+    cached = cached_get("entity_verify", "enrich", ttl, cache_key)
+    if cached is not None:
+        return fleet_response(cached, source="multi", cached=True, endpoint="/address/enrich")
+
+    try:
+        data = await enrich_address(address, city, state, zip)
+    except Exception as e:
+        raise HTTPException(status_code=502, detail=f"Enrichment error: {e}")
+
+    cached_set("entity_verify", "enrich", ttl, cache_key, data)
+    return fleet_response(data, source="multi", endpoint="/address/enrich")
+
+
+@router.get("/provider/search")
+async def provider_search(
+    name: str = Query(None, description="Provider or organization name"),
+    npi: str = Query(None, description="NPI number (exact lookup)"),
+    city: str = Query(None, description="City"),
+    state: str = Query(None, description="Two-letter state code"),
+    zip: str = Query(None, description="ZIP code"),
+    taxonomy: str = Query(None, description="Taxonomy code (specialty)"),
+    limit: int = Query(10, ge=1, le=50),
+):
+    """Search 9.89M US healthcare providers. Instant local lookup.
+
+    Search by name, NPI, location, or specialty. All 50 states + territories.
+    Data source: CMS NPPES (November 2026).
+    """
+    if not any([name, npi, city, state, zip, taxonomy]):
+        raise HTTPException(status_code=400, detail="At least one search parameter required")
+
+    ttl = get_cache_ttl("entity_verify", "search")
+    cache_key = f"prov:{name}:{npi}:{city}:{state}:{zip}:{taxonomy}:{limit}"
+
+    cached = cached_get("entity_verify", "provider", ttl, cache_key)
+    if cached is not None:
+        return fleet_response(cached, source="nppes_local", cached=True, endpoint="/provider/search")
+
+    import asyncio
+    try:
+        results = await asyncio.get_event_loop().run_in_executor(
+            None, search_providers_local, name, npi, city, state, zip, taxonomy, limit
+        )
+    except Exception as e:
+        raise HTTPException(status_code=502, detail=f"Provider search error: {e}")
+
+    data = {
+        "query": {"name": name, "npi": npi, "city": city, "state": state, "zip": zip, "taxonomy": taxonomy},
+        "result_count": len(results),
+        "results": results,
+    }
+
+    cached_set("entity_verify", "provider", ttl, cache_key, data)
+    return fleet_response(data, source="nppes_local", endpoint="/provider/search")
+
+
+@router.get("/provider/at-address")
+async def providers_at_location(
+    address: str = Query(..., description="Street address"),
+    city: str = Query(..., description="City"),
+    state: str = Query(..., description="Two-letter state code"),
+):
+    """Find all healthcare providers registered at a specific address.
+
+    Useful for verifying if an address is a real medical facility, or for
+    detecting multiple suppliers at one location (Medicare compliance signal).
+    """
+    ttl = get_cache_ttl("entity_verify", "search")
+    cache_key = f"prov_addr:{address.lower()}:{city.lower()}:{state.upper()}"
+
+    cached = cached_get("entity_verify", "provider_addr", ttl, cache_key)
+    if cached is not None:
+        return fleet_response(cached, source="nppes_local", cached=True, endpoint="/provider/at-address")
+
+    import asyncio
+    try:
+        results = await asyncio.get_event_loop().run_in_executor(
+            None, providers_at_address, address, city, state
+        )
+    except Exception as e:
+        raise HTTPException(status_code=502, detail=f"Provider lookup error: {e}")
+
+    data = {
+        "address": f"{address}, {city}, {state}",
+        "provider_count": len(results),
+        "providers": results,
+    }
+
+    cached_set("entity_verify", "provider_addr", ttl, cache_key, data)
+    return fleet_response(data, source="nppes_local", endpoint="/provider/at-address")
+
+
+@router.get("/company/{cik}")
+async def company_detail(cik: str):
+    """Get SEC-registered company details: name, SIC code, tickers, addresses, recent filings.
+
+    Use CIK number (e.g., 320193 for Apple). Get CIK from /entity/search results.
+    """
+    ttl = get_cache_ttl("entity_verify", "search")
+    cache_key = f"sec:{cik}"
+
+    cached = cached_get("entity_verify", "company", ttl, cache_key)
+    if cached is not None:
+        return fleet_response(cached, source="sec_edgar", cached=True, endpoint="/company")
+
+    try:
+        data = await get_company_detail(cik)
+    except Exception as e:
+        raise HTTPException(status_code=502, detail=f"SEC EDGAR error: {e}")
+
+    if data is None:
+        raise HTTPException(status_code=404, detail=f"Company not found for CIK: {cik}")
+
+    cached_set("entity_verify", "company", ttl, cache_key, data)
+    return fleet_response(data, source="sec_edgar", endpoint="/company")
+
+
+@router.get("/company/{cik}/financials")
+async def company_financials(cik: str):
+    """Get key financial data for a public company from SEC XBRL filings.
+
+    Returns latest annual revenue, net income, total assets, liabilities,
+    equity, cash, debt, shares outstanding, and EPS. Pre-parsed by SEC.
+    """
+    ttl = get_cache_ttl("entity_verify", "search")
+    cache_key = f"sec_fin:{cik}"
+
+    cached = cached_get("entity_verify", "company_fin", ttl, cache_key)
+    if cached is not None:
+        return fleet_response(cached, source="sec_edgar", cached=True, endpoint="/company/financials")
+
+    try:
+        data = await get_company_financials(cik)
+    except Exception as e:
+        raise HTTPException(status_code=502, detail=f"SEC EDGAR error: {e}")
+
+    if data is None:
+        raise HTTPException(status_code=404, detail=f"Financial data not found for CIK: {cik}")
+
+    cached_set("entity_verify", "company_fin", ttl, cache_key, data)
+    return fleet_response(data, source="sec_edgar", endpoint="/company/financials")
+
+
+@router.get("/sanctions/screen")
+async def sanctions_screen(
+    name: str = Query(..., description="Name to screen against OFAC SDN list"),
+):
+    """Screen a name against the US OFAC Specially Designated Nationals (SDN) list.
+
+    Returns exact and fuzzy matches. 19,596 entities in the database.
+    Use for compliance checks before payments, vendor onboarding, or KYC.
+
+    A match indicates potential similarity only — always verify with OFAC.
+    """
+    ttl = get_cache_ttl("entity_verify", "search")
+    cache_key = f"ofac:{name.lower()}"
+
+    cached = cached_get("entity_verify", "sanctions", ttl, cache_key)
+    if cached is not None:
+        return fleet_response(cached, source="ofac_local", cached=True, endpoint="/sanctions/screen")
+
+    import asyncio
+    try:
+        data = await asyncio.get_event_loop().run_in_executor(None, ofac_screen, name)
+    except Exception as e:
+        raise HTTPException(status_code=502, detail=f"Sanctions screening error: {e}")
+
+    cached_set("entity_verify", "sanctions", ttl, cache_key, data)
+    return fleet_response(data, source="ofac_local", endpoint="/sanctions/screen")
