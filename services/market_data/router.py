@@ -15,6 +15,8 @@ from services.market_data.upstream import (
 )
 from services.market_data.weather_gov import fetch_weather_gov
 from services.market_data.news import fetch_google_news, fetch_gdelt_trending
+from services.market_data.verified_prices import get_verified_crypto_price
+from core.signing import sign_response
 from core.fallback import (
     store_good_response, get_stale_response, fleet_response_with_fallback,
     mark_upstream_ok, mark_upstream_failed,
@@ -244,3 +246,34 @@ async def news_trending(
 
     cached_set("market_data", "trending", ttl, cache_key, data)
     return fleet_response(data, source="gdelt", endpoint="/news/trending")
+
+
+@router.get("/price/verified/crypto/{symbol}")
+async def verified_crypto_price(symbol: str):
+    """Multi-source verified crypto price. Queries 3 independent sources
+    (CoinGecko, CoinCap, CryptoCompare), checks consensus within 0.5%,
+    and returns a signed attestation.
+
+    The response includes each source's value, deviation from median,
+    and a consensus flag. Signed with Fleet's Ed25519 key.
+
+    Use /signing/public-key to get the verification key.
+    """
+    symbol = symbol.lower()
+    ttl = get_cache_ttl("market_data", "crypto")
+    cache_key = f"verified:{symbol}"
+
+    cached = cached_get("market_data", "verified_crypto", ttl, cache_key)
+    if cached is not None:
+        return cached  # Already signed
+
+    try:
+        data = await get_verified_crypto_price(symbol)
+    except Exception as e:
+        raise HTTPException(status_code=502, detail=f"Verification error: {e}")
+
+    response = fleet_response(data, source="multi-source-verified", endpoint="/price/verified/crypto")
+    signed = sign_response(response, attestation_type="verified")
+
+    cached_set("market_data", "verified_crypto", ttl, cache_key, signed)
+    return signed

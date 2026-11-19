@@ -33,3 +33,4 @@ data/
 # Logs
 *.log
 logs/
+.fleet_signing_key
