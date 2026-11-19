@@ -25,11 +25,26 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(
-    title="Fleet",
-    description="Agent data services. Pay per call via x402.",
+    title="Fleet Data Services",
+    description=(
+        "Verified data for AI agents. 28 endpoints across entity intelligence, "
+        "sanctions screening, healthcare providers, SEC filings, crypto prices, "
+        "weather, and news. Multi-source verification with Ed25519 attestation. "
+        "Pay per call via x402 (USDC on Base). US-based infrastructure."
+    ),
     version="0.1.0",
     lifespan=lifespan,
     default_response_class=ORJSONResponse,
+    docs_url="/docs",
+    openapi_tags=[
+        {"name": "intelligence", "description": "Cross-source entity intelligence with confidence scoring and signing. Premium tier."},
+        {"name": "entity_verify", "description": "Business entity search, SEC filings, healthcare providers, sanctions screening."},
+        {"name": "market_data", "description": "Crypto prices (single and multi-source verified), stocks, weather, news."},
+        {"name": "chain_reads", "description": "Blockchain RPC: balances, gas prices, transaction details."},
+        {"name": "prediction_markets", "description": "Prediction market search and quotes (Polymarket, Kalshi)."},
+        {"name": "web_extract", "description": "Web page extraction to markdown and web search."},
+        {"name": "system", "description": "Health, metrics, signing public key."},
+    ],
 )
 
 # x402 payment middleware (dry-run until CDP key is configured)
@@ -61,7 +76,7 @@ if is_service_enabled("prediction_markets"):
 
 # --- Health and metrics ---
 
-@app.get("/signing/public-key")
+@app.get("/signing/public-key", tags=["system"])
 async def signing_public_key():
     """Public key for verifying Fleet response signatures.
 
@@ -77,8 +92,9 @@ async def signing_public_key():
     }
 
 
-@app.get("/health")
+@app.get("/health", tags=["system"])
 async def health():
+    """Service health with upstream source status. Returns 'ok' or 'degraded' with details on which sources are down."""
     from core.fallback import get_upstream_health
 
     services = {}
@@ -96,8 +112,9 @@ async def health():
     }
 
 
-@app.get("/metrics")
+@app.get("/metrics", tags=["system"])
 async def get_metrics():
+    """Call counts, response times, revenue, cache stats, and unique payers per endpoint."""
     return {
         **metrics.get_metrics(),
         "cache": cache_stats(),

@@ -27,6 +27,7 @@ router = APIRouter(tags=["market_data"])
 
 @router.get("/price/crypto/{symbol}")
 async def crypto_price(symbol: str):
+    """Get current price, 24h change, volume, and market cap for a cryptocurrency. Supports BTC, ETH, SOL, and 100+ coins."""
     symbol = symbol.lower()
     ttl = get_cache_ttl("market_data", "crypto")
     cache_key = symbol
@@ -98,6 +99,7 @@ async def weather(coordinates: str):
 
 @router.get("/price/stock/{ticker}")
 async def stock_price(ticker: str):
+    """Get current stock quote: price, day high/low, volume, previous close. All US-listed tickers."""
     ticker = ticker.upper()
     ttl = get_cache_ttl("market_data", "stock")
     cache_key = ticker
