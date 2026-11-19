@@ -335,3 +335,55 @@ async def sanctions_screen(
 
     cached_set("entity_verify", "sanctions", ttl, cache_key, data)
     return fleet_response(data, source="ofac_local", endpoint="/sanctions/screen")
+
+
+@router.get("/intelligence/entity")
+async def entity_intelligence(
+    name: str = Query(..., description="Business or entity name"),
+    state: str = Query(None, description="Two-letter state code"),
+    address: str = Query(None, description="Street address (if known)"),
+    city: str = Query(None, description="City (if known)"),
+):
+    """Comprehensive entity intelligence report. The flagship endpoint.
+
+    Queries ALL available sources in parallel and returns a unified report:
+    - State SOS business registration (NY, PA, CT, CO, OR)
+    - SEC EDGAR (public company match, filings)
+    - NPPES (healthcare provider match, 9.89M records)
+    - OFAC SDN sanctions screening (19,596 entries)
+    - NE Provenance property data (if address in NE states)
+    - Healthcare providers at address (if address provided)
+
+    Response includes:
+    - All identifiers found (SOS IDs, CIK, NPI, ticker)
+    - Registration details from every matching source
+    - Sanctions screening result (clean/flagged)
+    - Property data (if address in coverage area)
+    - Confidence score (0.0-1.0) based on source authority, coverage, freshness
+    - Ed25519 cryptographic attestation
+
+    This endpoint is priced higher than individual lookups because it
+    delivers cross-referenced intelligence, not raw data.
+    """
+    from services.entity_verify.intelligence import generate_entity_intelligence
+
+    ttl = get_cache_ttl("entity_verify", "search")
+    state_upper = state.upper() if state else None
+    cache_key = f"intel:{name.lower()}:{state_upper}:{(address or '').lower()}:{(city or '').lower()}"
+
+    cached = cached_get("entity_verify", "intelligence", ttl, cache_key)
+    if cached is not None:
+        return cached  # Already signed
+
+    try:
+        result = await generate_entity_intelligence(
+            name=name,
+            state=state_upper,
+            address=address,
+            city=city,
+        )
+    except Exception as e:
+        raise HTTPException(status_code=502, detail=f"Intelligence error: {e}")
+
+    cached_set("entity_verify", "intelligence", ttl, cache_key, result)
+    return result
