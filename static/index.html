@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fleet Data Services</title>
+<meta name="description" content="Verified data endpoints for AI agents. Multi-source verification, cryptographic attestation, US-based infrastructure.">
+<style>
+  :root {
+    --bg: #0a0a0a;
+    --surface: #141414;
+    --border: #1f1f1f;
+    --text: #e5e5e5;
+    --text-muted: #888;
+    --accent: #3b82f6;
+    --green: #22c55e;
+    --amber: #f59e0b;
+    --red: #ef4444;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+  .container { max-width: 800px; margin: 0 auto; padding: 0 24px; }
+
+  /* Header */
+  header {
+    padding: 48px 0 32px;
+    border-bottom: 1px solid var(--border);
+  }
+  .logo {
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--accent);
+  }
+  h1 {
+    font-size: 32px;
+    font-weight: 600;
+    margin: 16px 0 8px;
+    letter-spacing: -0.02em;
+  }
+  .tagline {
+    font-size: 17px;
+    color: var(--text-muted);
+    max-width: 540px;
+  }
+
+  /* Status bar */
+  .status-bar {
+    display: flex;
+    align-items: center;
+    gap: 24px;
+    padding: 20px 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 14px;
+  }
+  .status-indicator {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--green);
+  }
+  .dot.degraded { background: var(--amber); }
+  .dot.down { background: var(--red); }
+  .status-label { color: var(--text-muted); }
+  .status-value { font-weight: 500; font-variant-numeric: tabular-nums; }
+
+  /* Sections */
+  section {
+    padding: 36px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  h2 {
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-bottom: 20px;
+  }
+
+  /* Grid */
+  .grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+  @media (max-width: 600px) { .grid { grid-template-columns: 1fr; } }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 20px;
+  }
+  .card-label {
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--text-muted);
+    margin-bottom: 4px;
+  }
+  .card-value {
+    font-size: 24px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+  .card-detail {
+    font-size: 13px;
+    color: var(--text-muted);
+    margin-top: 4px;
+  }
+
+  /* Data table */
+  .data-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+  }
+  .data-table td {
+    padding: 10px 0;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  .data-table td:first-child {
+    color: var(--text-muted);
+    width: 180px;
+    padding-right: 16px;
+  }
+  .data-table tr:last-child td { border-bottom: none; }
+
+  /* Tags */
+  .tag {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 4px;
+    font-size: 12px;
+    font-weight: 500;
+    background: rgba(59, 130, 246, 0.1);
+    color: var(--accent);
+    margin: 2px 4px 2px 0;
+  }
+  .tag.green { background: rgba(34, 197, 94, 0.1); color: var(--green); }
+
+  /* Endpoint list */
+  .endpoints {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 2px;
+    font-size: 13px;
+    font-family: 'SF Mono', 'Fira Code', 'Consolas', monospace;
+  }
+  @media (max-width: 600px) { .endpoints { grid-template-columns: 1fr; } }
+  .endpoint {
+    padding: 8px 12px;
+    background: var(--surface);
+    border-radius: 4px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .endpoint .price {
+    color: var(--text-muted);
+    font-size: 11px;
+  }
+  .endpoint.premium {
+    border-left: 2px solid var(--accent);
+  }
+
+  /* Footer */
+  footer {
+    padding: 36px 0 48px;
+    font-size: 13px;
+    color: var(--text-muted);
+  }
+  footer a { color: var(--accent); text-decoration: none; }
+  footer a:hover { text-decoration: underline; }
+
+  /* Links */
+  .link-row {
+    display: flex;
+    gap: 24px;
+    margin-top: 16px;
+    font-size: 14px;
+  }
+  .link-row a {
+    color: var(--accent);
+    text-decoration: none;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .link-row a:hover { text-decoration: underline; }
+</style>
+</head>
+<body>
+<div class="container">
+
+<header>
+  <div class="logo">Fleet</div>
+  <h1>Verified Data for AI Agents</h1>
+  <p class="tagline">Multi-source verification with cryptographic attestation. 28 endpoints. US-based infrastructure. Pay per call via x402.</p>
+  <div class="link-row">
+    <a href="/docs">API Documentation</a>
+    <a href="/signing/public-key">Verification Key</a>
+    <a href="/health">System Health</a>
+  </div>
+</header>
+
+<!-- Live status - populated by JS -->
+<div class="status-bar">
+  <div class="status-indicator">
+    <div class="dot" id="status-dot"></div>
+    <span id="status-text" class="status-value">Loading...</span>
+  </div>
+  <div>
+    <span class="status-label">Uptime</span>
+    <span class="status-value" id="uptime">--</span>
+  </div>
+  <div>
+    <span class="status-label">Calls served</span>
+    <span class="status-value" id="total-calls">--</span>
+  </div>
+  <div>
+    <span class="status-label">Sources</span>
+    <span class="status-value" id="source-count">--</span>
+  </div>
+</div>
+
+<section>
+  <h2>Data Coverage</h2>
+  <div class="grid">
+    <div class="card">
+      <div class="card-label">Healthcare Providers</div>
+      <div class="card-value">9.89M</div>
+      <div class="card-detail">CMS NPPES. All 50 US states. Monthly refresh.</div>
+    </div>
+    <div class="card">
+      <div class="card-label">Sanctions Entries</div>
+      <div class="card-value">19,596</div>
+      <div class="card-detail">US Treasury OFAC SDN. Fuzzy matching.</div>
+    </div>
+    <div class="card">
+      <div class="card-label">SEC Companies</div>
+      <div class="card-value">7,993</div>
+      <div class="card-detail">EDGAR filings + pre-parsed XBRL financials.</div>
+    </div>
+    <div class="card">
+      <div class="card-label">Business Entities</div>
+      <div class="card-value">12.4M+</div>
+      <div class="card-detail">State SOS databases. NY, PA, CT, CO, OR.</div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2>Trust Architecture</h2>
+  <table class="data-table">
+    <tr>
+      <td>Response Signing</td>
+      <td>Ed25519 cryptographic attestation on all entity and verified price data. Public key at <code>/signing/public-key</code>.</td>
+    </tr>
+    <tr>
+      <td>Price Verification</td>
+      <td>Multi-source consensus: CoinGecko, Coinbase, and Kraken queried in parallel. Verified only when all sources agree within 0.5%.</td>
+    </tr>
+    <tr>
+      <td>Confidence Scoring</td>
+      <td>Every entity intelligence response includes a 0.0-1.0 confidence score based on source authority, cross-source coverage, and data freshness.</td>
+    </tr>
+    <tr>
+      <td>Sanctions Screening</td>
+      <td>OFAC SDN screening with exact and fuzzy matching on every entity intelligence report.</td>
+    </tr>
+    <tr>
+      <td>Fallback Strategy</td>
+      <td>Three-tier: fresh cache, stale cache (last known good), graceful error. Upstream health tracked per source.</td>
+    </tr>
+  </table>
+</section>
+
+<section>
+  <h2>Endpoints</h2>
+  <p style="font-size: 14px; color: var(--text-muted); margin-bottom: 16px;">
+    <span class="tag green">Standard</span> $0.002 - $0.008 per call
+    <span class="tag" style="margin-left: 8px;">Premium</span> $0.01 - $0.025 per call, signed + verified
+  </p>
+  <div class="endpoints">
+    <div class="endpoint premium">/intelligence/entity <span class="price">$0.025</span></div>
+    <div class="endpoint premium">/price/verified/crypto/{sym} <span class="price">$0.010</span></div>
+    <div class="endpoint">/entity/search <span class="price">$0.005</span></div>
+    <div class="endpoint">/sanctions/screen <span class="price">$0.005</span></div>
+    <div class="endpoint">/provider/search <span class="price">$0.005</span></div>
+    <div class="endpoint">/provider/at-address <span class="price">$0.005</span></div>
+    <div class="endpoint">/company/{cik} <span class="price">$0.005</span></div>
+    <div class="endpoint">/company/{cik}/financials <span class="price">$0.008</span></div>
+    <div class="endpoint">/address/enrich <span class="price">$0.008</span></div>
+    <div class="endpoint">/price/crypto/{symbol} <span class="price">$0.002</span></div>
+    <div class="endpoint">/price/crypto <span class="price">$0.002</span></div>
+    <div class="endpoint">/price/stock/{ticker} <span class="price">$0.003</span></div>
+    <div class="endpoint">/weather/{coordinates} <span class="price">$0.002</span></div>
+    <div class="endpoint">/weather-us/{coordinates} <span class="price">$0.002</span></div>
+    <div class="endpoint">/news/search <span class="price">$0.003</span></div>
+    <div class="endpoint">/news/headlines <span class="price">$0.003</span></div>
+    <div class="endpoint">/web/extract <span class="price">$0.002</span></div>
+    <div class="endpoint">/web/search <span class="price">$0.005</span></div>
+    <div class="endpoint">/market/search <span class="price">$0.003</span></div>
+    <div class="endpoint">/market/quote/{id} <span class="price">$0.002</span></div>
+    <div class="endpoint">/chain/balance/{addr} <span class="price">$0.002</span></div>
+    <div class="endpoint">/chain/gas <span class="price">$0.001</span></div>
+    <div class="endpoint">/chain/tx/{hash} <span class="price">$0.003</span></div>
+  </div>
+</section>
+
+<section>
+  <h2>Infrastructure</h2>
+  <table class="data-table">
+    <tr><td>Operator</td><td>Intelligent Commitment LLC</td></tr>
+    <tr><td>Jurisdiction</td><td>Wyoming, United States</td></tr>
+    <tr><td>Founded</td><td>2022</td></tr>
+    <tr><td>Infrastructure</td><td>Dedicated server, US datacenter</td></tr>
+    <tr><td>Settlement</td><td>USDC on Base (Coinbase L2)</td></tr>
+    <tr><td>Protocol</td><td>x402 (Linux Foundation standard)</td></tr>
+    <tr><td>Signing</td><td>Ed25519 — verify at <a href="/signing/public-key" style="color: var(--accent);">/signing/public-key</a></td></tr>
+  </table>
+</section>
+
+<section>
+  <h2>Integration</h2>
+  <table class="data-table">
+    <tr><td>x402 (agents)</td><td>Any x402-compatible agent pays per call automatically. No API key needed.</td></tr>
+    <tr><td>MCP (Claude, ChatGPT)</td><td>Connect via Model Context Protocol for native tool access in AI assistants.</td></tr>
+    <tr><td>REST (direct)</td><td>Standard HTTP API. Full OpenAPI spec at <a href="/docs" style="color: var(--accent);">/docs</a>.</td></tr>
+  </table>
+</section>
+
+<footer>
+  <p>Fleet Data Services is operated by Intelligent Commitment LLC, a Wyoming company.</p>
+  <p style="margin-top: 8px;">Contact: fleet@intelcommit.com</p>
+</footer>
+
+</div>
+
+<script>
+// Fetch live status
+async function updateStatus() {
+  try {
+    const [health, metrics] = await Promise.all([
+      fetch('/health').then(r => r.json()),
+      fetch('/metrics').then(r => r.json()),
+    ]);
+
+    const dot = document.getElementById('status-dot');
+    const text = document.getElementById('status-text');
+    if (health.status === 'ok') {
+      dot.className = 'dot';
+      text.textContent = 'All Systems Operational';
+    } else {
+      dot.className = 'dot degraded';
+      text.textContent = 'Degraded — ' + (health.degraded_sources || []).join(', ');
+    }
+
+    const hours = Math.floor(metrics.uptime_seconds / 3600);
+    const days = Math.floor(hours / 24);
+    document.getElementById('uptime').textContent =
+      days > 0 ? days + 'd ' + (hours % 24) + 'h' : hours + 'h ' + Math.floor((metrics.uptime_seconds % 3600) / 60) + 'm';
+
+    document.getElementById('total-calls').textContent =
+      metrics.totals.calls.toLocaleString();
+
+    const sourceCount = Object.keys(health.upstream || {}).length + 5; // upstream + local DBs
+    document.getElementById('source-count').textContent = sourceCount + ' active';
+
+  } catch (e) {
+    document.getElementById('status-dot').className = 'dot down';
+    document.getElementById('status-text').textContent = 'Unable to reach API';
+  }
+}
+updateStatus();
+setInterval(updateStatus, 30000);
+</script>
+
+</body>
+</html>
