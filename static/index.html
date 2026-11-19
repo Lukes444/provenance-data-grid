@@ -3,382 +3,312 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Intelligent Commitment — Verified Data Services</title>
-<meta name="description" content="Verified data endpoints for AI agents. Multi-source verification, cryptographic attestation, US-based infrastructure. Intelligent Commitment LLC.">
+<title>Provenance Data Grid — Verified Data Feeds for AI Agents</title>
+<meta name="description" content="Multi-source verified data endpoints for AI agents. 28 endpoints, Ed25519 cryptographic attestation. NE Provenance.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
   :root {
-    --navy: #0b1344;
-    --navy-90: #232a56;
-    --navy-80: #3b4269;
-    --navy-60: #6c718e;
-    --navy-50: #8589a1;
-    --navy-40: #9da0b4;
-    --navy-20: #cecfd9;
-    --navy-10: #e6e7ec;
-    --terracotta: #9b3024;
-    --terracotta-10: #f5eae9;
-    --body: #374050;
-    --warm-gray: #f5f5f0;
-    --white: #ffffff;
-    --charcoal: #1e2d3d;
-    --success: #2d7a4f;
-    --warning: #b45309;
-    --error: #dc2626;
-    --light-border: #e8e8e4;
+    --navy: #0b1344; --navy-90: #232a56; --navy-80: #3b4269; --navy-60: #6c718e;
+    --navy-50: #8589a1; --navy-40: #9da0b4; --navy-20: #cecfd9; --navy-10: #e6e7ec;
+    --terracotta: #9b3024; --terracotta-10: #f5eae9; --terracotta-50: #cd9791;
+    --body: #374050; --warm-gray: #f5f5f0; --white: #ffffff;
+    --success: #2d7a4f; --warning: #b45309; --error: #dc2626; --border: #e8e8e4;
   }
   * { margin: 0; padding: 0; box-sizing: border-box; }
-  body {
-    font-family: 'Inter', system-ui, sans-serif;
-    background: var(--white);
-    color: var(--body);
-    font-size: 15px;
-    line-height: 1.6;
-    -webkit-font-smoothing: antialiased;
-  }
-  h1, h2, h3 { font-family: 'Plus Jakarta Sans', system-ui, sans-serif; color: var(--navy); }
-  code { font-family: 'JetBrains Mono', monospace; font-size: 13px; }
-
-  /* Layout */
-  .container { max-width: 860px; margin: 0 auto; padding: 0 32px; }
+  body { font-family: 'Inter', system-ui, sans-serif; background: var(--white); color: var(--body); font-size: 15px; line-height: 1.6; -webkit-font-smoothing: antialiased; }
+  h1, h2, h3 { font-family: 'Plus Jakarta Sans', system-ui, sans-serif; color: var(--navy); line-height: 1.15; }
+  code { font-family: 'JetBrains Mono', monospace; font-size: 12px; }
+  .w { max-width: 1140px; margin: 0 auto; padding: 0 21px; }
 
   /* Hero */
-  .hero {
-    background: var(--navy);
-    color: var(--white);
-    padding: 56px 0 48px;
-  }
-  .hero h1 {
-    color: var(--white);
-    font-size: 28px;
-    font-weight: 800;
-    letter-spacing: -0.02em;
-    margin-bottom: 12px;
-  }
-  .hero p {
-    color: var(--navy-40);
-    font-size: 16px;
-    max-width: 560px;
-    line-height: 1.65;
-  }
-  .hero-links {
-    display: flex;
-    gap: 20px;
-    margin-top: 24px;
-  }
-  .hero-links a {
-    color: var(--white);
-    font-size: 13px;
-    font-weight: 500;
-    text-decoration: none;
-    padding: 8px 16px;
-    border: 1px solid rgba(255,255,255,0.2);
-    border-radius: 6px;
-    transition: border-color 0.15s;
-  }
-  .hero-links a:hover { border-color: rgba(255,255,255,0.5); }
+  .hero { background: linear-gradient(135deg, var(--navy) 0%, var(--navy-90) 100%); padding: 55px 0 48px; }
+  .hero .eyebrow { font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.15em; color: var(--terracotta); margin-bottom: 8px; }
+  .hero h1 { color: var(--white); font-size: clamp(1.65rem, 4vw, 2.5rem); font-weight: 800; margin-bottom: 21px; letter-spacing: -0.02em; }
+  .hero h1 span { color: var(--terracotta-50); }
+  .hero p { color: rgba(255,255,255,0.7); font-size: 15px; line-height: 1.65; max-width: 640px; margin-bottom: 8px; }
+  .hero-btns { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 21px; }
+  .btn-primary { display: inline-flex; align-items: center; gap: 8px; padding: 10px 20px; font-size: 12px; font-weight: 700; color: #fff; text-decoration: none; text-transform: uppercase; letter-spacing: 0.05em; border-radius: 8px; background: linear-gradient(180deg, #a8432c 0%, #8a3220 100%); border: 1px solid rgba(120,40,25,0.3); box-shadow: 0 2px 8px rgba(155,48,36,0.25), inset 0 1px 0 rgba(255,255,255,0.15); transition: transform 0.15s; }
+  .btn-primary:hover { transform: translateY(-2px); }
+  .btn-ghost { display: inline-flex; align-items: center; gap: 8px; padding: 10px 20px; font-size: 12px; font-weight: 700; color: #fff; text-decoration: none; text-transform: uppercase; letter-spacing: 0.05em; border-radius: 8px; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.15); transition: transform 0.15s; }
+  .btn-ghost:hover { transform: translateY(-2px); border-color: rgba(255,255,255,0.3); }
 
   /* Status bar */
-  .status-bar {
-    background: var(--warm-gray);
-    border-bottom: 1px solid var(--light-border);
-    padding: 14px 0;
-  }
-  .status-inner {
-    display: flex;
-    align-items: center;
-    gap: 32px;
-    font-size: 13px;
-  }
-  .status-indicator { display: flex; align-items: center; gap: 8px; font-weight: 600; color: var(--navy); }
-  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--success); flex-shrink: 0; }
-  .dot.degraded { background: var(--warning); }
-  .dot.down { background: var(--error); }
-  .status-stat { color: var(--navy-60); }
-  .status-stat strong { color: var(--navy); font-weight: 600; font-variant-numeric: tabular-nums; }
+  .status-bar { background: var(--warm-gray); border-bottom: 1px solid var(--border); padding: 13px 0; }
+  .status-inner { display: flex; align-items: center; gap: 24px; font-size: 13px; flex-wrap: wrap; }
+  .status-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--success); flex-shrink: 0; }
+  .status-inner strong { color: var(--navy); font-weight: 600; font-variant-numeric: tabular-nums; }
+  .status-inner .label { color: var(--navy-50); }
 
   /* Sections */
-  section { padding: 40px 0; border-bottom: 1px solid var(--light-border); }
-  section:last-of-type { border-bottom: none; }
-  .section-label {
-    font-size: 11px;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-    color: var(--terracotta);
-    margin-bottom: 24px;
-  }
+  .section { padding: 55px 0; border-bottom: 1px solid var(--border); }
+  .section:last-of-type { border-bottom: none; }
+  .section.bg-warm { background: var(--warm-gray); }
+  .section.bg-navy { background: var(--navy); color: var(--white); border-bottom-color: transparent; }
+  .section.bg-navy h2 { color: var(--white); }
+  .eyebrow { font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.15em; color: var(--terracotta); margin-bottom: 8px; }
+  .section h2 { font-size: clamp(1.5rem, 3vw, 2.25rem); font-weight: 700; margin-bottom: 13px; }
+  .section .lead { font-size: 15px; color: var(--body); line-height: 1.65; max-width: 640px; margin-bottom: 34px; }
+  .section.bg-navy .lead { color: rgba(255,255,255,0.75); }
 
-  /* Cards grid */
-  .cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
-  @media (max-width: 700px) { .cards { grid-template-columns: 1fr 1fr; } }
-  .card {
-    background: var(--warm-gray);
-    border-radius: 10px;
-    padding: 20px;
-  }
-  .card-value {
-    font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
-    font-size: 26px;
-    font-weight: 800;
-    color: var(--navy);
-    line-height: 1.1;
-  }
-  .card-label {
-    font-size: 12px;
-    font-weight: 600;
-    color: var(--navy-60);
-    margin-bottom: 2px;
-  }
-  .card-detail {
-    font-size: 12px;
-    color: var(--navy-50);
-    margin-top: 6px;
-    line-height: 1.4;
-  }
+  /* Stats grid */
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 13px; }
+  @media (max-width: 700px) { .stats { grid-template-columns: 1fr 1fr; } }
+  .stat { background: var(--warm-gray); border: 1px solid var(--border); border-radius: 12px; padding: 21px; }
+  .stat-label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.12em; color: var(--navy-50); font-family: 'Plus Jakarta Sans', system-ui, sans-serif; margin-bottom: 4px; }
+  .stat-value { font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 1.75rem; font-weight: 800; color: var(--navy); line-height: 1.1; margin-bottom: 4px; }
+  .stat-sub { font-size: 12px; color: var(--navy-60); line-height: 1.4; }
 
-  /* Info table */
-  .info-table { width: 100%; border-collapse: collapse; }
-  .info-table td {
-    padding: 12px 0;
-    border-bottom: 1px solid var(--light-border);
-    vertical-align: top;
-    font-size: 14px;
-  }
-  .info-table td:first-child {
-    font-weight: 600;
-    color: var(--navy);
-    width: 200px;
-    padding-right: 24px;
-  }
-  .info-table tr:last-child td { border-bottom: none; }
+  /* Trust cards */
+  .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 13px; }
+  @media (max-width: 900px) { .cards { grid-template-columns: 1fr 1fr; } }
+  @media (max-width: 600px) { .cards { grid-template-columns: 1fr; } }
+  .card { background: var(--white); border: 1px solid rgba(11,19,68,0.10); border-radius: 12px; padding: 21px; box-shadow: 0 1px 4px rgba(11,19,68,0.06), 0 4px 12px rgba(11,19,68,0.04); transition: transform 0.15s; }
+  .card:hover { transform: translateY(-2px); }
+  .card-icon { width: 36px; height: 36px; border-radius: 8px; background: rgba(11,19,68,0.03); display: flex; align-items: center; justify-content: center; margin-bottom: 13px; }
+  .card-icon svg { width: 18px; height: 18px; color: var(--terracotta); }
+  .card h3 { font-size: 15px; font-weight: 700; color: var(--navy); margin-bottom: 8px; }
+  .card p { font-size: 13px; color: var(--body); line-height: 1.55; }
 
   /* Endpoints */
-  .endpoint-grid {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 4px;
-  }
-  @media (max-width: 600px) { .endpoint-grid { grid-template-columns: 1fr; } }
-  .ep {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 8px 12px;
-    background: var(--warm-gray);
-    border-radius: 5px;
-    font-family: 'JetBrains Mono', monospace;
-    font-size: 12px;
-    color: var(--navy);
-  }
-  .ep .price { color: var(--navy-50); font-size: 11px; }
-  .ep.premium {
-    border-left: 3px solid var(--terracotta);
-    background: var(--terracotta-10);
-  }
-  .tier-legend {
-    font-size: 13px;
-    color: var(--navy-60);
-    margin-bottom: 16px;
-  }
-  .tier-legend .badge {
-    display: inline-block;
-    padding: 2px 8px;
-    border-radius: 4px;
-    font-size: 11px;
-    font-weight: 600;
-  }
-  .badge-standard { background: var(--warm-gray); color: var(--navy); }
-  .badge-premium { background: var(--terracotta-10); color: var(--terracotta); }
+  .ep-cat { margin-bottom: 21px; }
+  .ep-cat-header { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+  .ep-cat-header h3 { font-size: 13px; font-weight: 700; color: var(--navy); }
+  .badge-premium { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; padding: 2px 8px; border-radius: 4px; background: var(--terracotta-10); color: var(--terracotta); }
+  .ep-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+  @media (max-width: 700px) { .ep-grid { grid-template-columns: 1fr; } }
+  .ep { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 10px 13px; background: var(--warm-gray); border-radius: 8px; border-left: 3px solid transparent; }
+  .ep.premium { background: var(--terracotta-10); border-left-color: var(--terracotta); }
+  .ep code { font-size: 12px; font-weight: 500; color: var(--navy); display: block; }
+  .ep .desc { font-size: 11px; color: var(--navy-60); margin-top: 2px; line-height: 1.4; }
+  .ep .price { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--navy-50); flex-shrink: 0; margin-top: 2px; }
+
+  /* Infra section (navy) */
+  .infra-grid { display: grid; grid-template-columns: 3fr 2fr; gap: 55px; align-items: start; }
+  @media (max-width: 800px) { .infra-grid { grid-template-columns: 1fr; gap: 34px; } }
+  .infra-row { display: flex; justify-content: space-between; align-items: baseline; padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,0.08); }
+  .infra-row .label { font-size: 12px; color: rgba(255,255,255,0.4); }
+  .infra-row .value { font-size: 13px; color: rgba(255,255,255,0.9); font-weight: 500; }
+
+  /* CTA */
+  .cta-card { background: linear-gradient(135deg, var(--navy) 0%, var(--navy-90) 100%); border-radius: 16px; padding: 55px; text-align: center; }
+  .cta-card h2 { color: var(--white); margin-bottom: 13px; }
+  .cta-card p { color: rgba(255,255,255,0.7); max-width: 480px; margin: 0 auto 24px; font-size: 15px; }
 
   /* Footer */
-  footer {
-    padding: 32px 0 48px;
-    font-size: 13px;
-    color: var(--navy-50);
-  }
+  footer { padding: 34px 0 48px; font-size: 13px; color: var(--navy-50); }
   footer a { color: var(--terracotta); text-decoration: none; }
-  footer a:hover { text-decoration: underline; }
 </style>
 </head>
 <body>
 
+<!-- Hero -->
 <div class="hero">
-  <div class="container">
-    <h1>Verified Data for AI Agents</h1>
-    <p>Multi-source verification with cryptographic attestation. 28 endpoints covering entity intelligence, sanctions screening, healthcare providers, SEC filings, market data, and more. US-based infrastructure. Pay per call via x402.</p>
-    <div class="hero-links">
-      <a href="/docs">API Documentation</a>
-      <a href="/signing/public-key">Verification Key</a>
-      <a href="/health">System Status</a>
+  <div class="w">
+    <div class="eyebrow">Provenance Data Grid</div>
+    <h1>Verified data feeds <span>for AI agents</span></h1>
+    <p>28 endpoints serving entity intelligence, sanctions screening, healthcare provider data, SEC filings, market prices, weather, and news. Every response from a source we control is cryptographically signed. Multi-source price data is verified across three independent, regulated sources before attestation.</p>
+    <p>Built on the same provenance-first principles as our property intelligence platform. Agents pay per call via x402 (USDC on Base). No API keys, no accounts, no subscriptions.</p>
+    <div class="hero-btns">
+      <a href="/docs" class="btn-primary">API Documentation &rsaquo;</a>
+      <a href="/signing/public-key" class="btn-ghost">Verification Key &rsaquo;</a>
     </div>
   </div>
 </div>
 
+<!-- Status bar -->
 <div class="status-bar">
-  <div class="container">
+  <div class="w">
     <div class="status-inner">
-      <div class="status-indicator">
-        <div class="dot" id="status-dot"></div>
-        <span id="status-text">Connecting...</span>
+      <div style="display:flex;align-items:center;gap:8px"><div class="status-dot" id="s-dot"></div><strong id="s-text">Operational</strong></div>
+      <div><span class="label">Uptime </span><strong id="s-up">--</strong></div>
+      <div><span class="label">Calls served </span><strong id="s-calls">--</strong></div>
+    </div>
+  </div>
+</div>
+
+<!-- Data coverage -->
+<div class="section">
+  <div class="w">
+    <div class="eyebrow">Data coverage</div>
+    <h2>Local databases, not proxied APIs</h2>
+    <p class="lead">Our core datasets are downloaded, verified, and loaded into our own databases. When you query healthcare providers, sanctions, or SEC data, the response comes from our infrastructure — not a forwarded API call. Sub-100ms response times and zero dependency on upstream availability.</p>
+    <div class="stats">
+      <div class="stat"><div class="stat-label">Healthcare Providers</div><div class="stat-value">9.89M</div><div class="stat-sub">CMS NPPES. All 50 US states.</div></div>
+      <div class="stat"><div class="stat-label">Sanctions Entries</div><div class="stat-value">19,596</div><div class="stat-sub">OFAC SDN. Exact + fuzzy matching.</div></div>
+      <div class="stat"><div class="stat-label">SEC Companies</div><div class="stat-value">7,993</div><div class="stat-sub">EDGAR filings + XBRL financials.</div></div>
+      <div class="stat"><div class="stat-label">Business Entities</div><div class="stat-value">12.4M+</div><div class="stat-sub">State SOS: NY, PA, CT, CO, OR.</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- Trust architecture -->
+<div class="section bg-warm">
+  <div class="w">
+    <div class="eyebrow">Trust architecture</div>
+    <h2>Verifiable at every layer</h2>
+    <p class="lead">The same "earn trust with provenance" principle that drives our property intelligence platform applies here. Where we control the data, we sign it. Where we aggregate, we verify consensus. Where we pass through, we say so.</p>
+    <div class="cards">
+      <div class="card">
+        <div class="card-icon"><svg fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg></div>
+        <h3>Cryptographic Attestation</h3>
+        <p>Ed25519 signatures on all entity intelligence and verified price data. Agents verify against our published public key — proving data origin and integrity.</p>
       </div>
-      <div class="status-stat">Uptime <strong id="uptime">--</strong></div>
-      <div class="status-stat">Calls <strong id="total-calls">--</strong></div>
-      <div class="status-stat">Sources <strong id="source-count">--</strong></div>
+      <div class="card">
+        <div class="card-icon"><svg fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/></svg></div>
+        <h3>Multi-Source Verification</h3>
+        <p>Price data queried from CoinGecko, Coinbase, and Kraken in parallel. Verified price returned only when all three agree within 0.5%. Each source value included in response.</p>
+      </div>
+      <div class="card">
+        <div class="card-icon"><svg fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M13 10V3L4 14h7v7l9-11h-7z"/></svg></div>
+        <h3>Confidence Scoring</h3>
+        <p>Entity intelligence includes a 0.0–1.0 score computed from source authority, cross-source coverage, and data freshness. Found in 4/5 authoritative sources scores higher than 1/5.</p>
+      </div>
+      <div class="card">
+        <div class="card-icon"><svg fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg></div>
+        <h3>Sanctions Screening</h3>
+        <p>OFAC SDN with exact and fuzzy matching included in every entity intelligence report. 19,596 entries checked. Match type, similarity score, and program details returned.</p>
+      </div>
+      <div class="card">
+        <div class="card-icon"><svg fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/></svg></div>
+        <h3>Graceful Degradation</h3>
+        <p>Three-tier availability: fresh cache, stale cache with age disclosure, clear error. Last known good response served when upstream fails — not a 502. Health tracked per source.</p>
+      </div>
+      <div class="card">
+        <div class="card-icon"><svg fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg></div>
+        <h3>Rate Limiting</h3>
+        <p>60 requests per minute per IP per endpoint. Prevents abuse while allowing high-throughput agent workflows. Limit status returned in response headers.</p>
+      </div>
     </div>
   </div>
 </div>
 
-<div class="container">
+<!-- Endpoints -->
+<div class="section">
+  <div class="w">
+    <div class="eyebrow">Endpoints</div>
+    <h2>28 endpoints, two pricing tiers</h2>
+    <p class="lead">Standard endpoints return data at $0.001–$0.008 per call. Premium endpoints cross-reference multiple sources, verify consensus, and return a signed attestation at $0.01–$0.025. Agents pay via x402 — no API key, no account.</p>
 
-<section>
-  <div class="section-label">Data Coverage</div>
-  <div class="cards">
-    <div class="card">
-      <div class="card-label">Healthcare Providers</div>
-      <div class="card-value">9.89M</div>
-      <div class="card-detail">CMS NPPES. All 50 states. Monthly refresh.</div>
+    <div class="ep-cat">
+      <div class="ep-cat-header"><h3>Entity Intelligence</h3><span class="badge-premium">Premium &middot; Signed</span></div>
+      <div class="ep-grid">
+        <div class="ep premium"><div><code>/intelligence/entity</code><div class="desc">Cross-reference 6+ sources with confidence scoring and attestation</div></div><div class="price">$0.025</div></div>
+      </div>
     </div>
-    <div class="card">
-      <div class="card-label">Sanctions Entries</div>
-      <div class="card-value">19,596</div>
-      <div class="card-detail">OFAC SDN. Exact and fuzzy matching.</div>
+    <div class="ep-cat">
+      <div class="ep-cat-header"><h3>Verified Prices</h3><span class="badge-premium">Premium &middot; Signed</span></div>
+      <div class="ep-grid">
+        <div class="ep premium"><div><code>/price/verified/crypto/{symbol}</code><div class="desc">3-source consensus (CoinGecko, Coinbase, Kraken) with attestation</div></div><div class="price">$0.010</div></div>
+      </div>
     </div>
-    <div class="card">
-      <div class="card-label">SEC Companies</div>
-      <div class="card-value">7,993</div>
-      <div class="card-detail">EDGAR filings and XBRL financials.</div>
+    <div class="ep-cat">
+      <div class="ep-cat-header"><h3>Entity &amp; Compliance</h3></div>
+      <div class="ep-grid">
+        <div class="ep"><div><code>/entity/search</code><div class="desc">Multi-source: SEC + NPPES + 5 state SOS databases</div></div><div class="price">$0.005</div></div>
+        <div class="ep"><div><code>/sanctions/screen</code><div class="desc">OFAC SDN exact + fuzzy matching</div></div><div class="price">$0.005</div></div>
+        <div class="ep"><div><code>/provider/search</code><div class="desc">9.89M US healthcare providers</div></div><div class="price">$0.005</div></div>
+        <div class="ep"><div><code>/provider/at-address</code><div class="desc">All providers at a specific address</div></div><div class="price">$0.005</div></div>
+        <div class="ep"><div><code>/company/{cik}</code><div class="desc">SEC company: tickers, SIC, filings</div></div><div class="price">$0.005</div></div>
+        <div class="ep"><div><code>/company/{cik}/financials</code><div class="desc">Pre-parsed XBRL financials</div></div><div class="price">$0.008</div></div>
+        <div class="ep"><div><code>/address/enrich</code><div class="desc">Cross-source enrichment</div></div><div class="price">$0.008</div></div>
+      </div>
     </div>
-    <div class="card">
-      <div class="card-label">Business Entities</div>
-      <div class="card-value">12.4M+</div>
-      <div class="card-detail">State SOS: NY, PA, CT, CO, OR.</div>
+    <div class="ep-cat">
+      <div class="ep-cat-header"><h3>Market Data</h3></div>
+      <div class="ep-grid">
+        <div class="ep"><div><code>/price/crypto/{symbol}</code><div class="desc">Price, 24h change, volume, market cap</div></div><div class="price">$0.002</div></div>
+        <div class="ep"><div><code>/price/stock/{ticker}</code><div class="desc">Quote, day range, volume</div></div><div class="price">$0.003</div></div>
+        <div class="ep"><div><code>/weather/{coordinates}</code><div class="desc">Current + 48h forecast worldwide</div></div><div class="price">$0.002</div></div>
+        <div class="ep"><div><code>/weather-us/{coordinates}</code><div class="desc">NWS current + 7-day (US only)</div></div><div class="price">$0.002</div></div>
+        <div class="ep"><div><code>/news/search</code><div class="desc">Headlines by keyword</div></div><div class="price">$0.003</div></div>
+        <div class="ep"><div><code>/news/headlines</code><div class="desc">Top headlines by topic</div></div><div class="price">$0.003</div></div>
+      </div>
+    </div>
+    <div class="ep-cat">
+      <div class="ep-cat-header"><h3>Blockchain</h3></div>
+      <div class="ep-grid">
+        <div class="ep"><div><code>/chain/balance/{address}</code><div class="desc">Native + ERC-20 (Base, ETH, Arbitrum)</div></div><div class="price">$0.002</div></div>
+        <div class="ep"><div><code>/chain/gas</code><div class="desc">Gas price + base fee</div></div><div class="price">$0.001</div></div>
+        <div class="ep"><div><code>/chain/tx/{hash}</code><div class="desc">Transaction + receipt + status</div></div><div class="price">$0.003</div></div>
+      </div>
+    </div>
+    <div class="ep-cat">
+      <div class="ep-cat-header"><h3>Prediction Markets</h3></div>
+      <div class="ep-grid">
+        <div class="ep"><div><code>/market/search</code><div class="desc">Search Polymarket + Kalshi</div></div><div class="price">$0.003</div></div>
+        <div class="ep"><div><code>/market/quote/{id}</code><div class="desc">Prices, volume, liquidity</div></div><div class="price">$0.002</div></div>
+      </div>
+    </div>
+    <div class="ep-cat">
+      <div class="ep-cat-header"><h3>Web</h3></div>
+      <div class="ep-grid">
+        <div class="ep"><div><code>/web/extract</code><div class="desc">URL to clean LLM-ready markdown</div></div><div class="price">$0.002</div></div>
+        <div class="ep"><div><code>/web/search</code><div class="desc">Structured web search results</div></div><div class="price">$0.005</div></div>
+      </div>
     </div>
   </div>
-</section>
-
-<section>
-  <div class="section-label">Trust Architecture</div>
-  <table class="info-table">
-    <tr>
-      <td>Response Signing</td>
-      <td>Ed25519 cryptographic attestation on all entity and verified price data. Public key published at <code>/signing/public-key</code>.</td>
-    </tr>
-    <tr>
-      <td>Price Verification</td>
-      <td>Multi-source consensus: CoinGecko, Coinbase, and Kraken queried in parallel. Verified only when all three agree within 0.5%.</td>
-    </tr>
-    <tr>
-      <td>Confidence Scoring</td>
-      <td>Entity intelligence includes a 0.0&ndash;1.0 confidence score based on source authority, cross-source coverage, and data freshness.</td>
-    </tr>
-    <tr>
-      <td>Sanctions Screening</td>
-      <td>OFAC SDN with exact and fuzzy matching included in every entity intelligence report.</td>
-    </tr>
-    <tr>
-      <td>Availability</td>
-      <td>Three-tier fallback: fresh cache, stale cache (last known good), graceful error. Upstream health tracked per source and reported at <code>/health</code>.</td>
-    </tr>
-  </table>
-</section>
-
-<section>
-  <div class="section-label">Endpoints</div>
-  <div class="tier-legend">
-    <span class="badge badge-premium">Premium</span> $0.01&ndash;$0.025 &mdash; signed, multi-source verified
-    &nbsp;&nbsp;
-    <span class="badge badge-standard">Standard</span> $0.001&ndash;$0.008
-  </div>
-  <div class="endpoint-grid">
-    <div class="ep premium">/intelligence/entity <span class="price">$0.025</span></div>
-    <div class="ep premium">/price/verified/crypto/{sym} <span class="price">$0.010</span></div>
-    <div class="ep">/entity/search <span class="price">$0.005</span></div>
-    <div class="ep">/sanctions/screen <span class="price">$0.005</span></div>
-    <div class="ep">/provider/search <span class="price">$0.005</span></div>
-    <div class="ep">/provider/at-address <span class="price">$0.005</span></div>
-    <div class="ep">/company/{cik} <span class="price">$0.005</span></div>
-    <div class="ep">/company/{cik}/financials <span class="price">$0.008</span></div>
-    <div class="ep">/address/enrich <span class="price">$0.008</span></div>
-    <div class="ep">/price/crypto/{symbol} <span class="price">$0.002</span></div>
-    <div class="ep">/price/crypto <span class="price">$0.002</span></div>
-    <div class="ep">/price/stock/{ticker} <span class="price">$0.003</span></div>
-    <div class="ep">/weather/{coordinates} <span class="price">$0.002</span></div>
-    <div class="ep">/weather-us/{coordinates} <span class="price">$0.002</span></div>
-    <div class="ep">/news/search <span class="price">$0.003</span></div>
-    <div class="ep">/news/headlines <span class="price">$0.003</span></div>
-    <div class="ep">/market/search <span class="price">$0.003</span></div>
-    <div class="ep">/market/quote/{id} <span class="price">$0.002</span></div>
-    <div class="ep">/web/extract <span class="price">$0.002</span></div>
-    <div class="ep">/web/search <span class="price">$0.005</span></div>
-    <div class="ep">/chain/balance/{address} <span class="price">$0.002</span></div>
-    <div class="ep">/chain/gas <span class="price">$0.001</span></div>
-    <div class="ep">/chain/tx/{hash} <span class="price">$0.003</span></div>
-  </div>
-</section>
-
-<section>
-  <div class="section-label">Infrastructure</div>
-  <table class="info-table">
-    <tr><td>Entity</td><td>Intelligent Commitment LLC</td></tr>
-    <tr><td>Jurisdiction</td><td>Wyoming, United States</td></tr>
-    <tr><td>Established</td><td>2022</td></tr>
-    <tr><td>Infrastructure</td><td>Dedicated server, US datacenter, redundant upstream sources</td></tr>
-    <tr><td>Settlement</td><td>USDC on Base (Coinbase L2)</td></tr>
-    <tr><td>Protocol</td><td>x402 (Linux Foundation standard)</td></tr>
-    <tr><td>Signing Algorithm</td><td>Ed25519</td></tr>
-  </table>
-</section>
-
-<section>
-  <div class="section-label">Integration</div>
-  <table class="info-table">
-    <tr><td>x402 Agents</td><td>Pay per call automatically. No API key or account needed. Any x402-compatible agent wallet works.</td></tr>
-    <tr><td>MCP (Claude, ChatGPT)</td><td>Connect via Model Context Protocol for native tool access in AI assistants.</td></tr>
-    <tr><td>REST</td><td>Standard HTTP API. Full OpenAPI specification at <a href="/docs">/docs</a>.</td></tr>
-  </table>
-</section>
-
 </div>
 
-<footer>
-  <div class="container">
-    <p>Intelligent Commitment LLC &middot; Wyoming, United States &middot; Established 2022</p>
-    <p style="margin-top: 6px;">data@intelcommit.com</p>
+<!-- Infrastructure -->
+<div class="section bg-navy">
+  <div class="w">
+    <div class="infra-grid">
+      <div>
+        <div class="eyebrow">Infrastructure</div>
+        <h2>US-based, always on</h2>
+        <div style="color:rgba(255,255,255,0.75);font-size:15px;line-height:1.65">
+          <p style="margin-bottom:13px">Provenance Data Grid runs on dedicated infrastructure in a US datacenter. The same server that hosts our property intelligence platform serves these data feeds — shared infrastructure, shared operational discipline.</p>
+          <p style="margin-bottom:13px">Settlement is in USDC on Base via the x402 protocol, an open standard stewarded by the Linux Foundation with support from Coinbase, Microsoft, Google, Visa, and Mastercard.</p>
+          <p>Agent discovery happens automatically — the moment a paid call settles, our endpoints appear on Agentic.Market. MCP integration provides native tool access for Claude, ChatGPT, and other AI assistants.</p>
+        </div>
+      </div>
+      <div>
+        <div class="infra-row"><span class="label">Entity</span><span class="value">NE Provenance / Intelligent Commitment LLC</span></div>
+        <div class="infra-row"><span class="label">Jurisdiction</span><span class="value">Wyoming, United States</span></div>
+        <div class="infra-row"><span class="label">Established</span><span class="value">2022</span></div>
+        <div class="infra-row"><span class="label">Infrastructure</span><span class="value">Dedicated server, US datacenter</span></div>
+        <div class="infra-row"><span class="label">Settlement</span><span class="value">USDC on Base (Coinbase L2)</span></div>
+        <div class="infra-row"><span class="label">Protocol</span><span class="value">x402 (Linux Foundation)</span></div>
+        <div class="infra-row"><span class="label">Signing</span><span class="value">Ed25519</span></div>
+        <div class="infra-row"><span class="label">Integration</span><span class="value">x402, MCP, REST / OpenAPI</span></div>
+      </div>
+    </div>
   </div>
-</footer>
+</div>
+
+<!-- CTA -->
+<div class="section">
+  <div class="w">
+    <div class="cta-card">
+      <div class="eyebrow" style="color:var(--terracotta-50)">Get started</div>
+      <h2>Start querying in minutes</h2>
+      <p>No account, no API key, no subscription. Any x402-compatible agent wallet can call our endpoints immediately.</p>
+      <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap">
+        <a href="/docs" class="btn-primary">API Documentation &rsaquo;</a>
+        <a href="/contact?interest=data-grid" class="btn-ghost">Contact Us &rsaquo;</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<footer><div class="w"><p>NE Provenance / Intelligent Commitment LLC &middot; Wyoming, United States &middot; Established 2022</p></div></footer>
 
 <script>
-async function updateStatus() {
-  try {
-    const [health, metrics] = await Promise.all([
-      fetch('/health').then(r => r.json()),
-      fetch('/metrics').then(r => r.json()),
-    ]);
-    const dot = document.getElementById('status-dot');
-    const text = document.getElementById('status-text');
-    if (health.status === 'ok') {
-      dot.className = 'dot';
-      text.textContent = 'All Systems Operational';
-    } else {
-      dot.className = 'dot degraded';
-      text.textContent = 'Degraded';
-    }
-    const h = Math.floor(metrics.uptime_seconds / 3600);
-    const d = Math.floor(h / 24);
-    document.getElementById('uptime').textContent = d > 0 ? d + 'd ' + (h % 24) + 'h' : h + 'h ' + Math.floor((metrics.uptime_seconds % 3600) / 60) + 'm';
-    document.getElementById('total-calls').textContent = metrics.totals.calls.toLocaleString();
-    document.getElementById('source-count').textContent = (Object.keys(health.upstream || {}).length + 5) + ' active';
-  } catch (e) {
-    document.getElementById('status-dot').className = 'dot down';
-    document.getElementById('status-text').textContent = 'Connecting...';
+(function(){
+  function u(){
+    Promise.all([fetch('/health').then(function(r){return r.json()}),fetch('/metrics').then(function(r){return r.json()})]).then(function(d){
+      var h=d[0],m=d[1],dot=document.getElementById('s-dot'),txt=document.getElementById('s-text');
+      if(h.status==='ok'){dot.style.background='#2d7a4f';txt.textContent='All Systems Operational';}
+      else{dot.style.background='#b45309';txt.textContent='Degraded';}
+      var s=m.uptime_seconds,hr=Math.floor(s/3600),dy=Math.floor(hr/24);
+      document.getElementById('s-up').textContent=dy>0?dy+'d '+(hr%24)+'h':hr+'h '+Math.floor((s%3600)/60)+'m';
+      document.getElementById('s-calls').textContent=m.totals.calls.toLocaleString();
+    }).catch(function(){});
   }
-}
-updateStatus();
-setInterval(updateStatus, 30000);
+  u();setInterval(u,30000);
+})();
 </script>
-
 </body>
 </html>
