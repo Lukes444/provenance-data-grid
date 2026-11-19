@@ -1,0 +1,108 @@
+# Fleet Service Configuration
+# Pricing is in USD per call. Adjust based on market feedback.
+# Cache TTLs in seconds.
+
+pricing:
+  chain_reads:
+    balance: 0.002
+    token_info: 0.002
+    tx: 0.003
+    gas: 0.001
+    block: 0.001
+    contract: 0.003
+  web_extract:
+    extract: 0.002
+    extract_batch: 0.008
+    search: 0.005
+    search_extract: 0.01
+  entity_verify:
+    search: 0.005
+    verify: 0.005
+    officers: 0.008
+    federal: 0.008
+    address_lookup: 0.005
+  market_data:
+    crypto: 0.002
+    stock: 0.003
+    forex: 0.001
+    weather: 0.002
+    news: 0.003
+  prediction_markets:
+    search: 0.003
+    quote: 0.002
+    book: 0.005
+    compare: 0.005
+
+cache_ttl:
+  chain_reads:
+    balance: 15
+    token_info: 300
+    tx: 86400       # immutable once confirmed
+    gas: 12         # ~1 block
+    block: 12
+    contract: 3600
+  web_extract:
+    extract: 600
+    search: 300
+  entity_verify:
+    search: 3600
+    verify: 3600
+    officers: 3600
+    federal: 86400
+    address_lookup: 86400
+  market_data:
+    crypto: 60
+    stock: 60
+    forex: 60
+    weather: 900
+    news: 900
+  prediction_markets:
+    search: 300
+    quote: 30
+    book: 15
+    compare: 60
+
+services:
+  chain_reads:
+    enabled: true
+    supported_chains:
+      - base
+      - ethereum
+      - arbitrum
+    rpc_timeout_seconds: 5
+    rpc_retry_count: 2
+
+  web_extract:
+    enabled: true
+    fetch_timeout_seconds: 5
+    max_content_bytes: 500000      # 500KB
+    max_batch_urls: 5
+    brave_free_tier_monthly: 2000
+
+  entity_verify:
+    enabled: true
+    states_phase1:
+      - CA
+      - NY
+      - DE
+      - TX
+      - FL
+      - MA
+    sam_refresh: monthly
+    nep_read_only: true
+
+  market_data:
+    enabled: true
+    coingecko_rate_limit_per_minute: 10
+    yahoo_rate_limit_per_minute: 30
+
+  prediction_markets:
+    enabled: true
+    platforms:
+      - kalshi
+      - polymarket
+
+monitoring:
+  health_check_interval_seconds: 60
+  daily_rollup_hour: 2        # 2 AM local time
+  alert_on_error_rate: 0.05   # alert if >5% errors in 5 min window
