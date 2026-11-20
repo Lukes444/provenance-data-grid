@@ -30,14 +30,17 @@ def _get_service_and_endpoint(path: str) -> tuple[str, str] | None:
         return None
 
     mapping = {
-        "price": ("market_data", parts[1] if len(parts) > 1 else "crypto"),
+        "price": ("market_data", "verified_crypto" if len(parts) > 1 and parts[1] == "verified" else (parts[1] if len(parts) > 1 else "crypto")),
         "weather": ("market_data", "weather"),
         "weather-us": ("market_data", "weather"),
+        "news": ("market_data", "news"),
         "web": ("web_extract", parts[1] if len(parts) > 1 else "extract"),
         "entity": ("entity_verify", parts[1] if len(parts) > 1 else "search"),
-        "address": ("entity_verify", "address_lookup"),
-        "provider": ("entity_verify", "search"),
-        "company": ("entity_verify", "search"),
+        "address": ("entity_verify", "address_lookup" if len(parts) > 1 and parts[1] == "lookup" else "address_enrich"),
+        "provider": ("entity_verify", "provider"),
+        "company": ("entity_verify", "officers" if len(parts) > 2 and parts[2] == "financials" else "search"),
+        "sanctions": ("entity_verify", "sanctions"),
+        "intelligence": ("entity_verify", "intelligence"),
         "chain": ("chain_reads", parts[1] if len(parts) > 1 else "balance"),
         "market": ("prediction_markets", parts[1] if len(parts) > 1 else "search"),
     }

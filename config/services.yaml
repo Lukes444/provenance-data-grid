@@ -21,6 +21,7 @@ pricing:
     officers: 0.008
     federal: 0.008
     address_lookup: 0.005
+    address_enrich: 0.008
     intelligence: 0.025     # premium: cross-references 6+ sources with signing
     sanctions: 0.005
     provider: 0.005
