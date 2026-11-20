@@ -12,7 +12,7 @@
   :root {
     --navy: #0b1344; --navy-90: #232a56; --navy-80: #3b4269; --navy-60: #6c718e;
     --navy-50: #8589a1; --navy-40: #9da0b4; --navy-20: #cecfd9; --navy-10: #e6e7ec;
-    --accent: #425765; --accent-light: #eef1f3;
+    --terracotta: #9b3024;
     --body: #374050; --warm-gray: #f5f5f0; --white: #ffffff;
     --success: #2d7a4f; --warning: #b45309; --border: #e8e8e4;
   }
@@ -22,15 +22,16 @@
   code { font-family: 'JetBrains Mono', monospace; font-size: 12px; }
   .w { max-width: 1140px; margin: 0 auto; padding: 0 21px; }
 
-  .hero { background: linear-gradient(135deg, var(--navy) 0%, var(--navy-90) 100%); padding: 55px 0 48px; }
-  .hero .eyebrow { font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.15em; color: var(--navy-40); margin-bottom: 8px; }
-  .hero h1 { color: var(--white); font-size: clamp(1.65rem, 4vw, 2.5rem); font-weight: 800; margin-bottom: 21px; letter-spacing: -0.02em; }
-  .hero p { color: rgba(255,255,255,0.7); font-size: 15px; line-height: 1.65; max-width: 640px; margin-bottom: 8px; }
+  /* Hero — light gradient like NEP partnerships page */
+  .hero { background: linear-gradient(135deg, rgba(230,231,236,0.3) 0%, #fff 50%, #fff 100%); padding: 55px 0 48px; }
+  .eyebrow { font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.15em; color: var(--terracotta); margin-bottom: 8px; }
+  .hero h1 { font-size: clamp(1.65rem, 4vw, 2.5rem); font-weight: 800; margin-bottom: 21px; letter-spacing: -0.02em; }
+  .hero p { color: var(--body); font-size: 15px; line-height: 1.65; max-width: 640px; margin-bottom: 8px; }
   .hero-btns { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 21px; }
-  .btn-primary { display: inline-flex; align-items: center; gap: 8px; padding: 10px 20px; font-size: 12px; font-weight: 700; color: var(--navy); text-decoration: none; text-transform: uppercase; letter-spacing: 0.05em; border-radius: 8px; background: #fff; border: 1px solid rgba(255,255,255,0.9); box-shadow: 0 2px 8px rgba(0,0,0,0.15); transition: transform 0.15s; }
-  .btn-primary:hover { transform: translateY(-2px); }
-  .btn-ghost { display: inline-flex; align-items: center; gap: 8px; padding: 10px 20px; font-size: 12px; font-weight: 700; color: #fff; text-decoration: none; text-transform: uppercase; letter-spacing: 0.05em; border-radius: 8px; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.2); transition: transform 0.15s; }
-  .btn-ghost:hover { transform: translateY(-2px); border-color: rgba(255,255,255,0.4); }
+  .btn-terra { display: inline-flex; align-items: center; gap: 8px; padding: 10px 21px; font-size: 12px; font-weight: 700; color: #fff; text-decoration: none; text-transform: uppercase; letter-spacing: 0.05em; border-radius: 8px; background: linear-gradient(180deg, #a8432c 0%, #8a3220 100%); border: 1px solid rgba(120,40,25,0.3); box-shadow: 0 2px 8px rgba(155,48,36,0.25), 0 1px 2px rgba(0,0,0,0.08), inset 0 1px 0 rgba(255,255,255,0.15); transition: transform 0.15s; }
+  .btn-terra:hover { transform: translateY(-2px); }
+  .btn-outline { display: inline-flex; align-items: center; gap: 8px; padding: 10px 21px; font-size: 12px; font-weight: 700; color: var(--navy); text-decoration: none; text-transform: uppercase; letter-spacing: 0.05em; border-radius: 8px; background: transparent; border: 1.5px solid rgba(11,19,68,0.20); transition: transform 0.15s; }
+  .btn-outline:hover { transform: translateY(-2px); }
 
   .status-bar { background: var(--warm-gray); border-bottom: 1px solid var(--border); padding: 13px 0; }
   .status-inner { display: flex; align-items: center; gap: 24px; font-size: 13px; flex-wrap: wrap; }
@@ -38,40 +39,40 @@
   .status-inner strong { color: var(--navy); font-weight: 600; font-variant-numeric: tabular-nums; }
   .status-inner .label { color: var(--navy-50); }
 
-  .section { padding: 55px 0; border-bottom: 1px solid var(--border); }
-  .section:last-of-type { border-bottom: none; }
+  .section { padding: 55px 0; }
   .section.bg-warm { background: var(--warm-gray); }
-  .section.bg-navy { background: var(--navy); color: var(--white); border-bottom-color: transparent; }
+  .section.bg-navy { background: var(--navy); color: var(--white); }
   .section.bg-navy h2 { color: var(--white); }
-  .eyebrow { font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.15em; color: var(--navy-50); margin-bottom: 8px; }
+  .section.bg-navy .eyebrow { color: var(--terracotta); }
   .section h2 { font-size: clamp(1.5rem, 3vw, 2.25rem); font-weight: 700; margin-bottom: 13px; }
   .section .lead { font-size: 15px; color: var(--body); line-height: 1.65; max-width: 640px; margin-bottom: 34px; }
   .section.bg-navy .lead { color: rgba(255,255,255,0.75); }
 
   .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 13px; }
   @media (max-width: 700px) { .stats { grid-template-columns: 1fr 1fr; } }
-  .stat { background: var(--warm-gray); border: 1px solid var(--border); border-radius: 12px; padding: 21px; }
-  .stat-label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.12em; color: var(--navy-50); font-family: 'Plus Jakarta Sans', system-ui, sans-serif; margin-bottom: 4px; }
-  .stat-value { font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 1.75rem; font-weight: 800; color: var(--navy); line-height: 1.1; margin-bottom: 4px; }
+  .stat { background: var(--white); border: 1px solid rgba(11,19,68,0.10); border-radius: 12px; padding: 21px; box-shadow: 0 1px 4px rgba(11,19,68,0.06); }
+  .stat-label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.12em; color: var(--navy-50); font-family: 'Plus Jakarta Sans'; margin-bottom: 4px; }
+  .stat-value { font-family: 'Plus Jakarta Sans'; font-size: 1.75rem; font-weight: 800; color: var(--navy); line-height: 1.1; margin-bottom: 4px; }
   .stat-sub { font-size: 12px; color: var(--navy-60); line-height: 1.4; }
 
   .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 13px; }
   @media (max-width: 900px) { .cards { grid-template-columns: 1fr 1fr; } }
   @media (max-width: 600px) { .cards { grid-template-columns: 1fr; } }
-  .card { background: var(--white); border: 1px solid rgba(11,19,68,0.10); border-radius: 12px; padding: 21px; box-shadow: 0 1px 4px rgba(11,19,68,0.06), 0 4px 12px rgba(11,19,68,0.04); }
-  .card-icon { width: 36px; height: 36px; border-radius: 8px; background: var(--accent-light); display: flex; align-items: center; justify-content: center; margin-bottom: 13px; }
-  .card-icon svg { width: 18px; height: 18px; color: var(--accent); }
-  .card h3 { font-size: 15px; font-weight: 700; color: var(--navy); margin-bottom: 8px; }
-  .card p { font-size: 13px; color: var(--body); line-height: 1.55; }
+  .card { background: var(--white); border: 1px solid rgba(11,19,68,0.10); border-radius: 12px; padding: 21px; box-shadow: 0 1px 4px rgba(11,19,68,0.06), 0 4px 12px rgba(11,19,68,0.04); transition: transform 0.15s; }
+  .card:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(11,19,68,0.12); }
+  .card-icon { width: 36px; height: 36px; border-radius: 8px; background: rgba(11,19,68,0.03); display: flex; align-items: center; justify-content: center; margin-bottom: 13px; }
+  .card-icon svg { width: 18px; height: 18px; color: var(--terracotta); }
+  .card h3 { font-size: 15px; font-weight: 700; margin-bottom: 8px; }
+  .card p { font-size: 13px; line-height: 1.55; }
 
   .ep-cat { margin-bottom: 21px; }
   .ep-cat-header { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
-  .ep-cat-header h3 { font-size: 13px; font-weight: 700; color: var(--navy); }
-  .badge-premium { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; padding: 2px 8px; border-radius: 4px; background: var(--navy); color: #fff; }
+  .ep-cat-header h3 { font-size: 13px; font-weight: 700; }
+  .badge-premium { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; padding: 2px 8px; border-radius: 4px; background: rgba(11,19,68,0.06); color: var(--navy); }
   .ep-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
   @media (max-width: 700px) { .ep-grid { grid-template-columns: 1fr; } }
   .ep { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 10px 13px; background: var(--warm-gray); border-radius: 8px; border-left: 3px solid transparent; }
-  .ep.premium { background: var(--navy-10); border-left-color: var(--navy); }
+  .ep.premium { background: rgba(11,19,68,0.04); border-left-color: var(--navy); }
   .ep code { font-size: 12px; font-weight: 500; color: var(--navy); display: block; }
   .ep .desc { font-size: 11px; color: var(--navy-60); margin-top: 2px; line-height: 1.4; }
   .ep .price { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--navy-50); flex-shrink: 0; margin-top: 2px; }
@@ -79,20 +80,19 @@
   .infra-grid { display: grid; grid-template-columns: 3fr 2fr; gap: 55px; align-items: start; }
   @media (max-width: 800px) { .infra-grid { grid-template-columns: 1fr; gap: 34px; } }
   .infra-row { display: flex; justify-content: space-between; align-items: baseline; padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,0.08); }
-  .infra-row .label { font-size: 12px; color: rgba(255,255,255,0.4); }
-  .infra-row .value { font-size: 13px; color: rgba(255,255,255,0.9); font-weight: 500; }
+  .infra-row .il { font-size: 12px; color: rgba(255,255,255,0.4); }
+  .infra-row .iv { font-size: 13px; color: rgba(255,255,255,0.9); font-weight: 500; }
 
-  /* Trust badges */
-  .trust-row { display: flex; flex-wrap: wrap; gap: 21px; margin-top: 34px; padding-top: 34px; border-top: 1px solid var(--border); }
-  .trust-badge { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--navy-60); }
-  .trust-badge svg { width: 16px; height: 16px; color: var(--accent); flex-shrink: 0; }
+  .trust-row { display: flex; flex-wrap: wrap; gap: 21px; margin-top: 34px; padding-top: 21px; border-top: 1px solid var(--border); }
+  .trust-badge { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--navy-50); }
+  .trust-badge svg { width: 14px; height: 14px; color: rgba(155,48,36,0.5); flex-shrink: 0; }
 
-  .cta-card { background: linear-gradient(135deg, var(--navy) 0%, var(--navy-90) 100%); border-radius: 16px; padding: 55px; text-align: center; }
-  .cta-card h2 { color: var(--white); margin-bottom: 13px; }
-  .cta-card p { color: rgba(255,255,255,0.7); max-width: 480px; margin: 0 auto 24px; font-size: 15px; }
+  /* CTA — silver sheen card matching NEP CtaCard */
+  .cta-card { background: linear-gradient(145deg, #f8f8f6 0%, #f0f0ec 40%, #f6f5f2 70%, #eeedea 100%); border: 1.5px solid var(--navy); border-radius: 12px; padding: 55px; text-align: center; box-shadow: 0 2px 8px rgba(11,19,68,0.08), inset 0 1px 0 rgba(255,255,255,0.8); }
+  .cta-card h2 { margin-bottom: 13px; }
+  .cta-card p { color: var(--body); max-width: 480px; margin: 0 auto 24px; font-size: 15px; }
 
-  footer { padding: 34px 0 48px; font-size: 13px; color: var(--navy-50); }
-  footer a { color: var(--navy); text-decoration: none; font-weight: 500; }
+  footer { padding: 34px 0 48px; font-size: 13px; color: var(--navy-50); border-top: 1px solid var(--border); }
 </style>
 </head>
 <body>
@@ -100,12 +100,12 @@
 <div class="hero">
   <div class="w">
     <div class="eyebrow">Provenance Data Grid</div>
-    <h1>Verified data feeds for AI agents</h1>
+    <h1>Verified data feeds for <span style="color:var(--terracotta)">AI agents</span></h1>
     <p>Provenance Data Grid provides verified, signed data endpoints for autonomous AI agents operating across the United States and global markets. Our infrastructure aggregates authoritative public data sources into normalized, high-availability feeds covering entity intelligence, compliance screening, healthcare providers, public company filings, real-time pricing, and more.</p>
     <p>Every response from data we control carries an Ed25519 cryptographic signature. Price feeds are independently verified across three regulated sources before attestation. No API keys required. No accounts. Pay per call via x402.</p>
     <div class="hero-btns">
-      <a href="/docs" class="btn-primary">API Documentation &rsaquo;</a>
-      <a href="/signing/public-key" class="btn-ghost">Verification Key &rsaquo;</a>
+      <a href="/docs" class="btn-terra">API Documentation &rsaquo;</a>
+      <a href="/signing/public-key" class="btn-outline">Verification Key &rsaquo;</a>
     </div>
   </div>
 </div>
@@ -132,12 +132,12 @@
       <div class="stat"><div class="stat-label">Business Entities</div><div class="stat-value">12.4M+</div><div class="stat-sub">Secretary of State databases across five US states.</div></div>
     </div>
     <div class="trust-row">
-      <div class="trust-badge"><svg fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z"/></svg>Ed25519 signed responses</div>
-      <div class="trust-badge"><svg fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 21h19.5m-18-18v18m10.5-18v18m6-13.5V21M6.75 6.75h.75m-.75 3h.75m-.75 3h.75m3-6h.75m-.75 3h.75m-.75 3h.75M6.75 21v-3.375c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21"/></svg>US-based dedicated infrastructure</div>
-      <div class="trust-badge"><svg fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>Automated failover and health monitoring</div>
-      <div class="trust-badge"><svg fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 3v11.25A2.25 2.25 0 006 16.5h2.25M3.75 3h-1.5m1.5 0h16.5m0 0h1.5m-1.5 0v11.25A2.25 2.25 0 0118 16.5h-2.25m-7.5 0h7.5m-7.5 0l-1 3m8.5-3l1 3m0 0l.5 1.5m-.5-1.5h-9.5m0 0l-.5 1.5"/></svg>Multi-source price verification</div>
-      <div class="trust-badge"><svg fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 21a9.004 9.004 0 008.716-6.747M12 21a9.004 9.004 0 01-8.716-6.747M12 21c2.485 0 4.5-4.03 4.5-9S14.485 3 12 3m0 18c-2.485 0-4.5-4.03-4.5-9S9.515 3 12 3m0 0a8.997 8.997 0 017.843 4.582M12 3a8.997 8.997 0 00-7.843 4.582m15.686 0A11.953 11.953 0 0112 10.5c-2.998 0-5.74-1.1-7.843-2.918m15.686 0A8.959 8.959 0 0121 12c0 .778-.099 1.533-.284 2.253m0 0A17.919 17.919 0 0112 16.5c-3.162 0-6.133-.815-8.716-2.247m0 0A9.015 9.015 0 013 12c0-1.605.42-3.113 1.157-4.418"/></svg>x402 protocol (Linux Foundation)</div>
-      <div class="trust-badge"><svg fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z"/></svg>Full OpenAPI specification</div>
+      <div class="trust-badge"><svg fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>Ed25519 signed responses</div>
+      <div class="trust-badge"><svg fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M2.25 21h19.5m-18-18v18m10.5-18v18m6-13.5V21M6.75 6.75h.75m-.75 3h.75m-.75 3h.75m3-6h.75m-.75 3h.75m-.75 3h.75M6.75 21v-3.375c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21"/></svg>US-based dedicated infrastructure</div>
+      <div class="trust-badge"><svg fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>Automated failover and monitoring</div>
+      <div class="trust-badge"><svg fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M3.75 3v11.25A2.25 2.25 0 006 16.5h2.25M3.75 3h-1.5m1.5 0h16.5m0 0h1.5m-1.5 0v11.25A2.25 2.25 0 0118 16.5h-2.25m-7.5 0h7.5m-7.5 0l-1 3m8.5-3l1 3m0 0l.5 1.5m-.5-1.5h-9.5m0 0l-.5 1.5"/></svg>Multi-source price verification</div>
+      <div class="trust-badge"><svg fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M12 21a9.004 9.004 0 008.716-6.747M12 21a9.004 9.004 0 01-8.716-6.747M12 21c2.485 0 4.5-4.03 4.5-9S14.485 3 12 3m0 18c-2.485 0-4.5-4.03-4.5-9S9.515 3 12 3m0 0a8.997 8.997 0 017.843 4.582M12 3a8.997 8.997 0 00-7.843 4.582m15.686 0A11.953 11.953 0 0112 10.5c-2.998 0-5.74-1.1-7.843-2.918m15.686 0A8.959 8.959 0 0121 12c0 .778-.099 1.533-.284 2.253m0 0A17.919 17.919 0 0112 16.5c-3.162 0-6.133-.815-8.716-2.247m0 0A9.015 9.015 0 013 12c0-1.605.42-3.113 1.157-4.418"/></svg>x402 protocol (Linux Foundation)</div>
+      <div class="trust-badge"><svg fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z"/></svg>Full OpenAPI specification</div>
     </div>
   </div>
 </div>
@@ -148,36 +148,12 @@
     <h2>Verifiable at every layer</h2>
     <p class="lead">Data provenance is foundational to everything we build. For data we own, we sign it cryptographically. For external sources, we verify consensus across independent providers before attesting. For pass-through data, we disclose the source explicitly. Every response carries metadata about its origin, freshness, and verification status.</p>
     <div class="cards">
-      <div class="card">
-        <div class="card-icon"><svg fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg></div>
-        <h3>Cryptographic Attestation</h3>
-        <p>Ed25519 digital signatures accompany all entity intelligence and verified price responses. Agents verify signatures against our published public key to confirm data origin and integrity in transit.</p>
-      </div>
-      <div class="card">
-        <div class="card-icon"><svg fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/></svg></div>
-        <h3>Multi-Source Verification</h3>
-        <p>Cryptocurrency prices are queried simultaneously from three independent, regulated sources. A verified price is returned only when all three report values within a 0.5% tolerance band. Individual source values and deviations are included in every response.</p>
-      </div>
-      <div class="card">
-        <div class="card-icon"><svg fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M13 10V3L4 14h7v7l9-11h-7z"/></svg></div>
-        <h3>Confidence Scoring</h3>
-        <p>Entity intelligence responses include a quantitative confidence score derived from source authority weighting, cross-source corroboration, and data freshness. An entity confirmed across four authoritative databases receives a materially higher score than one found in a single source.</p>
-      </div>
-      <div class="card">
-        <div class="card-icon"><svg fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg></div>
-        <h3>Compliance Screening</h3>
-        <p>OFAC Specially Designated Nationals list screening with both exact and fuzzy matching is embedded in every entity intelligence report. Results include match classification, similarity scores, and associated sanctions program details.</p>
-      </div>
-      <div class="card">
-        <div class="card-icon"><svg fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M20.25 6.375c0 2.278-3.694 4.125-8.25 4.125S3.75 8.653 3.75 6.375m16.5 0c0-2.278-3.694-4.125-8.25-4.125S3.75 4.097 3.75 6.375m16.5 0v11.25c0 2.278-3.694 4.125-8.25 4.125s-8.25-1.847-8.25-4.125V6.375m16.5 0v3.75m-16.5-3.75v3.75m16.5 0v3.75C20.25 16.153 16.556 18 12 18s-8.25-1.847-8.25-4.125v-3.75m16.5 0c0 2.278-3.694 4.125-8.25 4.125s-8.25-1.847-8.25-4.125"/></svg></div>
-        <h3>High Availability</h3>
-        <p>Three-tier response strategy ensures continuity: primary cache, stale cache with explicit age disclosure, and structured error responses. When an upstream source experiences an outage, the most recent verified response is served with a staleness indicator rather than failing the request.</p>
-      </div>
-      <div class="card">
-        <div class="card-icon"><svg fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg></div>
-        <h3>Rate Management</h3>
-        <p>Per-endpoint rate limiting protects infrastructure integrity while supporting sustained agent workloads. Current limits and remaining request allowances are communicated in response headers for transparent capacity planning.</p>
-      </div>
+      <div class="card"><div class="card-icon"><svg fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg></div><h3>Cryptographic Attestation</h3><p>Ed25519 digital signatures accompany all entity intelligence and verified price responses. Agents verify signatures against our published public key to confirm data origin and integrity in transit.</p></div>
+      <div class="card"><div class="card-icon"><svg fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/></svg></div><h3>Multi-Source Verification</h3><p>Cryptocurrency prices are queried simultaneously from three independent, regulated sources. A verified price is returned only when all three report values within a 0.5% tolerance band. Individual source values and deviations are included in every response.</p></div>
+      <div class="card"><div class="card-icon"><svg fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M13 10V3L4 14h7v7l9-11h-7z"/></svg></div><h3>Confidence Scoring</h3><p>Entity intelligence responses include a quantitative confidence score derived from source authority weighting, cross-source corroboration, and data freshness. An entity confirmed across four authoritative databases receives a materially higher score than one found in a single source.</p></div>
+      <div class="card"><div class="card-icon"><svg fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg></div><h3>Compliance Screening</h3><p>OFAC Specially Designated Nationals list screening with both exact and fuzzy matching is embedded in every entity intelligence report. Results include match classification, similarity scores, and associated sanctions program details.</p></div>
+      <div class="card"><div class="card-icon"><svg fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M20.25 6.375c0 2.278-3.694 4.125-8.25 4.125S3.75 8.653 3.75 6.375m16.5 0c0-2.278-3.694-4.125-8.25-4.125S3.75 4.097 3.75 6.375m16.5 0v11.25c0 2.278-3.694 4.125-8.25 4.125s-8.25-1.847-8.25-4.125V6.375m16.5 0v3.75m-16.5-3.75v3.75m16.5 0v3.75C20.25 16.153 16.556 18 12 18s-8.25-1.847-8.25-4.125v-3.75m16.5 0c0 2.278-3.694 4.125-8.25 4.125s-8.25-1.847-8.25-4.125"/></svg></div><h3>High Availability</h3><p>Three-tier response strategy ensures continuity: primary cache, stale cache with explicit age disclosure, and structured error responses. When an upstream source experiences an outage, the most recent verified response is served with a staleness indicator rather than failing the request.</p></div>
+      <div class="card"><div class="card-icon"><svg fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg></div><h3>Rate Management</h3><p>Per-endpoint rate limiting protects infrastructure integrity while supporting sustained agent workloads. Current limits and remaining request allowances are communicated in response headers for transparent capacity planning.</p></div>
     </div>
   </div>
 </div>
@@ -187,60 +163,38 @@
     <div class="eyebrow">Endpoints</div>
     <h2>28 endpoints across two pricing tiers</h2>
     <p class="lead">Standard endpoints return data from individual sources at $0.001 to $0.008 per call. Premium endpoints perform cross-source verification, consensus checking, and return cryptographically signed attestations at $0.01 to $0.025 per call. All endpoints accept payment via the x402 protocol.</p>
-
-    <div class="ep-cat">
-      <div class="ep-cat-header"><h3>Entity Intelligence</h3><span class="badge-premium">Premium &middot; Signed</span></div>
-      <div class="ep-grid"><div class="ep premium"><div><code>/intelligence/entity</code><div class="desc">Cross-references 6+ authoritative sources with confidence scoring and attestation</div></div><div class="price">$0.025</div></div></div>
-    </div>
-    <div class="ep-cat">
-      <div class="ep-cat-header"><h3>Verified Prices</h3><span class="badge-premium">Premium &middot; Signed</span></div>
-      <div class="ep-grid"><div class="ep premium"><div><code>/price/verified/crypto/{symbol}</code><div class="desc">Three-source consensus verification with signed attestation</div></div><div class="price">$0.010</div></div></div>
-    </div>
-    <div class="ep-cat">
-      <div class="ep-cat-header"><h3>Entity &amp; Compliance</h3></div>
-      <div class="ep-grid">
-        <div class="ep"><div><code>/entity/search</code><div class="desc">Search across SEC, NPPES, and five state SOS databases simultaneously</div></div><div class="price">$0.005</div></div>
-        <div class="ep"><div><code>/sanctions/screen</code><div class="desc">OFAC SDN screening with exact and fuzzy matching</div></div><div class="price">$0.005</div></div>
-        <div class="ep"><div><code>/provider/search</code><div class="desc">Search 9.89M US healthcare providers by name, NPI, location, or specialty</div></div><div class="price">$0.005</div></div>
-        <div class="ep"><div><code>/provider/at-address</code><div class="desc">Identify all registered healthcare providers at a specific address</div></div><div class="price">$0.005</div></div>
-        <div class="ep"><div><code>/company/{cik}</code><div class="desc">SEC-registered company detail including tickers, SIC codes, and filing history</div></div><div class="price">$0.005</div></div>
-        <div class="ep"><div><code>/company/{cik}/financials</code><div class="desc">Pre-parsed XBRL financial data: revenue, net income, assets, equity, EPS</div></div><div class="price">$0.008</div></div>
-        <div class="ep"><div><code>/address/enrich</code><div class="desc">Multi-source address enrichment combining available property, provider, and entity data</div></div><div class="price">$0.008</div></div>
-      </div>
-    </div>
-    <div class="ep-cat">
-      <div class="ep-cat-header"><h3>Market Data</h3></div>
-      <div class="ep-grid">
-        <div class="ep"><div><code>/price/crypto/{symbol}</code><div class="desc">Current price, 24-hour change, volume, and market capitalization</div></div><div class="price">$0.002</div></div>
-        <div class="ep"><div><code>/price/stock/{ticker}</code><div class="desc">Equity quote with day range, volume, and previous close</div></div><div class="price">$0.003</div></div>
-        <div class="ep"><div><code>/weather/{coordinates}</code><div class="desc">Current conditions and 48-hour forecast for any global coordinate</div></div><div class="price">$0.002</div></div>
-        <div class="ep"><div><code>/weather-us/{coordinates}</code><div class="desc">National Weather Service observation and seven-day forecast</div></div><div class="price">$0.002</div></div>
-        <div class="ep"><div><code>/news/search</code><div class="desc">News headlines by keyword</div></div><div class="price">$0.003</div></div>
-        <div class="ep"><div><code>/news/headlines</code><div class="desc">Current top headlines by topic category</div></div><div class="price">$0.003</div></div>
-      </div>
-    </div>
-    <div class="ep-cat">
-      <div class="ep-cat-header"><h3>Blockchain</h3></div>
-      <div class="ep-grid">
-        <div class="ep"><div><code>/chain/balance/{address}</code><div class="desc">Native and ERC-20 token balances on Base, Ethereum, or Arbitrum</div></div><div class="price">$0.002</div></div>
-        <div class="ep"><div><code>/chain/gas</code><div class="desc">Current gas price and base fee</div></div><div class="price">$0.001</div></div>
-        <div class="ep"><div><code>/chain/tx/{hash}</code><div class="desc">Transaction details including receipt and execution status</div></div><div class="price">$0.003</div></div>
-      </div>
-    </div>
-    <div class="ep-cat">
-      <div class="ep-cat-header"><h3>Prediction Markets</h3></div>
-      <div class="ep-grid">
-        <div class="ep"><div><code>/market/search</code><div class="desc">Search active prediction markets across platforms</div></div><div class="price">$0.003</div></div>
-        <div class="ep"><div><code>/market/quote/{id}</code><div class="desc">Current outcome prices, volume, and liquidity</div></div><div class="price">$0.002</div></div>
-      </div>
-    </div>
-    <div class="ep-cat">
-      <div class="ep-cat-header"><h3>Web</h3></div>
-      <div class="ep-grid">
-        <div class="ep"><div><code>/web/extract</code><div class="desc">Extract primary content from any URL as clean, structured markdown</div></div><div class="price">$0.002</div></div>
-        <div class="ep"><div><code>/web/search</code><div class="desc">Web search with structured result metadata</div></div><div class="price">$0.005</div></div>
-      </div>
-    </div>
+    <div class="ep-cat"><div class="ep-cat-header"><h3>Entity Intelligence</h3><span class="badge-premium">Premium &middot; Signed</span></div><div class="ep-grid"><div class="ep premium"><div><code>/intelligence/entity</code><div class="desc">Cross-references 6+ authoritative sources with confidence scoring and attestation</div></div><div class="price">$0.025</div></div></div></div>
+    <div class="ep-cat"><div class="ep-cat-header"><h3>Verified Prices</h3><span class="badge-premium">Premium &middot; Signed</span></div><div class="ep-grid"><div class="ep premium"><div><code>/price/verified/crypto/{symbol}</code><div class="desc">Three-source consensus verification with signed attestation</div></div><div class="price">$0.010</div></div></div></div>
+    <div class="ep-cat"><div class="ep-cat-header"><h3>Entity &amp; Compliance</h3></div><div class="ep-grid">
+      <div class="ep"><div><code>/entity/search</code><div class="desc">Search across SEC, NPPES, and five state SOS databases simultaneously</div></div><div class="price">$0.005</div></div>
+      <div class="ep"><div><code>/sanctions/screen</code><div class="desc">OFAC SDN screening with exact and fuzzy matching</div></div><div class="price">$0.005</div></div>
+      <div class="ep"><div><code>/provider/search</code><div class="desc">Search 9.89M US healthcare providers by name, NPI, location, or specialty</div></div><div class="price">$0.005</div></div>
+      <div class="ep"><div><code>/provider/at-address</code><div class="desc">Identify all registered healthcare providers at a specific address</div></div><div class="price">$0.005</div></div>
+      <div class="ep"><div><code>/company/{cik}</code><div class="desc">SEC-registered company detail including tickers, SIC codes, and filing history</div></div><div class="price">$0.005</div></div>
+      <div class="ep"><div><code>/company/{cik}/financials</code><div class="desc">Pre-parsed XBRL financial data: revenue, net income, assets, equity, EPS</div></div><div class="price">$0.008</div></div>
+      <div class="ep"><div><code>/address/enrich</code><div class="desc">Multi-source address enrichment combining available property, provider, and entity data</div></div><div class="price">$0.008</div></div>
+    </div></div>
+    <div class="ep-cat"><div class="ep-cat-header"><h3>Market Data</h3></div><div class="ep-grid">
+      <div class="ep"><div><code>/price/crypto/{symbol}</code><div class="desc">Current price, 24-hour change, volume, and market capitalization</div></div><div class="price">$0.002</div></div>
+      <div class="ep"><div><code>/price/stock/{ticker}</code><div class="desc">Equity quote with day range, volume, and previous close</div></div><div class="price">$0.003</div></div>
+      <div class="ep"><div><code>/weather/{coordinates}</code><div class="desc">Current conditions and 48-hour forecast for any global coordinate</div></div><div class="price">$0.002</div></div>
+      <div class="ep"><div><code>/weather-us/{coordinates}</code><div class="desc">National Weather Service observation and seven-day forecast</div></div><div class="price">$0.002</div></div>
+      <div class="ep"><div><code>/news/search</code><div class="desc">News headlines by keyword</div></div><div class="price">$0.003</div></div>
+      <div class="ep"><div><code>/news/headlines</code><div class="desc">Current top headlines by topic category</div></div><div class="price">$0.003</div></div>
+    </div></div>
+    <div class="ep-cat"><div class="ep-cat-header"><h3>Blockchain</h3></div><div class="ep-grid">
+      <div class="ep"><div><code>/chain/balance/{address}</code><div class="desc">Native and ERC-20 token balances on Base, Ethereum, or Arbitrum</div></div><div class="price">$0.002</div></div>
+      <div class="ep"><div><code>/chain/gas</code><div class="desc">Current gas price and base fee</div></div><div class="price">$0.001</div></div>
+      <div class="ep"><div><code>/chain/tx/{hash}</code><div class="desc">Transaction details including receipt and execution status</div></div><div class="price">$0.003</div></div>
+    </div></div>
+    <div class="ep-cat"><div class="ep-cat-header"><h3>Prediction Markets</h3></div><div class="ep-grid">
+      <div class="ep"><div><code>/market/search</code><div class="desc">Search active prediction markets across platforms</div></div><div class="price">$0.003</div></div>
+      <div class="ep"><div><code>/market/quote/{id}</code><div class="desc">Current outcome prices, volume, and liquidity</div></div><div class="price">$0.002</div></div>
+    </div></div>
+    <div class="ep-cat"><div class="ep-cat-header"><h3>Web</h3></div><div class="ep-grid">
+      <div class="ep"><div><code>/web/extract</code><div class="desc">Extract primary content from any URL as clean, structured markdown</div></div><div class="price">$0.002</div></div>
+      <div class="ep"><div><code>/web/search</code><div class="desc">Web search with structured result metadata</div></div><div class="price">$0.005</div></div>
+    </div></div>
   </div>
 </div>
 
@@ -248,22 +202,22 @@
   <div class="w">
     <div class="infra-grid">
       <div>
-        <div class="eyebrow" style="color:var(--navy-40)">Infrastructure</div>
+        <div class="eyebrow">Infrastructure</div>
         <h2>Dedicated US infrastructure</h2>
         <div style="color:rgba(255,255,255,0.75);font-size:15px;line-height:1.65">
           <p style="margin-bottom:13px">Provenance Data Grid operates on dedicated hardware in a US datacenter with redundant storage and automated service recovery. All data processing, caching, and response signing occurs on infrastructure we control.</p>
-          <p style="margin-bottom:13px">Payment settlement uses USDC on the Base network via the x402 protocol, an open standard governed by the Linux Foundation. Agent discovery through the Agentic.Market directory occurs automatically upon first settlement. Native integration with the Model Context Protocol enables direct tool access within Claude, ChatGPT, and compatible AI platforms.</p>
+          <p>Payment settlement uses USDC on the Base network via the x402 protocol, an open standard governed by the Linux Foundation. Agent discovery through the Agentic.Market directory occurs automatically upon first settlement. Native integration with the Model Context Protocol enables direct tool access within Claude, ChatGPT, and compatible AI platforms.</p>
         </div>
       </div>
       <div>
-        <div class="infra-row"><span class="label">Operator</span><span class="value">New England Provenance LLC</span></div>
-        <div class="infra-row"><span class="label">Jurisdiction</span><span class="value">New Hampshire, United States</span></div>
-        <div class="infra-row"><span class="label">Established</span><span class="value">2025</span></div>
-        <div class="infra-row"><span class="label">Infrastructure</span><span class="value">Dedicated server, US datacenter</span></div>
-        <div class="infra-row"><span class="label">Settlement</span><span class="value">USDC on Base</span></div>
-        <div class="infra-row"><span class="label">Protocol</span><span class="value">x402 (Linux Foundation)</span></div>
-        <div class="infra-row"><span class="label">Signing</span><span class="value">Ed25519</span></div>
-        <div class="infra-row"><span class="label">Integration</span><span class="value">x402, MCP, REST / OpenAPI</span></div>
+        <div class="infra-row"><span class="il">Operator</span><span class="iv">New England Provenance LLC</span></div>
+        <div class="infra-row"><span class="il">Jurisdiction</span><span class="iv">New Hampshire, United States</span></div>
+        <div class="infra-row"><span class="il">Established</span><span class="iv">2025</span></div>
+        <div class="infra-row"><span class="il">Infrastructure</span><span class="iv">Dedicated server, US datacenter</span></div>
+        <div class="infra-row"><span class="il">Settlement</span><span class="iv">USDC on Base</span></div>
+        <div class="infra-row"><span class="il">Protocol</span><span class="iv">x402 (Linux Foundation)</span></div>
+        <div class="infra-row"><span class="il">Signing</span><span class="iv">Ed25519</span></div>
+        <div class="infra-row"><span class="il">Integration</span><span class="iv">x402, MCP, REST / OpenAPI</span></div>
       </div>
     </div>
   </div>
@@ -272,12 +226,12 @@
 <div class="section">
   <div class="w">
     <div class="cta-card">
-      <div class="eyebrow" style="color:var(--navy-40)">Get started</div>
+      <div class="eyebrow">Get started</div>
       <h2>Start querying in minutes</h2>
-      <p>No account registration, no API key management, no subscription required. Any x402-compatible agent wallet can begin calling endpoints immediately. Full OpenAPI specification available.</p>
+      <p>No account registration, no API key management, no subscription required. Any x402-compatible agent wallet can begin calling endpoints immediately.</p>
       <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap">
-        <a href="/docs" class="btn-primary">API Documentation &rsaquo;</a>
-        <a href="https://neprovenance.com/contact?interest=data-grid" class="btn-ghost">Contact Us &rsaquo;</a>
+        <a href="/docs" class="btn-terra">API Documentation &rsaquo;</a>
+        <a href="https://neprovenance.com/contact?interest=data-grid" class="btn-outline">Contact Us &rsaquo;</a>
       </div>
     </div>
   </div>
