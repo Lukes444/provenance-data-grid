@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Provenance Data Grid — Verified Data Feeds for AI Agents</title>
-<meta name="description" content="Multi-source verified data endpoints for AI agents. 28 endpoints, Ed25519 cryptographic attestation. NE Provenance.">
+<meta name="description" content="Verified, signed data endpoints for autonomous AI agents. Entity intelligence, sanctions screening, healthcare providers, SEC filings, and market data. US-based infrastructure with Ed25519 attestation.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -21,8 +21,6 @@
   h1, h2, h3 { font-family: 'Plus Jakarta Sans', system-ui, sans-serif; color: var(--navy); line-height: 1.15; }
   code { font-family: 'JetBrains Mono', monospace; font-size: 12px; }
   .w { max-width: 1140px; margin: 0 auto; padding: 0 21px; }
-
-  /* Hero */
   .hero { background: linear-gradient(135deg, var(--navy) 0%, var(--navy-90) 100%); padding: 55px 0 48px; }
   .hero .eyebrow { font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.15em; color: var(--terracotta); margin-bottom: 8px; }
   .hero h1 { color: var(--white); font-size: clamp(1.65rem, 4vw, 2.5rem); font-weight: 800; margin-bottom: 21px; letter-spacing: -0.02em; }
@@ -33,15 +31,11 @@
   .btn-primary:hover { transform: translateY(-2px); }
   .btn-ghost { display: inline-flex; align-items: center; gap: 8px; padding: 10px 20px; font-size: 12px; font-weight: 700; color: #fff; text-decoration: none; text-transform: uppercase; letter-spacing: 0.05em; border-radius: 8px; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.15); transition: transform 0.15s; }
   .btn-ghost:hover { transform: translateY(-2px); border-color: rgba(255,255,255,0.3); }
-
-  /* Status bar */
   .status-bar { background: var(--warm-gray); border-bottom: 1px solid var(--border); padding: 13px 0; }
   .status-inner { display: flex; align-items: center; gap: 24px; font-size: 13px; flex-wrap: wrap; }
   .status-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--success); flex-shrink: 0; }
   .status-inner strong { color: var(--navy); font-weight: 600; font-variant-numeric: tabular-nums; }
   .status-inner .label { color: var(--navy-50); }
-
-  /* Sections */
   .section { padding: 55px 0; border-bottom: 1px solid var(--border); }
   .section:last-of-type { border-bottom: none; }
   .section.bg-warm { background: var(--warm-gray); }
@@ -51,16 +45,12 @@
   .section h2 { font-size: clamp(1.5rem, 3vw, 2.25rem); font-weight: 700; margin-bottom: 13px; }
   .section .lead { font-size: 15px; color: var(--body); line-height: 1.65; max-width: 640px; margin-bottom: 34px; }
   .section.bg-navy .lead { color: rgba(255,255,255,0.75); }
-
-  /* Stats grid */
   .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 13px; }
   @media (max-width: 700px) { .stats { grid-template-columns: 1fr 1fr; } }
   .stat { background: var(--warm-gray); border: 1px solid var(--border); border-radius: 12px; padding: 21px; }
   .stat-label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.12em; color: var(--navy-50); font-family: 'Plus Jakarta Sans', system-ui, sans-serif; margin-bottom: 4px; }
   .stat-value { font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 1.75rem; font-weight: 800; color: var(--navy); line-height: 1.1; margin-bottom: 4px; }
   .stat-sub { font-size: 12px; color: var(--navy-60); line-height: 1.4; }
-
-  /* Trust cards */
   .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 13px; }
   @media (max-width: 900px) { .cards { grid-template-columns: 1fr 1fr; } }
   @media (max-width: 600px) { .cards { grid-template-columns: 1fr; } }
@@ -70,8 +60,6 @@
   .card-icon svg { width: 18px; height: 18px; color: var(--terracotta); }
   .card h3 { font-size: 15px; font-weight: 700; color: var(--navy); margin-bottom: 8px; }
   .card p { font-size: 13px; color: var(--body); line-height: 1.55; }
-
-  /* Endpoints */
   .ep-cat { margin-bottom: 21px; }
   .ep-cat-header { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
   .ep-cat-header h3 { font-size: 13px; font-weight: 700; color: var(--navy); }
@@ -83,33 +71,26 @@
   .ep code { font-size: 12px; font-weight: 500; color: var(--navy); display: block; }
   .ep .desc { font-size: 11px; color: var(--navy-60); margin-top: 2px; line-height: 1.4; }
   .ep .price { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--navy-50); flex-shrink: 0; margin-top: 2px; }
-
-  /* Infra section (navy) */
   .infra-grid { display: grid; grid-template-columns: 3fr 2fr; gap: 55px; align-items: start; }
   @media (max-width: 800px) { .infra-grid { grid-template-columns: 1fr; gap: 34px; } }
   .infra-row { display: flex; justify-content: space-between; align-items: baseline; padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,0.08); }
   .infra-row .label { font-size: 12px; color: rgba(255,255,255,0.4); }
   .infra-row .value { font-size: 13px; color: rgba(255,255,255,0.9); font-weight: 500; }
-
-  /* CTA */
   .cta-card { background: linear-gradient(135deg, var(--navy) 0%, var(--navy-90) 100%); border-radius: 16px; padding: 55px; text-align: center; }
   .cta-card h2 { color: var(--white); margin-bottom: 13px; }
   .cta-card p { color: rgba(255,255,255,0.7); max-width: 480px; margin: 0 auto 24px; font-size: 15px; }
-
-  /* Footer */
   footer { padding: 34px 0 48px; font-size: 13px; color: var(--navy-50); }
   footer a { color: var(--terracotta); text-decoration: none; }
 </style>
 </head>
 <body>
 
-<!-- Hero -->
 <div class="hero">
   <div class="w">
     <div class="eyebrow">Provenance Data Grid</div>
     <h1>Verified data feeds <span>for AI agents</span></h1>
-    <p>28 endpoints serving nationwide entity intelligence, sanctions screening, healthcare provider data across all 50 US states, SEC filings, real-time market data, weather, and news. Every response from a source we control is cryptographically signed. Multi-source price data is verified across three independent, regulated sources before attestation.</p>
-    <p>Built on the same provenance-first principles as NE Provenance — but not limited to New England. Provenance Data Grid covers the entire United States and global markets. Agents pay per call via x402 (USDC on Base). No API keys, no accounts, no subscriptions.</p>
+    <p>Provenance Data Grid provides verified, signed data endpoints for autonomous AI agents operating across the United States and global markets. Our infrastructure aggregates authoritative public data sources into normalized, high-availability feeds covering entity intelligence, compliance screening, healthcare providers, public company filings, real-time pricing, and more.</p>
+    <p>Every response from data we control carries an Ed25519 cryptographic signature. Price feeds are independently verified across three regulated sources before attestation. No API keys required. No accounts. Pay per call via x402.</p>
     <div class="hero-btns">
       <a href="/docs" class="btn-primary">API Documentation &rsaquo;</a>
       <a href="/signing/public-key" class="btn-ghost">Verification Key &rsaquo;</a>
@@ -117,7 +98,6 @@
   </div>
 </div>
 
-<!-- Status bar -->
 <div class="status-bar">
   <div class="w">
     <div class="status-inner">
@@ -128,148 +108,143 @@
   </div>
 </div>
 
-<!-- Data coverage -->
 <div class="section">
   <div class="w">
     <div class="eyebrow">Data coverage</div>
-    <h2>Local databases, not proxied APIs</h2>
-    <p class="lead">Our core datasets are downloaded, verified, and loaded into our own databases — covering all 50 US states, not just New England. When you query healthcare providers, sanctions, or SEC data, the response comes from our infrastructure — not a forwarded API call. Sub-100ms response times and zero dependency on upstream availability.</p>
+    <h2>Owned databases, nationwide scope</h2>
+    <p class="lead">Core datasets are acquired from authoritative government and regulatory sources, loaded into our own infrastructure, and served directly. Responses come from databases we operate, delivering consistent sub-100ms latency with no dependency on third-party API availability. Coverage spans all 50 US states and international markets.</p>
     <div class="stats">
-      <div class="stat"><div class="stat-label">Healthcare Providers</div><div class="stat-value">9.89M</div><div class="stat-sub">CMS NPPES. All 50 US states.</div></div>
-      <div class="stat"><div class="stat-label">Sanctions Entries</div><div class="stat-value">19,596</div><div class="stat-sub">OFAC SDN. Exact + fuzzy matching.</div></div>
-      <div class="stat"><div class="stat-label">SEC Companies</div><div class="stat-value">7,993</div><div class="stat-sub">EDGAR filings + XBRL financials.</div></div>
-      <div class="stat"><div class="stat-label">Business Entities</div><div class="stat-value">12.4M+</div><div class="stat-sub">State SOS: NY, PA, CT, CO, OR.</div></div>
+      <div class="stat"><div class="stat-label">Healthcare Providers</div><div class="stat-value">9.89M</div><div class="stat-sub">CMS NPPES. All 50 US states. Monthly refresh cycle.</div></div>
+      <div class="stat"><div class="stat-label">Sanctions Entries</div><div class="stat-value">19,596</div><div class="stat-sub">US Treasury OFAC SDN. Exact and fuzzy matching.</div></div>
+      <div class="stat"><div class="stat-label">Public Companies</div><div class="stat-value">7,993</div><div class="stat-sub">SEC EDGAR filings with pre-parsed XBRL financials.</div></div>
+      <div class="stat"><div class="stat-label">Business Entities</div><div class="stat-value">12.4M+</div><div class="stat-sub">Secretary of State databases across five US states.</div></div>
     </div>
   </div>
 </div>
 
-<!-- Trust architecture -->
 <div class="section bg-warm">
   <div class="w">
     <div class="eyebrow">Trust architecture</div>
     <h2>Verifiable at every layer</h2>
-    <p class="lead">NE Provenance built its reputation on data provenance for New England property intelligence. Provenance Data Grid applies the same principle — verified origins, source transparency, cryptographic attestation — to nationwide and global data feeds. Where we control the data, we sign it. Where we aggregate, we verify consensus. Where we pass through, we say so.</p>
+    <p class="lead">Data provenance is foundational to everything we build. For data we own, we sign it cryptographically. For external sources, we verify consensus across independent providers before attesting. For pass-through data, we disclose the source explicitly. Every response carries metadata about its origin, freshness, and verification status.</p>
     <div class="cards">
       <div class="card">
         <div class="card-icon"><svg fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg></div>
         <h3>Cryptographic Attestation</h3>
-        <p>Ed25519 signatures on all entity intelligence and verified price data. Agents verify against our published public key — proving data origin and integrity.</p>
+        <p>Ed25519 digital signatures accompany all entity intelligence and verified price responses. Agents verify signatures against our published public key to confirm data origin and integrity in transit.</p>
       </div>
       <div class="card">
         <div class="card-icon"><svg fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/></svg></div>
         <h3>Multi-Source Verification</h3>
-        <p>Price data queried from CoinGecko, Coinbase, and Kraken in parallel. Verified price returned only when all three agree within 0.5%. Each source value included in response.</p>
+        <p>Cryptocurrency prices are queried simultaneously from three independent, regulated sources. A verified price is returned only when all three report values within a 0.5% tolerance band. Individual source values and deviations are included in every response.</p>
       </div>
       <div class="card">
         <div class="card-icon"><svg fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M13 10V3L4 14h7v7l9-11h-7z"/></svg></div>
         <h3>Confidence Scoring</h3>
-        <p>Entity intelligence includes a 0.0–1.0 score computed from source authority, cross-source coverage, and data freshness. Found in 4/5 authoritative sources scores higher than 1/5.</p>
+        <p>Entity intelligence responses include a quantitative confidence score derived from source authority weighting, cross-source corroboration, and data freshness. An entity confirmed across four authoritative databases receives a materially higher score than one found in a single source.</p>
       </div>
       <div class="card">
         <div class="card-icon"><svg fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg></div>
-        <h3>Sanctions Screening</h3>
-        <p>OFAC SDN with exact and fuzzy matching included in every entity intelligence report. 19,596 entries checked. Match type, similarity score, and program details returned.</p>
+        <h3>Compliance Screening</h3>
+        <p>OFAC Specially Designated Nationals list screening with both exact and fuzzy matching is embedded in every entity intelligence report. Results include match classification, similarity scores, and associated sanctions program details.</p>
       </div>
       <div class="card">
         <div class="card-icon"><svg fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/></svg></div>
-        <h3>Graceful Degradation</h3>
-        <p>Three-tier availability: fresh cache, stale cache with age disclosure, clear error. Last known good response served when upstream fails — not a 502. Health tracked per source.</p>
+        <h3>High Availability</h3>
+        <p>Three-tier response strategy ensures continuity: primary cache, stale cache with explicit age disclosure, and structured error responses. When an upstream source experiences an outage, the most recent verified response is served with a staleness indicator rather than failing the request.</p>
       </div>
       <div class="card">
         <div class="card-icon"><svg fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg></div>
-        <h3>Rate Limiting</h3>
-        <p>60 requests per minute per IP per endpoint. Prevents abuse while allowing high-throughput agent workflows. Limit status returned in response headers.</p>
+        <h3>Rate Management</h3>
+        <p>Per-endpoint rate limiting protects infrastructure integrity while supporting sustained agent workloads. Current limits and remaining request allowances are communicated in response headers for transparent capacity planning.</p>
       </div>
     </div>
   </div>
 </div>
 
-<!-- Endpoints -->
 <div class="section">
   <div class="w">
     <div class="eyebrow">Endpoints</div>
-    <h2>28 endpoints, two pricing tiers</h2>
-    <p class="lead">Standard endpoints return data at $0.001–$0.008 per call. Premium endpoints cross-reference multiple sources, verify consensus, and return a signed attestation at $0.01–$0.025. Agents pay via x402 — no API key, no account.</p>
+    <h2>28 endpoints across two pricing tiers</h2>
+    <p class="lead">Standard endpoints return data from individual sources at $0.001 to $0.008 per call. Premium endpoints perform cross-source verification, consensus checking, and return cryptographically signed attestations at $0.01 to $0.025 per call. All endpoints accept payment via the x402 protocol.</p>
 
     <div class="ep-cat">
       <div class="ep-cat-header"><h3>Entity Intelligence</h3><span class="badge-premium">Premium &middot; Signed</span></div>
       <div class="ep-grid">
-        <div class="ep premium"><div><code>/intelligence/entity</code><div class="desc">Cross-reference 6+ sources with confidence scoring and attestation</div></div><div class="price">$0.025</div></div>
+        <div class="ep premium"><div><code>/intelligence/entity</code><div class="desc">Cross-references 6+ authoritative sources with confidence scoring and attestation</div></div><div class="price">$0.025</div></div>
       </div>
     </div>
     <div class="ep-cat">
       <div class="ep-cat-header"><h3>Verified Prices</h3><span class="badge-premium">Premium &middot; Signed</span></div>
       <div class="ep-grid">
-        <div class="ep premium"><div><code>/price/verified/crypto/{symbol}</code><div class="desc">3-source consensus (CoinGecko, Coinbase, Kraken) with attestation</div></div><div class="price">$0.010</div></div>
+        <div class="ep premium"><div><code>/price/verified/crypto/{symbol}</code><div class="desc">Three-source consensus verification with signed attestation</div></div><div class="price">$0.010</div></div>
       </div>
     </div>
     <div class="ep-cat">
       <div class="ep-cat-header"><h3>Entity &amp; Compliance</h3></div>
       <div class="ep-grid">
-        <div class="ep"><div><code>/entity/search</code><div class="desc">Multi-source: SEC + NPPES + 5 state SOS databases</div></div><div class="price">$0.005</div></div>
-        <div class="ep"><div><code>/sanctions/screen</code><div class="desc">OFAC SDN exact + fuzzy matching</div></div><div class="price">$0.005</div></div>
-        <div class="ep"><div><code>/provider/search</code><div class="desc">9.89M US healthcare providers</div></div><div class="price">$0.005</div></div>
-        <div class="ep"><div><code>/provider/at-address</code><div class="desc">All providers at a specific address</div></div><div class="price">$0.005</div></div>
-        <div class="ep"><div><code>/company/{cik}</code><div class="desc">SEC company: tickers, SIC, filings</div></div><div class="price">$0.005</div></div>
-        <div class="ep"><div><code>/company/{cik}/financials</code><div class="desc">Pre-parsed XBRL financials</div></div><div class="price">$0.008</div></div>
-        <div class="ep"><div><code>/address/enrich</code><div class="desc">Cross-source enrichment</div></div><div class="price">$0.008</div></div>
+        <div class="ep"><div><code>/entity/search</code><div class="desc">Search across SEC, NPPES, and five state SOS databases simultaneously</div></div><div class="price">$0.005</div></div>
+        <div class="ep"><div><code>/sanctions/screen</code><div class="desc">OFAC SDN screening with exact and fuzzy matching</div></div><div class="price">$0.005</div></div>
+        <div class="ep"><div><code>/provider/search</code><div class="desc">Search 9.89M US healthcare providers by name, NPI, location, or specialty</div></div><div class="price">$0.005</div></div>
+        <div class="ep"><div><code>/provider/at-address</code><div class="desc">Identify all registered healthcare providers at a specific address</div></div><div class="price">$0.005</div></div>
+        <div class="ep"><div><code>/company/{cik}</code><div class="desc">SEC-registered company detail including tickers, SIC codes, and filing history</div></div><div class="price">$0.005</div></div>
+        <div class="ep"><div><code>/company/{cik}/financials</code><div class="desc">Pre-parsed XBRL financial data: revenue, net income, assets, equity, EPS</div></div><div class="price">$0.008</div></div>
+        <div class="ep"><div><code>/address/enrich</code><div class="desc">Multi-source address enrichment combining available property, provider, and entity data</div></div><div class="price">$0.008</div></div>
       </div>
     </div>
     <div class="ep-cat">
       <div class="ep-cat-header"><h3>Market Data</h3></div>
       <div class="ep-grid">
-        <div class="ep"><div><code>/price/crypto/{symbol}</code><div class="desc">Price, 24h change, volume, market cap</div></div><div class="price">$0.002</div></div>
-        <div class="ep"><div><code>/price/stock/{ticker}</code><div class="desc">Quote, day range, volume</div></div><div class="price">$0.003</div></div>
-        <div class="ep"><div><code>/weather/{coordinates}</code><div class="desc">Current + 48h forecast worldwide</div></div><div class="price">$0.002</div></div>
-        <div class="ep"><div><code>/weather-us/{coordinates}</code><div class="desc">NWS current + 7-day (US only)</div></div><div class="price">$0.002</div></div>
-        <div class="ep"><div><code>/news/search</code><div class="desc">Headlines by keyword</div></div><div class="price">$0.003</div></div>
-        <div class="ep"><div><code>/news/headlines</code><div class="desc">Top headlines by topic</div></div><div class="price">$0.003</div></div>
+        <div class="ep"><div><code>/price/crypto/{symbol}</code><div class="desc">Current price, 24-hour change, volume, and market capitalization</div></div><div class="price">$0.002</div></div>
+        <div class="ep"><div><code>/price/stock/{ticker}</code><div class="desc">Equity quote with day range, volume, and previous close</div></div><div class="price">$0.003</div></div>
+        <div class="ep"><div><code>/weather/{coordinates}</code><div class="desc">Current conditions and 48-hour forecast for any global coordinate</div></div><div class="price">$0.002</div></div>
+        <div class="ep"><div><code>/weather-us/{coordinates}</code><div class="desc">National Weather Service observation and seven-day forecast</div></div><div class="price">$0.002</div></div>
+        <div class="ep"><div><code>/news/search</code><div class="desc">News headlines by keyword</div></div><div class="price">$0.003</div></div>
+        <div class="ep"><div><code>/news/headlines</code><div class="desc">Current top headlines by topic category</div></div><div class="price">$0.003</div></div>
       </div>
     </div>
     <div class="ep-cat">
       <div class="ep-cat-header"><h3>Blockchain</h3></div>
       <div class="ep-grid">
-        <div class="ep"><div><code>/chain/balance/{address}</code><div class="desc">Native + ERC-20 (Base, ETH, Arbitrum)</div></div><div class="price">$0.002</div></div>
-        <div class="ep"><div><code>/chain/gas</code><div class="desc">Gas price + base fee</div></div><div class="price">$0.001</div></div>
-        <div class="ep"><div><code>/chain/tx/{hash}</code><div class="desc">Transaction + receipt + status</div></div><div class="price">$0.003</div></div>
+        <div class="ep"><div><code>/chain/balance/{address}</code><div class="desc">Native and ERC-20 token balances on Base, Ethereum, or Arbitrum</div></div><div class="price">$0.002</div></div>
+        <div class="ep"><div><code>/chain/gas</code><div class="desc">Current gas price and base fee</div></div><div class="price">$0.001</div></div>
+        <div class="ep"><div><code>/chain/tx/{hash}</code><div class="desc">Transaction details including receipt and execution status</div></div><div class="price">$0.003</div></div>
       </div>
     </div>
     <div class="ep-cat">
       <div class="ep-cat-header"><h3>Prediction Markets</h3></div>
       <div class="ep-grid">
-        <div class="ep"><div><code>/market/search</code><div class="desc">Search Polymarket + Kalshi</div></div><div class="price">$0.003</div></div>
-        <div class="ep"><div><code>/market/quote/{id}</code><div class="desc">Prices, volume, liquidity</div></div><div class="price">$0.002</div></div>
+        <div class="ep"><div><code>/market/search</code><div class="desc">Search active prediction markets across platforms</div></div><div class="price">$0.003</div></div>
+        <div class="ep"><div><code>/market/quote/{id}</code><div class="desc">Current outcome prices, volume, and liquidity</div></div><div class="price">$0.002</div></div>
       </div>
     </div>
     <div class="ep-cat">
       <div class="ep-cat-header"><h3>Web</h3></div>
       <div class="ep-grid">
-        <div class="ep"><div><code>/web/extract</code><div class="desc">URL to clean LLM-ready markdown</div></div><div class="price">$0.002</div></div>
-        <div class="ep"><div><code>/web/search</code><div class="desc">Structured web search results</div></div><div class="price">$0.005</div></div>
+        <div class="ep"><div><code>/web/extract</code><div class="desc">Extract primary content from any URL as clean, structured markdown</div></div><div class="price">$0.002</div></div>
+        <div class="ep"><div><code>/web/search</code><div class="desc">Web search with structured result metadata</div></div><div class="price">$0.005</div></div>
       </div>
     </div>
   </div>
 </div>
 
-<!-- Infrastructure -->
 <div class="section bg-navy">
   <div class="w">
     <div class="infra-grid">
       <div>
         <div class="eyebrow">Infrastructure</div>
-        <h2>US-based, always on</h2>
+        <h2>Dedicated US infrastructure</h2>
         <div style="color:rgba(255,255,255,0.75);font-size:15px;line-height:1.65">
-          <p style="margin-bottom:13px">Provenance Data Grid runs on dedicated US infrastructure. While NE Provenance focuses on deep property intelligence for New England, PDG serves verified data to agents nationwide and globally — healthcare providers in every US state, SEC filings for every public company, sanctions screening worldwide, and real-time market data across all major exchanges.</p>
-          <p style="margin-bottom:13px">Settlement is in USDC on Base via the x402 protocol, an open standard stewarded by the Linux Foundation with support from Coinbase, Microsoft, Google, Visa, and Mastercard.</p>
-          <p>Agent discovery happens automatically — the moment a paid call settles, our endpoints appear on Agentic.Market. MCP integration provides native tool access for Claude, ChatGPT, and other AI assistants.</p>
+          <p style="margin-bottom:13px">Provenance Data Grid operates on dedicated hardware in a US datacenter with redundant storage and automated service recovery. All data processing, caching, and response signing occurs on infrastructure we control.</p>
+          <p style="margin-bottom:13px">Payment settlement uses USDC on the Base network via the x402 protocol, an open standard governed by the Linux Foundation. Agent discovery through the Agentic.Market directory occurs automatically upon first settlement. Native integration with the Model Context Protocol enables direct tool access within Claude, ChatGPT, and compatible AI platforms.</p>
         </div>
       </div>
       <div>
-        <div class="infra-row"><span class="label">Entity</span><span class="value">NE Provenance / Intelligent Commitment LLC</span></div>
-        <div class="infra-row"><span class="label">Jurisdiction</span><span class="value">Wyoming, United States</span></div>
-        <div class="infra-row"><span class="label">Established</span><span class="value">2022</span></div>
+        <div class="infra-row"><span class="label">Operator</span><span class="value">NE Provenance LLC</span></div>
+        <div class="infra-row"><span class="label">Jurisdiction</span><span class="value">New Hampshire, United States</span></div>
+        <div class="infra-row"><span class="label">Established</span><span class="value">2025</span></div>
         <div class="infra-row"><span class="label">Infrastructure</span><span class="value">Dedicated server, US datacenter</span></div>
-        <div class="infra-row"><span class="label">Settlement</span><span class="value">USDC on Base (Coinbase L2)</span></div>
+        <div class="infra-row"><span class="label">Settlement</span><span class="value">USDC on Base</span></div>
         <div class="infra-row"><span class="label">Protocol</span><span class="value">x402 (Linux Foundation)</span></div>
         <div class="infra-row"><span class="label">Signing</span><span class="value">Ed25519</span></div>
         <div class="infra-row"><span class="label">Integration</span><span class="value">x402, MCP, REST / OpenAPI</span></div>
@@ -278,22 +253,21 @@
   </div>
 </div>
 
-<!-- CTA -->
 <div class="section">
   <div class="w">
     <div class="cta-card">
       <div class="eyebrow" style="color:var(--terracotta-50)">Get started</div>
       <h2>Start querying in minutes</h2>
-      <p>No account, no API key, no subscription. Any x402-compatible agent wallet can call our endpoints immediately.</p>
+      <p>No account registration, no API key management, no subscription required. Any x402-compatible agent wallet can begin calling endpoints immediately. Full OpenAPI specification available.</p>
       <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap">
         <a href="/docs" class="btn-primary">API Documentation &rsaquo;</a>
-        <a href="/contact?interest=data-grid" class="btn-ghost">Contact Us &rsaquo;</a>
+        <a href="https://neprovenance.com/contact?interest=data-grid" class="btn-ghost">Contact Us &rsaquo;</a>
       </div>
     </div>
   </div>
 </div>
 
-<footer><div class="w"><p>NE Provenance / Intelligent Commitment LLC &middot; Wyoming, United States &middot; Established 2022</p></div></footer>
+<footer><div class="w"><p>Provenance Data Grid is operated by NE Provenance LLC &middot; New Hampshire, United States</p></div></footer>
 
 <script>
 (function(){
