@@ -77,9 +77,18 @@ if is_service_enabled("prediction_markets"):
     app.include_router(prediction_markets_router)
 
 
-# --- Trust page ---
+# --- Trust page + static assets ---
 
 STATIC_DIR = Path(__file__).parent / "static"
+
+# Serve static assets (favicon, og-image, apple-touch-icon)
+app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
+
+
+@app.get("/favicon.ico", include_in_schema=False)
+async def favicon():
+    from fastapi.responses import FileResponse
+    return FileResponse(STATIC_DIR / "favicon.ico", media_type="image/x-icon")
 
 
 @app.get("/", response_class=HTMLResponse, include_in_schema=False)

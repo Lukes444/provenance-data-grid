@@ -5,6 +5,17 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Provenance Data Grid — Verified Data Feeds for AI Agents</title>
 <meta name="description" content="Verified, signed data endpoints for autonomous AI agents. Entity intelligence, sanctions screening, healthcare providers, SEC filings, and market data. US-based infrastructure with Ed25519 attestation.">
+<meta name="theme-color" content="#0b1344">
+<link rel="icon" href="/static/favicon.ico" type="image/x-icon">
+<link rel="apple-touch-icon" href="/static/apple-touch-icon.png">
+<meta property="og:title" content="Provenance Data Grid — Verified Data Feeds for AI Agents">
+<meta property="og:description" content="28 verified data endpoints for AI agents. Multi-source consensus, Ed25519 cryptographic attestation, US-based infrastructure. Pay per call via x402.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://pdg.neprovenance.com">
+<meta property="og:image" content="/static/og-image.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Provenance Data Grid — NE Provenance">
+<meta name="twitter:description" content="Verified data feeds for AI agents. Multi-source consensus, cryptographic attestation, 28 endpoints.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -83,8 +94,9 @@
   .infra-row .il { font-size: 12px; color: rgba(255,255,255,0.4); }
   .infra-row .iv { font-size: 13px; color: rgba(255,255,255,0.9); font-weight: 500; }
 
-  .trust-row { display: flex; flex-wrap: wrap; gap: 21px; margin-top: 34px; padding-top: 21px; border-top: 1px solid var(--border); }
-  .trust-badge { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--navy-50); }
+  .trust-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px 32px; margin-top: 34px; padding-top: 21px; border-top: 1px solid var(--border); }
+  @media (max-width: 600px) { .trust-row { grid-template-columns: 1fr 1fr; } }
+  .trust-badge { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--navy-50); justify-content: center; }
   .trust-badge svg { width: 14px; height: 14px; color: rgba(155,48,36,0.5); flex-shrink: 0; }
 
   /* CTA — silver sheen card matching NEP CtaCard */
