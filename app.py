@@ -299,20 +299,18 @@ async def get_metrics():
     }
 
 
-@app.get("/dashboard", include_in_schema=False)
+@app.get("/dashboard", include_in_schema=False, response_class=HTMLResponse)
 async def dashboard():
     """Owner dashboard — uptime, traffic, revenue summary."""
     import psycopg2
-    from datetime import datetime, timezone, timedelta
+    from datetime import datetime, timezone
 
     now = datetime.now(timezone.utc)
-    result = {
-        "generated_at": now.isoformat(),
-        "uptime": {},
-        "revenue": {"total_usd": 0, "paid_calls": 0, "note": "Revenue tracks on-chain settlements"},
-        "traffic": {},
-        "sam_entities": 0,
-    }
+    uptime_all = uptime_24h = "N/A"
+    total_checks = 0
+    failed_checks = 0
+    monitoring_since = "N/A"
+    sam_count = 0
 
     try:
         db_kwargs = {
@@ -325,62 +323,131 @@ async def dashboard():
         conn = psycopg2.connect(**db_kwargs)
         cur = conn.cursor()
 
-        # Uptime stats
         cur.execute("""
-            SELECT
-                count(*) as total,
-                count(*) FILTER (WHERE passed) as passed,
-                min(checked_at) as since
+            SELECT count(*), count(*) FILTER (WHERE passed), min(checked_at)
             FROM fleet.uptime_log
         """)
         row = cur.fetchone()
         if row and row[0] > 0:
-            result["uptime"] = {
-                "total_checks": row[0],
-                "passed": row[1],
-                "failed": row[0] - row[1],
-                "uptime_pct": round(100.0 * row[1] / row[0], 2),
-                "monitoring_since": row[2].isoformat() if row[2] else None,
-            }
+            total_checks = row[0]
+            failed_checks = row[0] - row[1]
+            uptime_all = f"{100.0 * row[1] / row[0]:.2f}%"
+            if row[2]:
+                monitoring_since = row[2].strftime("%Y-%m-%d %H:%M UTC")
 
-        # Uptime last 24h
         cur.execute("""
-            SELECT
-                count(*) as total,
-                count(*) FILTER (WHERE passed) as passed
-            FROM fleet.uptime_log
-            WHERE checked_at > now() - interval '24 hours'
+            SELECT count(*), count(*) FILTER (WHERE passed)
+            FROM fleet.uptime_log WHERE checked_at > now() - interval '24 hours'
         """)
         row = cur.fetchone()
         if row and row[0] > 0:
-            result["uptime"]["last_24h_pct"] = round(100.0 * row[1] / row[0], 2)
+            uptime_24h = f"{100.0 * row[1] / row[0]:.2f}%"
 
-        # SAM entity count
         try:
             cur.execute("SELECT count(*) FROM fleet.sam_entities")
-            result["sam_entities"] = cur.fetchone()[0]
+            sam_count = cur.fetchone()[0]
         except Exception:
             conn.rollback()
 
         cur.close()
         conn.close()
-    except Exception as e:
-        result["db_error"] = str(e)
+    except Exception:
+        pass
 
     # In-memory metrics
     m = metrics.get_metrics()
-    result["traffic"] = {
-        "total_calls": m.get("totals", {}).get("calls", 0),
-        "endpoints": {},
-    }
-    for ep, data in m.get("endpoints", {}).items():
-        result["traffic"]["endpoints"][ep] = {
-            "calls": data.get("calls", 0),
-            "avg_ms": round(data.get("avg_response_ms", 0), 1),
-            "errors": data.get("errors", 0),
-        }
+    uptime_secs = m.get("uptime_seconds", 0)
+    total_calls = m.get("totals", {}).get("calls", 0)
 
-    return result
+    # Build endpoint rows
+    endpoint_rows = ""
+    eps = m.get("endpoints", {})
+    # Sort by calls descending, skip internal paths
+    sorted_eps = sorted(eps.items(), key=lambda x: x[1].get("calls", 0), reverse=True)
+    for ep, data in sorted_eps:
+        if ep in ("/dashboard", "/favicon.ico"):
+            continue
+        calls = data.get("calls", 0)
+        avg_ms = data.get("avg_response_ms", 0)
+        errors = data.get("errors", 0)
+        err_class = ' class="err"' if errors > 0 else ""
+        endpoint_rows += f"<tr><td><code>{ep}</code></td><td>{calls}</td><td>{avg_ms:.0f}ms</td><td{err_class}>{errors}</td></tr>\n"
+
+    # Uptime hours
+    hours = uptime_secs / 3600 if uptime_secs else 0
+
+    html = f"""\
+<!DOCTYPE html>
+<html><head>
+<title>PDG Dashboard</title>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<style>
+  body {{ font-family: -apple-system, system-ui, sans-serif; max-width: 900px; margin: 40px auto; padding: 0 20px; background: #0f1117; color: #e0e0e0; }}
+  h1 {{ color: #fff; margin-bottom: 4px; }}
+  .sub {{ color: #888; margin-bottom: 30px; }}
+  .cards {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 16px; margin-bottom: 30px; }}
+  .card {{ background: #1a1d27; border-radius: 10px; padding: 20px; }}
+  .card .label {{ color: #888; font-size: 13px; text-transform: uppercase; letter-spacing: 0.5px; }}
+  .card .value {{ font-size: 28px; font-weight: 700; color: #fff; margin-top: 4px; }}
+  .card .value.green {{ color: #22c55e; }}
+  table {{ width: 100%; border-collapse: collapse; background: #1a1d27; border-radius: 10px; overflow: hidden; }}
+  th {{ text-align: left; padding: 12px 16px; background: #22252f; color: #888; font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px; }}
+  td {{ padding: 10px 16px; border-top: 1px solid #22252f; font-size: 14px; }}
+  code {{ color: #60a5fa; font-size: 13px; }}
+  .err {{ color: #ef4444; }}
+  .foot {{ color: #555; font-size: 12px; margin-top: 20px; text-align: center; }}
+</style>
+</head><body>
+<h1>Provenance Data Grid</h1>
+<p class="sub">Owner Dashboard &mdash; {now.strftime("%Y-%m-%d %H:%M UTC")}</p>
+
+<div class="cards">
+  <div class="card">
+    <div class="label">Uptime (all time)</div>
+    <div class="value green">{uptime_all}</div>
+  </div>
+  <div class="card">
+    <div class="label">Uptime (24h)</div>
+    <div class="value green">{uptime_24h}</div>
+  </div>
+  <div class="card">
+    <div class="label">Total Checks</div>
+    <div class="value">{total_checks:,}</div>
+  </div>
+  <div class="card">
+    <div class="label">Failed Checks</div>
+    <div class="value{' err' if failed_checks > 0 else ''}">{failed_checks}</div>
+  </div>
+  <div class="card">
+    <div class="label">Calls (since restart)</div>
+    <div class="value">{total_calls:,}</div>
+  </div>
+  <div class="card">
+    <div class="label">Process Uptime</div>
+    <div class="value">{hours:.1f}h</div>
+  </div>
+  <div class="card">
+    <div class="label">SAM.gov Entities</div>
+    <div class="value">{sam_count:,}</div>
+  </div>
+  <div class="card">
+    <div class="label">Monitoring Since</div>
+    <div class="value" style="font-size:14px">{monitoring_since}</div>
+  </div>
+</div>
+
+<h2 style="color:#fff; font-size:16px; margin-bottom:12px;">Endpoint Traffic (since restart)</h2>
+<table>
+<tr><th>Endpoint</th><th>Calls</th><th>Avg</th><th>Errors</th></tr>
+{endpoint_rows}
+</table>
+
+<p class="foot">Errors = 5xx only. 402 Payment Required is normal x402 behavior.<br>
+Traffic resets on service restart. Uptime persists in database.</p>
+</body></html>"""
+
+    return HTMLResponse(content=html)
 
 
 @app.middleware("http")
@@ -429,7 +496,7 @@ async def track_and_limit(request: Request, call_next):
             response_ms=elapsed_ms,
             price_usd=0,  # Will be set by x402 middleware when added
             cached=response.headers.get("X-Fleet-Cached") == "true",
-            error=response.status_code >= 400,
+            error=response.status_code >= 500,
         )
 
     response.headers["X-Fleet-Response-Ms"] = f"{elapsed_ms:.1f}"
