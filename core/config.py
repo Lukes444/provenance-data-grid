@@ -79,6 +79,10 @@ class Settings:
     fleet_db_password: str = os.getenv("FLEET_DB_PASSWORD", "")
     fleet_db_schema: str = os.getenv("FLEET_DB_SCHEMA", "fleet")
 
+    # Stripe
+    stripe_secret_key: str = os.getenv("STRIPE_SECRET_KEY", "")
+    stripe_webhook_secret: str = os.getenv("STRIPE_WEBHOOK_SECRET", "")
+
     # Server
     host: str = os.getenv("HOST", "0.0.0.0")
     port: int = int(os.getenv("PORT", "8402"))

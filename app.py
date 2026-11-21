@@ -82,6 +82,10 @@ if is_service_enabled("prediction_markets"):
     from services.prediction_markets.router import router as prediction_markets_router
     app.include_router(prediction_markets_router)
 
+# Billing (always enabled)
+from services.billing.router import router as billing_router
+app.include_router(billing_router)
+
 
 # --- Trust page + static assets ---
 
@@ -126,6 +130,15 @@ async def agent_card():
         },
         "version": "0.1.0",
         "capabilities": {
+            "free_tier": {
+                "calls_per_day": 5,
+                "note": "5 free calls per endpoint group per IP per day, no auth required",
+            },
+            "api_key": {
+                "header": "X-API-Key",
+                "purchase": "https://pdg.neprovenance.com/billing/plans",
+                "plans": {"starter": "1000 calls/$5", "growth": "10000 calls/$40", "scale": "100000 calls/$300"},
+            },
             "x402": {
                 "network": "eip155:8453",
                 "asset": "USDC",
@@ -192,7 +205,11 @@ Provenance Data Grid aggregates free public data sources into reliable, fast, no
 
 ## Payment
 
-All paid endpoints use x402 protocol. Send a GET request; receive 402 with payment requirements; sign USDC transfer on Base; resend with payment header; receive data. Settlement via Coinbase CDP facilitator.
+Three options:
+
+1. **Free tier**: 5 calls/day per endpoint group per IP. No signup.
+2. **API key**: Buy credit packs ($5 for 1K calls, $40 for 10K, $300 for 100K) at https://pdg.neprovenance.com/billing/plans. Include `X-API-Key: pdg_...` header.
+3. **x402 protocol**: Pay per call in USDC on Base. Send request → receive 402 with payment requirements → sign USDC transfer → resend with payment header.
 """)
 
 
