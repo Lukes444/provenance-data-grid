@@ -11,7 +11,7 @@ from services.web_extract.upstream import extract_url, search_brave
 router = APIRouter(tags=["web_extract"])
 
 
-@router.get("/web/extract")
+@router.get("/web/extract", summary="Web extract — URL to clean LLM-ready markdown (Firefox Reader algorithm)")
 async def web_extract(url: str = Query(..., description="URL to extract content from")):
     """Fetch a web page and extract its main content as clean LLM-ready markdown. Strips ads, navigation, scripts, and formatting noise. Same algorithm as Firefox Reader View."""
     if not url.startswith(("http://", "https://")):
@@ -37,7 +37,7 @@ class BatchRequest(BaseModel):
     urls: list[str]
 
 
-@router.post("/web/extract-batch")
+@router.post("/web/extract-batch", summary="Batch web extract — up to 5 URLs to markdown in parallel")
 async def web_extract_batch(req: BatchRequest):
     """Extract clean markdown from up to 5 URLs in parallel. Returns content for each URL with error handling per-URL."""
     if len(req.urls) > 5:
@@ -59,7 +59,7 @@ async def web_extract_batch(req: BatchRequest):
     return fleet_response(results, source="direct-fetch", endpoint="/web/extract-batch")
 
 
-@router.get("/web/search")
+@router.get("/web/search", summary="Web search — structured results via Brave Search")
 async def web_search(q: str = Query(..., description="Search query")):
     """Search the web and return structured results with titles, URLs, and descriptions. Powered by Brave Search."""
     if not settings.brave_search_api_key:

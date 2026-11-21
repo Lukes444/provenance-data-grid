@@ -25,5 +25,9 @@ cachetools>=5.5.0
 pyyaml>=6.0.2
 python-dotenv>=1.0.1
 
+# x402 payments
+x402>=2.29.0
+cdp-sdk>=1.53.0
+
 # Utilities
 orjson>=3.10.0

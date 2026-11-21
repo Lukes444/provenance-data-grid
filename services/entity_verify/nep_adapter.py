@@ -5,6 +5,7 @@ to the local neprovenance database.
 """
 
 import psycopg2
+from core.config import settings
 
 NEP_AVAILABLE = True
 _conn = None
@@ -13,11 +14,10 @@ _conn = None
 def _get_conn():
     global _conn
     if _conn is None or _conn.closed:
-        _conn = psycopg2.connect(
-            host="/var/run/postgresql",
-            dbname="neprovenance",
-            user="mluekens",
-        )
+        kwargs = {"host": settings.fleet_db_host, "dbname": settings.fleet_db_name, "user": settings.fleet_db_user}
+        if settings.fleet_db_password:
+            kwargs["password"] = settings.fleet_db_password
+        _conn = psycopg2.connect(**kwargs)
         _conn.autocommit = True
     return _conn
 

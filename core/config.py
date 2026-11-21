@@ -64,11 +64,19 @@ class Settings:
     kalshi_api_secret: str = os.getenv("KALSHI_API_SECRET", "")
     polymarket_api_key: str = os.getenv("POLYMARKET_API_KEY", "")
     polymarket_api_secret: str = os.getenv("POLYMARKET_API_SECRET", "")
+    polymarket_passphrase: str = os.getenv("POLYMARKET_PASSPHRASE", "")
+    relayer_api_key: str = os.getenv("RELAYER_API_KEY", "")
+    relayer_api_key_address: str = os.getenv("RELAYER_API_KEY_ADDRESS", "")
+    signer_address: str = os.getenv("SIGNER_ADDRESS", "")
+
+    # SAM.gov
+    sam_gov_api_key: str = os.getenv("SAM_GOV_API_KEY", "")
 
     # Database
     fleet_db_host: str = os.getenv("FLEET_DB_HOST", "/var/run/postgresql")
     fleet_db_name: str = os.getenv("FLEET_DB_NAME", "neprovenance")
     fleet_db_user: str = os.getenv("FLEET_DB_USER", "mluekens")
+    fleet_db_password: str = os.getenv("FLEET_DB_PASSWORD", "")
     fleet_db_schema: str = os.getenv("FLEET_DB_SCHEMA", "fleet")
 
     # Server

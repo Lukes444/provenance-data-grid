@@ -13,7 +13,7 @@ from core.config import settings, is_service_enabled
 from core.metrics import metrics
 from core.cache import cache_stats
 from core.http_client import close_client
-from core.x402_middleware import X402Middleware
+from core.x402_middleware import create_x402_middleware
 from core.rate_limit import check_rate_limit, get_rate_limit_key
 
 
@@ -28,7 +28,7 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(
-    title="Fleet Data Services",
+    title="Provenance Data Grid",
     description=(
         "Verified data for AI agents. 28 endpoints across entity intelligence, "
         "sanctions screening, healthcare providers, SEC filings, crypto prices, "
@@ -36,6 +36,7 @@ app = FastAPI(
         "Pay per call via x402 (USDC on Base). US-based infrastructure."
     ),
     version="0.1.0",
+    contact={"name": "New England Provenance LLC", "email": "support@neprovenance.com", "url": "https://pdg.neprovenance.com"},
     lifespan=lifespan,
     default_response_class=ORJSONResponse,
     docs_url="/docs",
@@ -50,8 +51,13 @@ app = FastAPI(
     ],
 )
 
-# x402 payment middleware (dry-run until CDP key is configured)
-app.add_middleware(X402Middleware)
+# x402 payment middleware (uses CDP facilitator when key is configured)
+_x402_mw = create_x402_middleware()
+
+
+@app.middleware("http")
+async def x402_payment(request: Request, call_next):
+    return await _x402_mw(request, call_next)
 
 
 # --- Mount service routers ---
@@ -91,6 +97,50 @@ async def favicon():
     return FileResponse(STATIC_DIR / "favicon.ico", media_type="image/x-icon")
 
 
+@app.get("/robots.txt", include_in_schema=False)
+async def robots_txt():
+    from fastapi.responses import PlainTextResponse
+    return PlainTextResponse(content="""\
+User-agent: *
+Allow: /
+Allow: /openapi.json
+Allow: /llms.txt
+Allow: /.well-known/
+
+Disallow: /metrics
+Disallow: /dashboard
+
+Sitemap: https://pdg.neprovenance.com/openapi.json
+""")
+
+
+@app.get("/.well-known/agent-card.json", include_in_schema=False)
+async def agent_card():
+    return {
+        "name": "Provenance Data Grid",
+        "description": "Verified data endpoints for AI agents. Entity intelligence, sanctions screening, healthcare providers, SEC filings, market data. 28 x402-paywalled APIs on Base.",
+        "url": "https://pdg.neprovenance.com",
+        "provider": {
+            "organization": "New England Provenance LLC",
+            "url": "https://neprovenance.com",
+        },
+        "version": "0.1.0",
+        "capabilities": {
+            "x402": {
+                "network": "eip155:8453",
+                "asset": "USDC",
+                "facilitator": "https://api.cdp.coinbase.com/platform/v2/x402",
+                "priceRange": "$0.001-$0.025",
+            },
+        },
+        "documentationUrl": "https://pdg.neprovenance.com/docs",
+        "openApiUrl": "https://pdg.neprovenance.com/openapi.json",
+        "llmsTxtUrl": "https://pdg.neprovenance.com/llms.txt",
+        "x402DiscoveryUrl": "https://pdg.neprovenance.com/.well-known/x402",
+        "contactEmail": "support@neprovenance.com",
+    }
+
+
 @app.get("/", response_class=HTMLResponse, include_in_schema=False)
 async def trust_page():
     index = STATIC_DIR / "index.html"
@@ -99,9 +149,112 @@ async def trust_page():
     return HTMLResponse(content="<h1>Fleet Data Services</h1><p><a href='/docs'>API Docs</a></p>")
 
 
+# --- Discovery files ---
+
+@app.get("/llms.txt", include_in_schema=False)
+async def llms_txt():
+    from fastapi.responses import PlainTextResponse
+    return PlainTextResponse(content="""\
+# Provenance Data Grid
+
+> Verified data endpoints for AI agents. 28 x402-paywalled APIs: entity verification, sanctions screening, healthcare providers, SEC filings, crypto prices, weather, news, web extraction, prediction markets. Pay per call in USDC on Base. US-based infrastructure with Ed25519 attestation.
+
+Provenance Data Grid aggregates free public data sources into reliable, fast, normalized endpoints sold to AI agents for $0.002-$0.025 per call via the x402 protocol. All responses include source attribution and cache metadata. Premium endpoints include cryptographic attestation.
+
+## Endpoints
+
+- [Crypto Price](https://pdg.neprovenance.com/price/crypto/btc): Current price, 24h change, volume, market cap. $0.002/call.
+- [Stock Quote](https://pdg.neprovenance.com/price/stock/AAPL): US stock price, day range, volume. $0.003/call.
+- [Verified Crypto Price](https://pdg.neprovenance.com/price/verified/crypto/btc): 3-source consensus with Ed25519 signature. $0.01/call.
+- [Weather](https://pdg.neprovenance.com/weather/42.36,-71.06): Current conditions + 48h forecast worldwide. $0.002/call.
+- [US Weather (NWS)](https://pdg.neprovenance.com/weather-us/42.36,-71.06): Weather.gov data + alerts for US locations. $0.002/call.
+- [News Search](https://pdg.neprovenance.com/news/search?q=bitcoin): Headlines by keyword. $0.003/call.
+- [Web Extract](https://pdg.neprovenance.com/web/extract?url=https://example.com): URL to clean markdown. $0.002/call.
+- [Web Search](https://pdg.neprovenance.com/web/search?q=test): Brave Search structured results. $0.005/call.
+- [Entity Search](https://pdg.neprovenance.com/entity/search?name=Acme): Business lookup across SEC, NPPES, 5 state SOS databases. $0.005/call.
+- [Federal Entity](https://pdg.neprovenance.com/entity/federal?name=Acme): SAM.gov contractor lookup with certifications. $0.008/call.
+- [OFAC Sanctions Screen](https://pdg.neprovenance.com/sanctions/screen?name=test): Fuzzy match against 19,596 SDN entries. $0.005/call.
+- [Healthcare Provider Search](https://pdg.neprovenance.com/provider/search?name=smith): 9.89M US providers by name/NPI/specialty. $0.005/call.
+- [SEC Company](https://pdg.neprovenance.com/company/320193): Company details + filings by CIK. $0.005/call.
+- [SEC Financials](https://pdg.neprovenance.com/company/320193/financials): Revenue, net income, assets from XBRL. $0.008/call.
+- [Entity Intelligence](https://pdg.neprovenance.com/intelligence/entity?name=Acme): Cross-source report with confidence score + attestation. $0.025/call.
+- [Chain Balance](https://pdg.neprovenance.com/chain/balance/0x0): Wallet balance on Base/Ethereum/Arbitrum. $0.002/call.
+- [Gas Price](https://pdg.neprovenance.com/chain/gas): Current gas on Base/Ethereum/Arbitrum. $0.001/call.
+- [Prediction Market Search](https://pdg.neprovenance.com/market/search?q=election): Polymarket + Kalshi markets. $0.003/call.
+- [Address Enrichment](https://pdg.neprovenance.com/address/enrich?address=123+Main&state=MA): Property + providers + entities at address. $0.008/call.
+
+## Technical
+
+- [OpenAPI Spec](https://pdg.neprovenance.com/openapi.json): Full API specification.
+- [API Docs](https://pdg.neprovenance.com/docs): Interactive documentation.
+- [Health](https://pdg.neprovenance.com/health): Service status and upstream health.
+- [Signing Key](https://pdg.neprovenance.com/signing/public-key): Ed25519 public key for verifying attestations.
+
+## Payment
+
+All paid endpoints use x402 protocol. Send a GET request; receive 402 with payment requirements; sign USDC transfer on Base; resend with payment header; receive data. Settlement via Coinbase CDP facilitator.
+""")
+
+
+@app.get("/.well-known/x402", include_in_schema=False)
+@app.get("/.well-known/x402.json", include_in_schema=False)
+async def well_known_x402():
+    from core.config import get_pricing
+    endpoints = [
+        ("GET", "/price/crypto/{symbol}", "market_data", "crypto", "Crypto price, 24h change, volume, market cap"),
+        ("GET", "/price/stock/{ticker}", "market_data", "stock", "Stock quote, day range, volume"),
+        ("GET", "/price/verified/crypto/{symbol}", "market_data", "verified_crypto", "3-source verified crypto price with attestation"),
+        ("GET", "/price/crypto", "market_data", "crypto", "Top cryptocurrencies by market cap"),
+        ("GET", "/weather/{coordinates}", "market_data", "weather", "Weather conditions + 48h forecast"),
+        ("GET", "/weather-us/{coordinates}", "market_data", "weather", "US weather from Weather.gov"),
+        ("GET", "/news/search", "market_data", "news", "News headlines by keyword"),
+        ("GET", "/news/headlines", "market_data", "news", "Top headlines by topic"),
+        ("GET", "/web/extract", "web_extract", "extract", "URL to clean markdown"),
+        ("POST", "/web/extract-batch", "web_extract", "extract_batch", "Batch URL extraction (up to 5)"),
+        ("GET", "/web/search", "web_extract", "search", "Web search via Brave Search"),
+        ("GET", "/entity/search", "entity_verify", "search", "Business entity search across multiple sources"),
+        ("GET", "/entity/federal", "entity_verify", "federal", "SAM.gov federal entity lookup"),
+        ("GET", "/sanctions/screen", "entity_verify", "sanctions", "OFAC SDN sanctions screening"),
+        ("GET", "/provider/search", "entity_verify", "provider", "Healthcare provider search (9.89M records)"),
+        ("GET", "/provider/at-address", "entity_verify", "provider", "Providers at a specific address"),
+        ("GET", "/company/{cik}", "entity_verify", "search", "SEC company details by CIK"),
+        ("GET", "/company/{cik}/financials", "entity_verify", "officers", "SEC company financials from XBRL"),
+        ("GET", "/intelligence/entity", "entity_verify", "intelligence", "Cross-source entity intelligence with attestation"),
+        ("GET", "/address/enrich", "entity_verify", "address_enrich", "Multi-source address enrichment"),
+        ("GET", "/chain/balance/{address}", "chain_reads", "balance", "Wallet balance on Base/Ethereum/Arbitrum"),
+        ("GET", "/chain/gas", "chain_reads", "gas", "Current gas price"),
+        ("GET", "/chain/tx/{tx_hash}", "chain_reads", "tx", "Transaction details by hash"),
+        ("GET", "/market/search", "prediction_markets", "search", "Prediction market search"),
+        ("GET", "/market/quote/{market_id}", "prediction_markets", "quote", "Prediction market quote"),
+    ]
+    resources = []
+    for method, path, service, endpoint, description in endpoints:
+        price = get_pricing(service, endpoint)
+        resources.append({
+            "method": method,
+            "resource": f"https://pdg.neprovenance.com{path}",
+            "description": description,
+            "accepts": [{
+                "scheme": "exact",
+                "network": "eip155:8453",
+                "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+                "amount": str(int(price * 1_000_000)),
+                "payTo": settings.settlement_wallet,
+                "maxTimeoutSeconds": 300,
+            }],
+        })
+    return {
+        "x402Version": 2,
+        "name": "Provenance Data Grid",
+        "description": "Verified data endpoints for AI agents. Entity intelligence, sanctions screening, healthcare providers, SEC filings, market data.",
+        "contact": "support@neprovenance.com",
+        "resources": resources,
+    }
+
+
 # --- Health and metrics ---
 
-@app.get("/signing/public-key", tags=["system"])
+@app.get("/signing/public-key", tags=["system"], openapi_extra={"security": []})
 async def signing_public_key():
     """Public key for verifying Fleet response signatures.
 
@@ -117,7 +270,7 @@ async def signing_public_key():
     }
 
 
-@app.get("/health", tags=["system"])
+@app.get("/health", tags=["system"], openapi_extra={"security": []})
 async def health():
     """Service health with upstream source status. Returns 'ok' or 'degraded' with details on which sources are down."""
     from core.fallback import get_upstream_health
@@ -137,13 +290,115 @@ async def health():
     }
 
 
-@app.get("/metrics", tags=["system"])
+@app.get("/metrics", tags=["system"], openapi_extra={"security": []})
 async def get_metrics():
     """Call counts, response times, revenue, cache stats, and unique payers per endpoint."""
     return {
         **metrics.get_metrics(),
         "cache": cache_stats(),
     }
+
+
+@app.get("/dashboard", include_in_schema=False)
+async def dashboard():
+    """Owner dashboard — uptime, traffic, revenue summary."""
+    import psycopg2
+    from datetime import datetime, timezone, timedelta
+
+    now = datetime.now(timezone.utc)
+    result = {
+        "generated_at": now.isoformat(),
+        "uptime": {},
+        "revenue": {"total_usd": 0, "paid_calls": 0, "note": "Revenue tracks on-chain settlements"},
+        "traffic": {},
+        "sam_entities": 0,
+    }
+
+    try:
+        db_kwargs = {
+            "host": settings.fleet_db_host,
+            "dbname": settings.fleet_db_name,
+            "user": settings.fleet_db_user,
+        }
+        if hasattr(settings, "fleet_db_password") and settings.fleet_db_password:
+            db_kwargs["password"] = settings.fleet_db_password
+        conn = psycopg2.connect(**db_kwargs)
+        cur = conn.cursor()
+
+        # Uptime stats
+        cur.execute("""
+            SELECT
+                count(*) as total,
+                count(*) FILTER (WHERE passed) as passed,
+                min(checked_at) as since
+            FROM fleet.uptime_log
+        """)
+        row = cur.fetchone()
+        if row and row[0] > 0:
+            result["uptime"] = {
+                "total_checks": row[0],
+                "passed": row[1],
+                "failed": row[0] - row[1],
+                "uptime_pct": round(100.0 * row[1] / row[0], 2),
+                "monitoring_since": row[2].isoformat() if row[2] else None,
+            }
+
+        # Uptime last 24h
+        cur.execute("""
+            SELECT
+                count(*) as total,
+                count(*) FILTER (WHERE passed) as passed
+            FROM fleet.uptime_log
+            WHERE checked_at > now() - interval '24 hours'
+        """)
+        row = cur.fetchone()
+        if row and row[0] > 0:
+            result["uptime"]["last_24h_pct"] = round(100.0 * row[1] / row[0], 2)
+
+        # SAM entity count
+        try:
+            cur.execute("SELECT count(*) FROM fleet.sam_entities")
+            result["sam_entities"] = cur.fetchone()[0]
+        except Exception:
+            conn.rollback()
+
+        cur.close()
+        conn.close()
+    except Exception as e:
+        result["db_error"] = str(e)
+
+    # In-memory metrics
+    m = metrics.get_metrics()
+    result["traffic"] = {
+        "total_calls": m.get("totals", {}).get("calls", 0),
+        "endpoints": {},
+    }
+    for ep, data in m.get("endpoints", {}).items():
+        result["traffic"]["endpoints"][ep] = {
+            "calls": data.get("calls", 0),
+            "avg_ms": round(data.get("avg_response_ms", 0), 1),
+            "errors": data.get("errors", 0),
+        }
+
+    return result
+
+
+@app.middleware("http")
+async def handle_head_requests(request: Request, call_next):
+    """Convert HEAD requests to GET, return response without body.
+    Probers and trust scorers use HEAD to check if endpoints are alive."""
+    if request.method == "HEAD":
+        request._method = "GET"
+        request.scope["method"] = "GET"
+        response = await call_next(request)
+        from starlette.responses import Response
+        return Response(
+            content=b"",
+            status_code=response.status_code,
+            headers=dict(response.headers),
+            media_type=response.media_type,
+        )
+    return await call_next(request)
 
 
 @app.middleware("http")

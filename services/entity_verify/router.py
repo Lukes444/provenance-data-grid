@@ -24,7 +24,7 @@ SOS_STATES = set(get_supported_states())  # NY, PA, CT, CO, OR
 NEP_STATES = {"CT", "MA", "ME", "NH", "RI", "VT"}
 
 
-@router.get("/entity/search")
+@router.get("/entity/search", summary="Business entity search — SEC, NPPES (9.89M), and 5 state SOS databases")
 async def entity_search(
     name: str = Query(..., description="Business name to search"),
     state: str = Query(None, description="Two-letter state code (optional)"),
@@ -92,7 +92,7 @@ async def entity_search(
     return fleet_response(data, source="multi", endpoint="/entity/search")
 
 
-@router.get("/entity/federal")
+@router.get("/entity/federal", summary="Federal entity lookup — SAM.gov contractors with HUBZone/8(a)/WOSB certs")
 async def entity_federal(
     name: str = Query(..., description="Business name"),
 ):
@@ -147,7 +147,7 @@ async def address_lookup(
     return fleet_response(data, source="nep", endpoint="/address/lookup")
 
 
-@router.get("/address/enrich")
+@router.get("/address/enrich", summary="Address enrichment — property data + providers + business filings at address")
 async def address_enrich(
     address: str = Query(..., description="Street address"),
     city: str = Query(..., description="City name"),
@@ -180,7 +180,7 @@ async def address_enrich(
     return fleet_response(data, source="multi", endpoint="/address/enrich")
 
 
-@router.get("/provider/search")
+@router.get("/provider/search", summary="Healthcare provider search — 9.89M US providers by name, NPI, or specialty")
 async def provider_search(
     name: str = Query(None, description="Provider or organization name"),
     npi: str = Query(None, description="NPI number (exact lookup)"),
@@ -223,7 +223,7 @@ async def provider_search(
     return fleet_response(data, source="nppes_local", endpoint="/provider/search")
 
 
-@router.get("/provider/at-address")
+@router.get("/provider/at-address", summary="Providers at address — all healthcare providers registered at a location")
 async def providers_at_location(
     address: str = Query(..., description="Street address"),
     city: str = Query(..., description="City"),
@@ -259,7 +259,7 @@ async def providers_at_location(
     return fleet_response(data, source="nppes_local", endpoint="/provider/at-address")
 
 
-@router.get("/company/{cik}")
+@router.get("/company/{cik}", summary="SEC company details — name, tickers, SIC code, recent filings by CIK")
 async def company_detail(cik: str):
     """Get SEC-registered company details: name, SIC code, tickers, addresses, recent filings.
 
@@ -284,7 +284,7 @@ async def company_detail(cik: str):
     return fleet_response(data, source="sec_edgar", endpoint="/company")
 
 
-@router.get("/company/{cik}/financials")
+@router.get("/company/{cik}/financials", summary="SEC financials — revenue, net income, assets, EPS from XBRL filings")
 async def company_financials(cik: str):
     """Get key financial data for a public company from SEC XBRL filings.
 
@@ -310,7 +310,7 @@ async def company_financials(cik: str):
     return fleet_response(data, source="sec_edgar", endpoint="/company/financials")
 
 
-@router.get("/sanctions/screen")
+@router.get("/sanctions/screen", summary="OFAC sanctions screening — fuzzy match against 19,596 SDN entries")
 async def sanctions_screen(
     name: str = Query(..., description="Name to screen against OFAC SDN list"),
 ):
@@ -338,7 +338,7 @@ async def sanctions_screen(
     return fleet_response(data, source="ofac_local", endpoint="/sanctions/screen")
 
 
-@router.get("/intelligence/entity", tags=["intelligence"])
+@router.get("/intelligence/entity", tags=["intelligence"], summary="Entity intelligence — cross-source report with confidence score and Ed25519 attestation")
 async def entity_intelligence(
     name: str = Query(..., description="Business or entity name"),
     state: str = Query(None, description="Two-letter state code"),

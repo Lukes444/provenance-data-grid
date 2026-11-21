@@ -31,9 +31,9 @@ SAM_API_KEY = os.getenv("SAM_GOV_API_KEY", "")
 SAM_API_BASE = "https://api.sam.gov/entity-information/v3/entities"
 
 DB_PARAMS = {
-    "host": "/var/run/postgresql",
-    "dbname": "neprovenance",
-    "user": "mluekens",
+    "host": os.getenv("FLEET_DB_HOST", "/var/run/postgresql"),
+    "dbname": os.getenv("FLEET_DB_NAME", "neprovenance"),
+    "user": os.getenv("FLEET_DB_USER", "mluekens"),
 }
 
 INSERT_SQL = """
@@ -141,23 +141,38 @@ def main():
     cur = conn.cursor()
 
     page = 0
-    page_size = 1000
+    page_size = 10  # SAM.gov free tier limits to 10 per page
     total_loaded = 0
     start = time.time()
 
     print("Fetching from SAM.gov API...")
 
     while True:
-        params = {
-            "api_key": SAM_API_KEY,
-            "registrationStatus": "A",  # Active only
-            "page": page,
-            "size": page_size,
-        }
+        url = f"{SAM_API_BASE}?api_key={SAM_API_KEY}&registrationStatus=A&page={page}&size={page_size}"
         if state_filter:
-            params["physicalAddressStateCode"] = state_filter
+            url += f"&stateCode={state_filter}"
 
-        resp = httpx.get(SAM_API_BASE, params=params, timeout=30.0)
+        headers = {
+            "User-Agent": "ProvenanceDataGrid/1.0 (support@neprovenance.com)",
+            "Accept": "application/json",
+        }
+        for attempt in range(5):
+            try:
+                resp = httpx.get(url, headers=headers, timeout=60.0)
+                if resp.status_code == 429:
+                    wait = 10 * (attempt + 1)
+                    print(f"\n  Rate limited, waiting {wait}s (attempt {attempt+1}/5)...")
+                    time.sleep(wait)
+                    continue
+                if resp.status_code in (502, 503, 504):
+                    print(f"\n  Retry {attempt+1}/5 (got {resp.status_code})...")
+                    time.sleep(10)
+                    continue
+                break
+            except httpx.ConnectError:
+                print(f"\n  Retry {attempt+1}/5 (connection error)...")
+                time.sleep(10)
+                continue
 
         if resp.status_code == 403:
             print("ERROR: API key rejected. Check your SAM_GOV_API_KEY.")
@@ -184,8 +199,8 @@ def main():
         if limit and total_loaded >= limit:
             break
 
-        # Rate limit: SAM.gov allows ~1 req/sec
-        time.sleep(1.0)
+        # Rate limit: SAM.gov free tier is very restrictive
+        time.sleep(3.0)
 
     elapsed = time.time() - start
     print(f"\nDone: {total_loaded:,} entities loaded in {elapsed:.1f}s")

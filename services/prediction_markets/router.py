@@ -9,7 +9,7 @@ from core.response import fleet_response
 router = APIRouter(tags=["prediction_markets"])
 
 
-@router.get("/market/search")
+@router.get("/market/search", summary="Prediction market search — find markets on Polymarket and Kalshi")
 async def market_search(
     q: str = Query(..., description="Search query for prediction markets"),
 ):
@@ -50,7 +50,7 @@ async def market_search(
     return fleet_response(data, source="multi", endpoint="/market/search")
 
 
-@router.get("/market/quote/{market_id}")
+@router.get("/market/quote/{market_id}", summary="Prediction market quote — bid/ask/last price and volume")
 async def market_quote(market_id: str):
     """Get current best bid/ask/last for a market."""
     # Determine platform from market_id format

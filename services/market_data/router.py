@@ -25,7 +25,7 @@ from core.fallback import (
 router = APIRouter(tags=["market_data"])
 
 
-@router.get("/price/crypto/{symbol}")
+@router.get("/price/crypto/{symbol}", summary="Crypto price — USD price, 24h change, volume, market cap")
 async def crypto_price(symbol: str):
     """Get current price, 24h change, volume, and market cap for a cryptocurrency. Supports BTC, ETH, SOL, and 100+ coins."""
     symbol = symbol.lower()
@@ -63,7 +63,7 @@ async def crypto_price(symbol: str):
         raise HTTPException(status_code=502, detail=f"Upstream error: {e}")
 
 
-@router.get("/weather/{coordinates}")
+@router.get("/weather/{coordinates}", summary="Weather — current conditions and 48h forecast for any coordinates")
 async def weather(coordinates: str):
     """Get weather for lat,lon coordinates. Example: /weather/42.36,-71.06"""
     try:
@@ -97,7 +97,7 @@ async def weather(coordinates: str):
         raise HTTPException(status_code=502, detail=f"Upstream error: {e}")
 
 
-@router.get("/price/stock/{ticker}")
+@router.get("/price/stock/{ticker}", summary="Stock quote — price, day range, volume for any US-listed ticker")
 async def stock_price(ticker: str):
     """Get current stock quote: price, day high/low, volume, previous close. All US-listed tickers."""
     ticker = ticker.upper()
@@ -130,7 +130,7 @@ async def stock_price(ticker: str):
         raise HTTPException(status_code=502, detail=f"Upstream error: {e}")
 
 
-@router.get("/weather-us/{coordinates}")
+@router.get("/weather-us/{coordinates}", summary="US weather (NWS) — Weather.gov current conditions + 7-day forecast")
 async def weather_us(coordinates: str):
     """Get US weather from Weather.gov (NWS). Higher quality than Open-Meteo for US locations.
     Includes current conditions from nearest station + 7-day forecast.
@@ -160,7 +160,7 @@ async def weather_us(coordinates: str):
     return fleet_response(data, source="weather.gov", endpoint="/weather-us")
 
 
-@router.get("/price/crypto")
+@router.get("/price/crypto", summary="Top cryptocurrencies — ranked by market cap with prices and 24h changes")
 async def crypto_list(
     limit: int = Query(20, ge=1, le=100, description="Number of coins to return"),
 ):
@@ -181,7 +181,7 @@ async def crypto_list(
     return fleet_response(data, source="coingecko", endpoint="/price/crypto")
 
 
-@router.get("/news/search")
+@router.get("/news/search", summary="News search — headlines by keyword from Google News")
 async def news_search(
     q: str = Query(..., description="Search query for news"),
     limit: int = Query(10, ge=1, le=25),
@@ -203,7 +203,7 @@ async def news_search(
     return fleet_response(data, source="google-news", endpoint="/news/search")
 
 
-@router.get("/news/headlines")
+@router.get("/news/headlines", summary="News headlines — top stories by topic (business, tech, health, sports)")
 async def news_headlines(
     topic: str = Query("BUSINESS", description="Topic: WORLD, NATION, BUSINESS, TECHNOLOGY, SCIENCE, HEALTH, SPORTS, ENTERTAINMENT"),
     limit: int = Query(10, ge=1, le=25),
@@ -250,7 +250,7 @@ async def news_trending(
     return fleet_response(data, source="gdelt", endpoint="/news/trending")
 
 
-@router.get("/price/verified/crypto/{symbol}")
+@router.get("/price/verified/crypto/{symbol}", summary="Verified crypto price — 3-source consensus with Ed25519 attestation")
 async def verified_crypto_price(symbol: str):
     """Multi-source verified crypto price. Queries 3 independent sources
     (CoinGecko, CoinCap, CryptoCompare), checks consensus within 0.5%,
