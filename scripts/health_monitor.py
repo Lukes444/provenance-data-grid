@@ -7,6 +7,7 @@ Or add to cron: */1 * * * * cd /main/Non-NEP-projects/fleet && .venv/bin/python 
 Logs failures to fleet.uptime_log and prints alerts to stdout.
 """
 
+import os
 import sys
 import time
 import json
@@ -14,6 +15,10 @@ from datetime import datetime, timezone
 
 import httpx
 import psycopg2
+from pathlib import Path
+from dotenv import load_dotenv
+
+load_dotenv(Path(__file__).parent.parent / ".env")
 
 FLEET_BASE = "http://127.0.0.1:8402"
 CHECK_INTERVAL = 60  # seconds
@@ -21,18 +26,19 @@ CHECK_INTERVAL = 60  # seconds
 # Endpoints to monitor with expected behavior
 CHECKS = [
     {"path": "/health", "expect_status": 200},
-    {"path": "/price/crypto/btc", "expect_status": 200, "expect_field": "data.price_usd"},
-    {"path": "/price/stock/AAPL", "expect_status": 200, "expect_field": "data.price"},
-    {"path": "/weather/42.36,-71.06", "expect_status": 200, "expect_field": "data.current"},
-    {"path": "/web/extract?url=https://example.com", "expect_status": 200, "expect_field": "data.content"},
-    {"path": "/entity/search?name=Apple&state=NY", "expect_status": 200, "expect_field": "data.results"},
-    {"path": "/market/search?q=bitcoin", "expect_status": 200, "expect_field": "data.results"},
+    {"path": "/price/crypto/btc", "expect_status": 402},
+    {"path": "/price/stock/AAPL", "expect_status": 402},
+    {"path": "/weather/42.36,-71.06", "expect_status": 402},
+    {"path": "/web/extract?url=https://example.com", "expect_status": 402},
+    {"path": "/entity/search?name=Apple&state=NY", "expect_status": 402},
+    {"path": "/sanctions/screen?name=test", "expect_status": 402},
+    {"path": "/market/search?q=bitcoin", "expect_status": 402},
 ]
 
 DB_PARAMS = {
-    "host": "/var/run/postgresql",
-    "dbname": "neprovenance",
-    "user": "mluekens",
+    "host": os.getenv("FLEET_DB_HOST", "/var/run/postgresql"),
+    "dbname": os.getenv("FLEET_DB_NAME", "neprovenance"),
+    "user": os.getenv("FLEET_DB_USER", "mluekens"),
 }
 
 CREATE_TABLE = """

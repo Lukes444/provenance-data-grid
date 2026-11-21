@@ -27,7 +27,7 @@ def _get_rpc_url(chain: str) -> str:
     return url
 
 
-@router.get("/chain/balance/{address}")
+@router.get("/chain/balance/{address}", summary="Wallet balance — native ETH + ERC-20 tokens on Base/Ethereum/Arbitrum")
 async def chain_balance(
     address: str,
     chain: str = Query("base", description="Chain: base, ethereum, arbitrum"),
@@ -51,7 +51,7 @@ async def chain_balance(
     return fleet_response(data, source=f"rpc:{chain}", endpoint="/chain/balance")
 
 
-@router.get("/chain/gas")
+@router.get("/chain/gas", summary="Gas price — current base fee and priority fee on Base/Ethereum/Arbitrum")
 async def chain_gas(
     chain: str = Query("base", description="Chain: base, ethereum, arbitrum"),
 ):
@@ -74,7 +74,7 @@ async def chain_gas(
     return fleet_response(data, source=f"rpc:{chain}", endpoint="/chain/gas")
 
 
-@router.get("/chain/tx/{tx_hash}")
+@router.get("/chain/tx/{tx_hash}", summary="Transaction lookup — details, receipt, and status by hash")
 async def chain_tx(
     tx_hash: str,
     chain: str = Query("base", description="Chain: base, ethereum, arbitrum"),
