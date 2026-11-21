@@ -1,15 +1,20 @@
-"""x402 payment middleware using the official x402 SDK + Coinbase CDP facilitator.
+"""x402 payment middleware with free tier, API key billing, and enriched 402 responses.
 
-When CDP key is configured: real x402 payment verification and settlement.
-When not configured: dry-run mode (logs what would be charged, serves data free).
+Payment priority:
+1. API key (X-API-Key header) → validate, debit credit, serve data
+2. x402 payment header → SDK verifies on-chain payment, serve data
+3. Free tier (5 calls/day per IP per endpoint group) → serve data with headers
+4. Enriched 402 → description, sample, price, payment instructions
 """
 
 import logging
 
 from fastapi import Request
-from starlette.responses import JSONResponse, Response
+from starlette.responses import JSONResponse
 
 from core.config import settings, get_pricing, load_services_config
+from core.free_tier import check_free_tier, get_free_remaining
+from core.api_keys import validate_and_debit
 
 logger = logging.getLogger("fleet.x402")
 
@@ -20,7 +25,10 @@ FREE_PATHS = {
     "/signing/public-key", "/dashboard", "/llms.txt",
     "/.well-known/x402", "/.well-known/x402.json",
     "/.well-known/agent-card.json", "/robots.txt",
+    "/billing/plans", "/billing/checkout", "/billing/webhook",
+    "/billing/success", "/billing/balance",
 }
+
 
 # Map URL path prefixes to (service, endpoint) for pricing lookup
 def _get_service_and_endpoint(path: str) -> tuple[str, str] | None:
@@ -47,15 +55,187 @@ def _get_service_and_endpoint(path: str) -> tuple[str, str] | None:
     return mapping.get(parts[0])
 
 
+# Endpoint info for enriched 402 responses
+ENDPOINT_INFO = {
+    "price/crypto": {
+        "description": "Cryptocurrency price, 24h change, volume, market cap by symbol",
+        "example": {"symbol": "btc", "price_usd": 97432.10, "change_24h_pct": 2.3, "volume_24h": 48200000000, "market_cap": 1920000000000},
+    },
+    "price/verified": {
+        "description": "Multi-source verified crypto price with Ed25519 attestation (3 exchanges)",
+        "example": {"symbol": "btc", "price_usd": 97432.10, "sources": ["coingecko", "coinbase", "kraken"], "confidence": "high"},
+    },
+    "price/stock": {
+        "description": "Stock quote: price, day range, volume, market cap by ticker",
+        "example": {"ticker": "AAPL", "price": 189.50, "change_pct": 1.2, "volume": 52000000},
+    },
+    "weather": {
+        "description": "Current weather and 48h forecast for coordinates",
+        "example": {"location": "42.36,-71.06", "temperature_f": 45, "condition": "partly cloudy"},
+    },
+    "weather-us": {
+        "description": "US weather from NWS (Weather.gov) with alerts",
+        "example": {"location": "42.36,-71.06", "temperature_f": 45, "alerts": []},
+    },
+    "news": {
+        "description": "News headlines by topic or search query",
+        "example": {"articles": [{"title": "...", "source": "...", "url": "..."}]},
+    },
+    "web/extract": {
+        "description": "Extract clean markdown from any URL",
+        "example": {"title": "Article Title", "content_md": "# Article\n\nBody text...", "word_count": 1200},
+    },
+    "web/search": {
+        "description": "Web search via Brave Search with structured results",
+        "example": {"results": [{"title": "...", "url": "...", "snippet": "..."}]},
+    },
+    "entity/search": {
+        "description": "Business entity search across SEC, NPPES, and 5 state SOS databases",
+        "example": {"results": [{"name": "ACME CORP", "source": "ny_sos", "status": "Active"}]},
+    },
+    "entity/federal": {
+        "description": "Federal contractor/grantee lookup from SAM.gov",
+        "example": {"results": [{"legal_name": "ACME CORP", "uei": "...", "status": "Active"}]},
+    },
+    "sanctions/screen": {
+        "description": "OFAC SDN sanctions screening with fuzzy matching (19,596 entries)",
+        "example": {"query": "John Smith", "matches": [], "entries_count": 19596},
+    },
+    "provider/search": {
+        "description": "US healthcare provider search (9.89M NPI records)",
+        "example": {"results": [{"npi": "1234567890", "name": "SMITH, JOHN", "specialty": "Internal Medicine"}]},
+    },
+    "provider": {
+        "description": "Healthcare provider lookup by NPI or address",
+        "example": {"npi": "1234567890", "name": "SMITH, JOHN", "city": "Boston", "state": "MA"},
+    },
+    "company": {
+        "description": "SEC company details or financials by CIK",
+        "example": {"cik": "0000320193", "name": "Apple Inc.", "ticker": "AAPL"},
+    },
+    "intelligence": {
+        "description": "Cross-source entity intelligence with confidence scoring and attestation",
+        "example": {"entity": "ACME CORP", "sources_checked": 6, "confidence": 0.92},
+    },
+    "address/enrich": {
+        "description": "Multi-source address enrichment (property + providers + entities)",
+        "example": {"address": "123 Main St", "property": {}, "providers": [], "entities": []},
+    },
+    "address/lookup": {
+        "description": "Property data for New England (CT, MA, ME, NH, RI, VT)",
+        "example": {"address": "123 MAIN ST", "owner": "...", "year_built": 1920},
+    },
+    "chain/balance": {
+        "description": "ETH + ERC-20 token balances on Base/Ethereum/Arbitrum",
+        "example": {"address": "0x...", "chain": "base", "eth_balance": "1.234"},
+    },
+    "chain/gas": {
+        "description": "Current gas price on Base/Ethereum/Arbitrum",
+        "example": {"chain": "base", "gas_price_gwei": 0.001},
+    },
+    "chain/tx": {
+        "description": "Transaction details by hash",
+        "example": {"hash": "0x...", "status": "success", "from": "0x...", "to": "0x..."},
+    },
+    "market/search": {
+        "description": "Search prediction markets across Polymarket and Kalshi",
+        "example": {"results": [{"title": "...", "platform": "polymarket", "yes_price": 0.65}]},
+    },
+    "market/quote": {
+        "description": "Prediction market quote with bid/ask and volume",
+        "example": {"title": "...", "yes_bid": 0.64, "yes_ask": 0.66, "volume_24h": 120000},
+    },
+}
+
+
+def _get_endpoint_info(path: str) -> dict:
+    """Find the best matching endpoint info for a path."""
+    parts = path.strip("/").split("/")
+    # Try progressively shorter prefixes
+    for length in range(min(len(parts), 3), 0, -1):
+        key = "/".join(parts[:length])
+        if key in ENDPOINT_INFO:
+            return ENDPOINT_INFO[key]
+    return {"description": "Data endpoint", "example": {}}
+
+
+def _extract_api_key(request: Request) -> str:
+    """Extract API key from X-API-Key header or Bearer token."""
+    key = request.headers.get("x-api-key", "")
+    if key:
+        return key
+    auth = request.headers.get("authorization", "")
+    if auth.lower().startswith("bearer ") and auth[7:].startswith("pdg_"):
+        return auth[7:]
+    return ""
+
+
+def _has_x402_payment(request: Request) -> bool:
+    """Check if request includes an x402 payment header."""
+    return bool(request.headers.get("x-402-payment") or request.headers.get("x402-payment"))
+
+
+def _enriched_402_response(request: Request, path: str, original_response=None) -> JSONResponse:
+    """Build a rich 402 response with endpoint info, sample, price, and payment instructions."""
+    svc_ep = _get_service_and_endpoint(path)
+    price_usd = get_pricing(*svc_ep) if svc_ep else 0.01
+    info = _get_endpoint_info(path)
+    client_ip = request.client.host if request.client else "unknown"
+    free_left = get_free_remaining(client_ip, path)
+
+    body = {
+        "error": "Payment required",
+        "endpoint": path,
+        "description": info["description"],
+        "price_usd": price_usd,
+        "sample_response": info.get("example", {}),
+        "free_tier": {
+            "remaining_today": free_left,
+            "limit_per_day": 5,
+            "note": "Free calls reset daily at midnight UTC" if free_left == 0 else f"You have {free_left} free calls left today for this endpoint group",
+        },
+        "payment_options": {
+            "x402": {
+                "method": "Include x402 payment header with USDC on Base",
+                "protocol": "https://www.x402.org",
+                "network": "Base (eip155:8453)",
+                "asset": "USDC",
+                "how": "Send a request → receive this 402 with payment-required header → sign USDC transfer → resend with payment header",
+            },
+            "api_key": {
+                "method": "Purchase API credits with a credit card",
+                "buy_credits": "https://pdg.neprovenance.com/billing/plans",
+                "header": "X-API-Key: pdg_your_key_here",
+                "plans": {
+                    "starter": "1,000 calls for $5",
+                    "growth": "10,000 calls for $40",
+                    "scale": "100,000 calls for $300",
+                },
+            },
+        },
+        "docs": "https://pdg.neprovenance.com/docs",
+    }
+
+    headers = {}
+    # Preserve the x402 payment-required header from the original response if present
+    if original_response and hasattr(original_response, "headers"):
+        pr = original_response.headers.get("payment-required")
+        if pr:
+            headers["payment-required"] = pr
+        cc = original_response.headers.get("cache-control")
+        if cc:
+            headers["cache-control"] = cc
+
+    return JSONResponse(status_code=402, content=body, headers=headers)
+
+
 def _build_routes_config() -> dict:
     """Build x402 SDK routes config from services.yaml pricing, with Bazaar discovery."""
     from x402.extensions.bazaar import declare_discovery_extension, OutputConfig
 
     routes = {}
 
-    # Each route: (pattern, service, endpoint, description, discovery_kwargs)
     route_defs = [
-        # --- Crypto / Market Data ---
         ("GET /price/crypto/:symbol", "market_data", "crypto",
          "Cryptocurrency price, 24h change, volume, market cap by symbol",
          dict(
@@ -80,8 +260,6 @@ def _build_routes_config() -> dict:
              path_params_schema={"properties": {"ticker": {"type": "string", "description": "Stock ticker e.g. AAPL, MSFT"}}, "required": ["ticker"]},
              output={"example": {"ticker": "AAPL", "price": 189.50, "change_pct": 1.2, "volume": 52000000}},
          )),
-
-        # --- Weather ---
         ("GET /weather/:coords", "market_data", "weather",
          "Current weather and 48h forecast for coordinates (worldwide, Open-Meteo)",
          dict(
@@ -94,8 +272,6 @@ def _build_routes_config() -> dict:
              path_params_schema={"properties": {"coords": {"type": "string", "description": "lat,lon (US only)"}}, "required": ["coords"]},
              output={"example": {"location": "42.36,-71.06", "temperature_f": 45, "condition": "partly cloudy", "alerts": []}},
          )),
-
-        # --- News ---
         ("GET /news/*", "market_data", "news",
          "News headlines by topic or search, trending stories from Google News and GDELT",
          dict(
@@ -103,8 +279,6 @@ def _build_routes_config() -> dict:
              input_schema={"properties": {"q": {"type": "string"}, "topic": {"type": "string"}}},
              output={"example": {"articles": [{"title": "...", "source": "...", "url": "...", "published": "..."}]}},
          )),
-
-        # --- Web Extract ---
         ("GET /web/extract", "web_extract", "extract",
          "Extract clean markdown from any URL (article content, no ads/nav)",
          dict(
@@ -127,8 +301,6 @@ def _build_routes_config() -> dict:
              input_schema={"properties": {"q": {"type": "string"}}, "required": ["q"]},
              output={"example": {"query": "...", "results": [{"title": "...", "url": "...", "snippet": "..."}]}},
          )),
-
-        # --- Entity Verify ---
         ("GET /entity/search", "entity_verify", "search",
          "Search businesses across SEC, NPPES (9.89M providers), and 5 state SOS databases",
          dict(
@@ -195,8 +367,6 @@ def _build_routes_config() -> dict:
              path_params_schema={"properties": {"cik": {"type": "string"}}, "required": ["cik"]},
              output={"example": {"cik": "0000320193", "name": "Apple Inc.", "revenue": 383000000000, "net_income": 97000000000}},
          )),
-
-        # --- Chain Reads ---
         ("GET /chain/balance/:address", "chain_reads", "balance",
          "ETH + top ERC-20 token balances for any address on Base/Ethereum/Arbitrum",
          dict(
@@ -220,8 +390,6 @@ def _build_routes_config() -> dict:
              input_schema={"properties": {"chain": {"type": "string", "enum": ["base", "ethereum", "arbitrum"]}}},
              output={"example": {"hash": "0x...", "status": "success", "from": "0x...", "to": "0x...", "value": "0.1"}},
          )),
-
-        # --- Prediction Markets ---
         ("GET /market/search", "prediction_markets", "search",
          "Search prediction markets across Polymarket and Kalshi by keyword",
          dict(
@@ -240,7 +408,6 @@ def _build_routes_config() -> dict:
     for pattern, service, endpoint, description, discovery_kwargs in route_defs:
         price_usd = get_pricing(service, endpoint)
 
-        # Build discovery extension
         ext_kwargs = {}
         if "input" in discovery_kwargs:
             ext_kwargs["input"] = discovery_kwargs["input"]
@@ -272,67 +439,89 @@ def _build_routes_config() -> dict:
 
 
 def create_x402_middleware():
-    """Create the appropriate middleware based on whether CDP key is configured."""
+    """Create the combined payment middleware: API key → x402 → free tier → enriched 402."""
 
-    if not settings.coinbase_cdp_api_key or not settings.settlement_wallet:
+    # Initialize x402 SDK middleware (if CDP key configured)
+    x402_mw = None
+    if settings.coinbase_cdp_api_key and settings.settlement_wallet:
+        try:
+            from x402 import x402ResourceServer
+            from x402.http import HTTPFacilitatorClient
+            from x402.http.middleware.fastapi import payment_middleware
+            from x402.mechanisms.evm.exact import ExactEvmServerScheme
+            from x402.extensions.bazaar import bazaar_resource_server_extension
+            from cdp.x402 import create_facilitator_config
+
+            facilitator_config = create_facilitator_config(
+                api_key_id=settings.coinbase_cdp_api_key,
+                api_key_secret=settings.coinbase_cdp_api_secret,
+            )
+            facilitator = HTTPFacilitatorClient(facilitator_config)
+            server = x402ResourceServer(facilitator)
+            server.register("eip155:*", ExactEvmServerScheme())
+            server.register_extension(bazaar_resource_server_extension)
+
+            routes = _build_routes_config()
+            x402_mw = payment_middleware(routes, server, sync_facilitator_on_start=True)
+
+            logger.info(f"x402 LIVE mode: {len(routes)} routes, CDP facilitator + Bazaar discovery, wallet {settings.settlement_wallet[:10]}...")
+        except Exception as e:
+            logger.error(f"x402 SDK init failed: {e}")
+
+    if not x402_mw:
         logger.info("x402 dry-run mode: no CDP key or wallet configured")
-        return _dry_run_middleware
 
-    # Real x402 mode with CDP facilitator
-    try:
-        from x402 import x402ResourceServer
-        from x402.http import HTTPFacilitatorClient
-        from x402.http.middleware.fastapi import payment_middleware
-        from x402.mechanisms.evm.exact import ExactEvmServerScheme
-        from x402.extensions.bazaar import bazaar_resource_server_extension
-        from cdp.x402 import create_facilitator_config
+    async def combined_middleware(request: Request, call_next):
+        path = request.url.path
 
-        facilitator_config = create_facilitator_config(
-            api_key_id=settings.coinbase_cdp_api_key,
-            api_key_secret=settings.coinbase_cdp_api_secret,
-        )
-        facilitator = HTTPFacilitatorClient(facilitator_config)
-        server = x402ResourceServer(facilitator)
-        server.register("eip155:*", ExactEvmServerScheme())
-        server.register_extension(bazaar_resource_server_extension)
+        # Skip free paths
+        if path in FREE_PATHS or path.startswith("/static") or path.startswith("/billing/"):
+            return await call_next(request)
 
-        routes = _build_routes_config()
-        x402_mw = payment_middleware(routes, server, sync_facilitator_on_start=True)
+        # --- 1. API key check ---
+        api_key = _extract_api_key(request)
+        if api_key:
+            if not api_key.startswith("pdg_"):
+                return JSONResponse(status_code=401, content={"error": "Invalid API key format. Keys start with 'pdg_'"})
+            valid, err = validate_and_debit(api_key)
+            if valid:
+                response = await call_next(request)
+                response.headers["X-Payment-Method"] = "api-key"
+                return response
+            return JSONResponse(status_code=403, content={
+                "error": err,
+                "buy_credits": "https://pdg.neprovenance.com/billing/plans",
+            })
 
-        logger.info(f"x402 LIVE mode: {len(routes)} routes, CDP facilitator + Bazaar discovery, wallet {settings.settlement_wallet[:10]}...")
-
-        async def live_middleware(request: Request, call_next):
-            path = request.url.path
-            if path in FREE_PATHS or path.startswith("/static"):
-                return await call_next(request)
+        # --- 2. x402 payment header present → let SDK handle ---
+        if _has_x402_payment(request) and x402_mw:
             try:
                 return await x402_mw(request, call_next)
             except Exception as e:
                 logger.error(f"x402 middleware error on {path}: {e}", exc_info=True)
                 return await call_next(request)
 
-        return live_middleware
+        # --- 3. Free tier check ---
+        client_ip = request.client.host if request.client else "unknown"
+        free_ok, remaining = check_free_tier(client_ip, path)
+        if free_ok:
+            response = await call_next(request)
+            response.headers["X-Payment-Method"] = "free-tier"
+            response.headers["X-Free-Remaining"] = str(remaining)
+            return response
 
-    except Exception as e:
-        logger.error(f"x402 SDK init failed, falling back to dry-run: {e}")
-        return _dry_run_middleware
+        # --- 4. No payment, no free quota → enriched 402 ---
+        # Still pass through x402 SDK to get the payment-required header
+        if x402_mw:
+            try:
+                original = await x402_mw(request, call_next)
+                if original.status_code == 402:
+                    return _enriched_402_response(request, path, original)
+                return original
+            except Exception as e:
+                logger.error(f"x402 middleware error on {path}: {e}", exc_info=True)
 
+        # Fallback: enriched 402 without x402 header
+        return _enriched_402_response(request, path)
 
-async def _dry_run_middleware(request: Request, call_next):
-    """Serve data free, log what would be charged."""
-    path = request.url.path
-
-    if path in FREE_PATHS or path.startswith("/static"):
-        return await call_next(request)
-
-    svc_ep = _get_service_and_endpoint(path)
-    if svc_ep is None:
-        return await call_next(request)
-
-    service, endpoint = svc_ep
-    price_usd = get_pricing(service, endpoint)
-
-    response = await call_next(request)
-    response.headers["X-Fleet-Price-USD"] = f"{price_usd}"
-    response.headers["X-Fleet-Payment"] = "dry-run"
-    return response
+    return combined_middleware
