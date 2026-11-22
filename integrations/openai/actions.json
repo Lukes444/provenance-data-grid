@@ -374,6 +374,104 @@
           }
         }
       }
+    },
+    "/compliance/screen": {
+      "get": {
+        "operationId": "complianceScreen",
+        "summary": "Compound compliance screening",
+        "description": "Run OFAC SDN, OIG LEIE, and SAM.gov debarment checks in parallel. Returns CLEAR/FLAGGED/INCOMPLETE status with per-source results.",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "query",
+            "required": true,
+            "description": "Person or entity name to screen",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Compliance screening results"
+          },
+          "402": {
+            "description": "Payment required"
+          }
+        }
+      }
+    },
+    "/broker/search": {
+      "get": {
+        "operationId": "searchBroker",
+        "summary": "FINRA BrokerCheck search",
+        "description": "Search 275K+ brokers and 32K+ firms. Returns CRD numbers, disciplinary disclosures, current firm, registration status.",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "query",
+            "required": true,
+            "description": "Broker, advisor, or firm name",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "type",
+            "in": "query",
+            "required": false,
+            "description": "individual or firm (default: individual)",
+            "schema": {
+              "type": "string",
+              "default": "individual"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "BrokerCheck results"
+          },
+          "402": {
+            "description": "Payment required"
+          }
+        }
+      }
+    },
+    "/recall/search": {
+      "get": {
+        "operationId": "searchRecalls",
+        "summary": "FDA recall search",
+        "description": "Search FDA drug and device enforcement actions. 18K+ drug recalls, 60K+ device recalls. Returns recalling firm, product, reason, severity classification (I/II/III).",
+        "parameters": [
+          {
+            "name": "query",
+            "in": "query",
+            "required": true,
+            "description": "Company name or product keyword",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "type",
+            "in": "query",
+            "required": false,
+            "description": "drug or device (default: drug)",
+            "schema": {
+              "type": "string",
+              "default": "drug"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "FDA recall results"
+          },
+          "402": {
+            "description": "Payment required"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -406,22 +504,34 @@
           "data": {
             "type": "object",
             "properties": {
-              "query": { "type": "string" },
+              "query": {
+                "type": "string"
+              },
               "matches": {
                 "type": "array",
                 "items": {
                   "type": "object",
                   "properties": {
-                    "name": { "type": "string" },
-                    "score": { "type": "number" },
-                    "sdn_type": { "type": "string" },
-                    "program": { "type": "string" }
+                    "name": {
+                      "type": "string"
+                    },
+                    "score": {
+                      "type": "number"
+                    },
+                    "sdn_type": {
+                      "type": "string"
+                    },
+                    "program": {
+                      "type": "string"
+                    }
                   }
                 }
               }
             }
           },
-          "meta": { "$ref": "#/components/schemas/MetaInfo" }
+          "meta": {
+            "$ref": "#/components/schemas/MetaInfo"
+          }
         }
       },
       "EntitySearchResponse": {
@@ -435,17 +545,29 @@
                 "items": {
                   "type": "object",
                   "properties": {
-                    "name": { "type": "string" },
-                    "state": { "type": "string" },
-                    "status": { "type": "string" },
-                    "formation_date": { "type": "string" },
-                    "entity_type": { "type": "string" }
+                    "name": {
+                      "type": "string"
+                    },
+                    "state": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "string"
+                    },
+                    "formation_date": {
+                      "type": "string"
+                    },
+                    "entity_type": {
+                      "type": "string"
+                    }
                   }
                 }
               }
             }
           },
-          "meta": { "$ref": "#/components/schemas/MetaInfo" }
+          "meta": {
+            "$ref": "#/components/schemas/MetaInfo"
+          }
         }
       },
       "ProviderSearchResponse": {
@@ -459,17 +581,29 @@
                 "items": {
                   "type": "object",
                   "properties": {
-                    "npi": { "type": "string" },
-                    "name": { "type": "string" },
-                    "specialty": { "type": "string" },
-                    "state": { "type": "string" },
-                    "city": { "type": "string" }
+                    "npi": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "specialty": {
+                      "type": "string"
+                    },
+                    "state": {
+                      "type": "string"
+                    },
+                    "city": {
+                      "type": "string"
+                    }
                   }
                 }
               }
             }
           },
-          "meta": { "$ref": "#/components/schemas/MetaInfo" }
+          "meta": {
+            "$ref": "#/components/schemas/MetaInfo"
+          }
         }
       },
       "CompanyResponse": {
@@ -478,16 +612,32 @@
           "data": {
             "type": "object",
             "properties": {
-              "cik": { "type": "string" },
-              "name": { "type": "string" },
-              "ticker": { "type": "string" },
-              "sic_code": { "type": "string" },
-              "sic_description": { "type": "string" },
-              "state": { "type": "string" },
-              "filings": { "type": "object" }
+              "cik": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "ticker": {
+                "type": "string"
+              },
+              "sic_code": {
+                "type": "string"
+              },
+              "sic_description": {
+                "type": "string"
+              },
+              "state": {
+                "type": "string"
+              },
+              "filings": {
+                "type": "object"
+              }
             }
           },
-          "meta": { "$ref": "#/components/schemas/MetaInfo" }
+          "meta": {
+            "$ref": "#/components/schemas/MetaInfo"
+          }
         }
       },
       "FinancialsResponse": {
@@ -496,12 +646,20 @@
           "data": {
             "type": "object",
             "properties": {
-              "cik": { "type": "string" },
-              "name": { "type": "string" },
-              "financials": { "type": "object" }
+              "cik": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "financials": {
+                "type": "object"
+              }
             }
           },
-          "meta": { "$ref": "#/components/schemas/MetaInfo" }
+          "meta": {
+            "$ref": "#/components/schemas/MetaInfo"
+          }
         }
       },
       "CryptoPriceResponse": {
@@ -510,14 +668,26 @@
           "data": {
             "type": "object",
             "properties": {
-              "symbol": { "type": "string" },
-              "price_usd": { "type": "number" },
-              "change_24h": { "type": "number" },
-              "market_cap": { "type": "number" },
-              "volume_24h": { "type": "number" }
+              "symbol": {
+                "type": "string"
+              },
+              "price_usd": {
+                "type": "number"
+              },
+              "change_24h": {
+                "type": "number"
+              },
+              "market_cap": {
+                "type": "number"
+              },
+              "volume_24h": {
+                "type": "number"
+              }
             }
           },
-          "meta": { "$ref": "#/components/schemas/MetaInfo" }
+          "meta": {
+            "$ref": "#/components/schemas/MetaInfo"
+          }
         }
       },
       "StockPriceResponse": {
@@ -526,14 +696,26 @@
           "data": {
             "type": "object",
             "properties": {
-              "ticker": { "type": "string" },
-              "price": { "type": "number" },
-              "change": { "type": "number" },
-              "change_percent": { "type": "number" },
-              "volume": { "type": "integer" }
+              "ticker": {
+                "type": "string"
+              },
+              "price": {
+                "type": "number"
+              },
+              "change": {
+                "type": "number"
+              },
+              "change_percent": {
+                "type": "number"
+              },
+              "volume": {
+                "type": "integer"
+              }
             }
           },
-          "meta": { "$ref": "#/components/schemas/MetaInfo" }
+          "meta": {
+            "$ref": "#/components/schemas/MetaInfo"
+          }
         }
       },
       "WebExtractResponse": {
@@ -542,13 +724,24 @@
           "data": {
             "type": "object",
             "properties": {
-              "url": { "type": "string" },
-              "title": { "type": "string" },
-              "content": { "type": "string", "description": "Extracted page content in Markdown" },
-              "word_count": { "type": "integer" }
+              "url": {
+                "type": "string"
+              },
+              "title": {
+                "type": "string"
+              },
+              "content": {
+                "type": "string",
+                "description": "Extracted page content in Markdown"
+              },
+              "word_count": {
+                "type": "integer"
+              }
             }
           },
-          "meta": { "$ref": "#/components/schemas/MetaInfo" }
+          "meta": {
+            "$ref": "#/components/schemas/MetaInfo"
+          }
         }
       },
       "WebSearchResponse": {
@@ -557,21 +750,31 @@
           "data": {
             "type": "object",
             "properties": {
-              "query": { "type": "string" },
+              "query": {
+                "type": "string"
+              },
               "results": {
                 "type": "array",
                 "items": {
                   "type": "object",
                   "properties": {
-                    "title": { "type": "string" },
-                    "url": { "type": "string" },
-                    "snippet": { "type": "string" }
+                    "title": {
+                      "type": "string"
+                    },
+                    "url": {
+                      "type": "string"
+                    },
+                    "snippet": {
+                      "type": "string"
+                    }
                   }
                 }
               }
             }
           },
-          "meta": { "$ref": "#/components/schemas/MetaInfo" }
+          "meta": {
+            "$ref": "#/components/schemas/MetaInfo"
+          }
         }
       },
       "WeatherResponse": {
@@ -580,15 +783,32 @@
           "data": {
             "type": "object",
             "properties": {
-              "location": { "type": "string" },
-              "temperature_f": { "type": "number" },
-              "conditions": { "type": "string" },
-              "humidity": { "type": "number" },
-              "wind_speed_mph": { "type": "number" },
-              "forecast": { "type": "array", "items": { "type": "object" } }
+              "location": {
+                "type": "string"
+              },
+              "temperature_f": {
+                "type": "number"
+              },
+              "conditions": {
+                "type": "string"
+              },
+              "humidity": {
+                "type": "number"
+              },
+              "wind_speed_mph": {
+                "type": "number"
+              },
+              "forecast": {
+                "type": "array",
+                "items": {
+                  "type": "object"
+                }
+              }
             }
           },
-          "meta": { "$ref": "#/components/schemas/MetaInfo" }
+          "meta": {
+            "$ref": "#/components/schemas/MetaInfo"
+          }
         }
       }
     },
@@ -603,6 +823,8 @@
   },
   "security": [
     {},
-    { "apiKey": [] }
+    {
+      "apiKey": []
+    }
   ]
 }

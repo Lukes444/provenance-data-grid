@@ -138,10 +138,10 @@
     <h2>Owned databases, nationwide scope</h2>
     <p class="lead">Core datasets are acquired from authoritative government and regulatory sources, loaded into our own infrastructure, and served directly. Responses come from databases we operate, delivering consistent sub-100ms latency with no dependency on third-party API availability. Coverage spans all 50 US states and international markets.</p>
     <div class="stats">
+      <div class="stat"><div class="stat-label">Compliance Screening</div><div class="stat-value">103K+</div><div class="stat-sub">OFAC SDN (19,596) + OIG LEIE (84,224). Compound screening in one call.</div></div>
       <div class="stat"><div class="stat-label">Healthcare Providers</div><div class="stat-value">9.89M</div><div class="stat-sub">CMS NPPES. All 50 US states. Monthly refresh cycle.</div></div>
-      <div class="stat"><div class="stat-label">Sanctions Entries</div><div class="stat-value">19,596</div><div class="stat-sub">US Treasury OFAC SDN. Exact and fuzzy matching.</div></div>
-      <div class="stat"><div class="stat-label">Public Companies</div><div class="stat-value">7,993</div><div class="stat-sub">SEC EDGAR filings with pre-parsed XBRL financials.</div></div>
-      <div class="stat"><div class="stat-label">Business Entities</div><div class="stat-value">12.4M+</div><div class="stat-sub">Secretary of State databases across five US states.</div></div>
+      <div class="stat"><div class="stat-label">FINRA Brokers &amp; Firms</div><div class="stat-value">307K+</div><div class="stat-sub">BrokerCheck: 275K individuals, 32K firms. Disciplinary history.</div></div>
+      <div class="stat"><div class="stat-label">FDA Recalls</div><div class="stat-value">78K+</div><div class="stat-sub">18K drug + 60K device enforcement actions with severity classification.</div></div>
     </div>
     <div class="trust-row">
       <div class="trust-badge"><svg fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>Ed25519 signed responses</div>
@@ -178,10 +178,12 @@
     <div class="ep-cat"><div class="ep-cat-header"><h3>Entity Intelligence</h3><span class="badge-premium">Premium &middot; Signed</span></div><div class="ep-grid"><div class="ep premium"><div><code>/intelligence/entity</code><div class="desc">Cross-references 6+ authoritative sources with confidence scoring and attestation</div></div><div class="price">$0.025</div></div></div></div>
     <div class="ep-cat"><div class="ep-cat-header"><h3>Verified Prices</h3><span class="badge-premium">Premium &middot; Signed</span></div><div class="ep-grid"><div class="ep premium"><div><code>/price/verified/crypto/{symbol}</code><div class="desc">Three-source consensus verification with signed attestation</div></div><div class="price">$0.010</div></div></div></div>
     <div class="ep-cat"><div class="ep-cat-header"><h3>Entity &amp; Compliance</h3></div><div class="ep-grid">
-      <div class="ep"><div><code>/entity/search</code><div class="desc">Search across SEC, NPPES, and five state SOS databases simultaneously</div></div><div class="price">$0.005</div></div>
-      <div class="ep"><div><code>/sanctions/screen</code><div class="desc">OFAC SDN screening with exact and fuzzy matching</div></div><div class="price">$0.005</div></div>
+      <div class="ep"><div><code>/compliance/screen</code><div class="desc">Compound screening: OFAC SDN + OIG LEIE + SAM.gov debarment in one call</div></div><div class="price">$0.015</div></div>
+      <div class="ep"><div><code>/sanctions/screen</code><div class="desc">OFAC SDN screening with exact and fuzzy matching (19,596 entries)</div></div><div class="price">$0.005</div></div>
+      <div class="ep"><div><code>/broker/search</code><div class="desc">FINRA BrokerCheck: 275K+ brokers, 32K+ firms, disciplinary history</div></div><div class="price">$0.005</div></div>
+      <div class="ep"><div><code>/recall/search</code><div class="desc">FDA drug and device recalls with severity classification (78K+ records)</div></div><div class="price">$0.005</div></div>
       <div class="ep"><div><code>/provider/search</code><div class="desc">Search 9.89M US healthcare providers by name, NPI, location, or specialty</div></div><div class="price">$0.005</div></div>
-      <div class="ep"><div><code>/provider/at-address</code><div class="desc">Identify all registered healthcare providers at a specific address</div></div><div class="price">$0.005</div></div>
+      <div class="ep"><div><code>/entity/search</code><div class="desc">Search across SEC, NPPES, and five state SOS databases simultaneously</div></div><div class="price">$0.005</div></div>
       <div class="ep"><div><code>/company/{cik}</code><div class="desc">SEC-registered company detail including tickers, SIC codes, and filing history</div></div><div class="price">$0.005</div></div>
       <div class="ep"><div><code>/company/{cik}/financials</code><div class="desc">Pre-parsed XBRL financial data: revenue, net income, assets, equity, EPS</div></div><div class="price">$0.008</div></div>
       <div class="ep"><div><code>/address/enrich</code><div class="desc">Multi-source address enrichment combining available property, provider, and entity data</div></div><div class="price">$0.008</div></div>

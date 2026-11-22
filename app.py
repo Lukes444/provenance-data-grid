@@ -183,6 +183,10 @@ Provenance Data Grid loads authoritative government and regulatory data into our
 - [SEC Financials](https://pdg.neprovenance.com/company/320193/financials): Revenue, net income, assets from XBRL. $0.008/call.
 - [Entity Search](https://pdg.neprovenance.com/entity/search?name=Acme): Business lookup across SEC, NPPES, 5 state SOS databases. $0.005/call.
 - [Federal Entity](https://pdg.neprovenance.com/entity/federal?name=Acme): SAM.gov contractor lookup with certifications. $0.008/call.
+- [Compound Compliance Screen](https://pdg.neprovenance.com/compliance/screen?name=test): OFAC + LEIE + SAM.gov debarment in one call. $0.015/call.
+- [FINRA BrokerCheck](https://pdg.neprovenance.com/broker/search?name=smith): 275K+ brokers, 32K+ firms, disciplinary history. $0.005/call.
+- [FDA Drug Recalls](https://pdg.neprovenance.com/recall/search?query=pfizer): 18K+ drug enforcement actions with severity. $0.005/call.
+- [FDA Device Recalls](https://pdg.neprovenance.com/recall/search?query=medtronic&type=device): 60K+ device recall records. $0.005/call.
 - [Entity Intelligence](https://pdg.neprovenance.com/intelligence/entity?name=Acme): Cross-source report with confidence score + attestation. $0.025/call.
 - [Address Enrichment](https://pdg.neprovenance.com/address/enrich?address=123+Main&state=MA): Property + providers + entities at address. $0.008/call.
 
@@ -236,6 +240,9 @@ async def well_known_x402():
         ("GET", "/entity/search", "entity_verify", "search", "Business entity search across multiple sources"),
         ("GET", "/entity/federal", "entity_verify", "federal", "SAM.gov federal entity lookup"),
         ("GET", "/sanctions/screen", "entity_verify", "sanctions", "OFAC SDN sanctions screening"),
+        ("GET", "/compliance/screen", "entity_verify", "compliance", "Compound compliance: OFAC + LEIE + SAM debarment"),
+        ("GET", "/broker/search", "entity_verify", "broker", "FINRA BrokerCheck broker/firm search"),
+        ("GET", "/recall/search", "entity_verify", "recall", "FDA drug and device recall search"),
         ("GET", "/provider/search", "entity_verify", "provider", "Healthcare provider search (9.89M records)"),
         ("GET", "/provider/at-address", "entity_verify", "provider", "Providers at a specific address"),
         ("GET", "/company/{cik}", "entity_verify", "search", "SEC company details by CIK"),
