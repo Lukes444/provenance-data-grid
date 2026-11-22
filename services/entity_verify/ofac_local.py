@@ -27,29 +27,39 @@ def screen_name(name: str, limit: int = 10) -> dict:
     Returns matches with similarity scoring. A match does NOT mean the
     entity is sanctioned — it means further review is warranted.
     """
-    conn = _get_conn()
-    cur = conn.cursor()
+    global _conn
 
-    name_upper = name.upper().strip()
+    for attempt in range(2):
+        try:
+            conn = _get_conn()
+            cur = conn.cursor()
 
-    # Exact match
-    cur.execute(
-        "SELECT ent_num, sdn_name, sdn_type, program, remarks FROM fleet.ofac_sdn WHERE upper(sdn_name) = %s",
-        (name_upper,)
-    )
-    exact = cur.fetchall()
+            name_upper = name.upper().strip()
 
-    # Fuzzy match using trigram similarity
-    cur.execute("""
-        SELECT ent_num, sdn_name, sdn_type, program, remarks,
-               similarity(sdn_name, %s) as sim
-        FROM fleet.ofac_sdn
-        WHERE sdn_name %% %s
-        ORDER BY sim DESC
-        LIMIT %s
-    """, (name, name, limit))
-    fuzzy = cur.fetchall()
-    cur.close()
+            # Exact match
+            cur.execute(
+                "SELECT ent_num, sdn_name, sdn_type, program, remarks FROM fleet.ofac_sdn WHERE upper(sdn_name) = %s",
+                (name_upper,)
+            )
+            exact = cur.fetchall()
+
+            # Fuzzy match using trigram similarity
+            cur.execute("""
+                SELECT ent_num, sdn_name, sdn_type, program, remarks,
+                       similarity(sdn_name, %s) as sim
+                FROM fleet.ofac_sdn
+                WHERE sdn_name %% %s
+                ORDER BY sim DESC
+                LIMIT %s
+            """, (name, name, limit))
+            fuzzy = cur.fetchall()
+            cur.close()
+            break
+        except Exception:
+            # Connection went stale — reset and retry once
+            _conn = None
+            if attempt == 1:
+                raise
 
     matches = []
     seen = set()

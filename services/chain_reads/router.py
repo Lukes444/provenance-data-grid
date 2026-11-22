@@ -33,6 +33,10 @@ async def chain_balance(
     chain: str = Query("base", description="Chain: base, ethereum, arbitrum"),
 ):
     """Get native + ERC-20 token balances for an address."""
+    import re
+    if not re.match(r'^0x[0-9a-fA-F]{40}$', address):
+        raise HTTPException(status_code=400, detail=f"Invalid address format: must be 0x followed by 40 hex characters")
+
     rpc_url = _get_rpc_url(chain)
     ttl = get_cache_ttl("chain_reads", "balance")
     cache_key = f"{chain}:{address.lower()}"
@@ -80,6 +84,10 @@ async def chain_tx(
     chain: str = Query("base", description="Chain: base, ethereum, arbitrum"),
 ):
     """Get transaction details and receipt."""
+    import re
+    if not re.match(r'^0x[0-9a-fA-F]{64}$', tx_hash):
+        raise HTTPException(status_code=400, detail="Invalid transaction hash: must be 0x followed by 64 hex characters")
+
     rpc_url = _get_rpc_url(chain)
     ttl = get_cache_ttl("chain_reads", "tx")
     cache_key = f"{chain}:{tx_hash.lower()}"
