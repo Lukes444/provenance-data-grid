@@ -1,0 +1,608 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Provenance Data Grid",
+    "description": "27 paywalled API endpoints serving normalized public data to AI agents. OFAC sanctions screening, business entity search, healthcare provider lookup, SEC company data, crypto/stock prices, web extraction, and weather.",
+    "version": "1.0.0",
+    "contact": {
+      "name": "New England Provenance LLC",
+      "email": "support@neprovenance.com",
+      "url": "https://pdg.neprovenance.com"
+    }
+  },
+  "servers": [
+    {
+      "url": "https://pdg.neprovenance.com",
+      "description": "Production"
+    }
+  ],
+  "paths": {
+    "/sanctions/screen": {
+      "get": {
+        "operationId": "screenSanctions",
+        "summary": "OFAC sanctions screening",
+        "description": "Screen a person or entity name against the OFAC SDN (Specially Designated Nationals) list. Uses fuzzy matching against 19,500+ entries. Returns match score, SDN type, and program details.",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "query",
+            "required": true,
+            "description": "Full name of the person or entity to screen (e.g. 'Vladimir Putin' or 'Banco Delta Asia')",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Sanctions screening results",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SanctionsResponse"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "Payment required. Free tier allows 5 calls/day."
+          }
+        }
+      }
+    },
+    "/entity/search": {
+      "get": {
+        "operationId": "searchEntity",
+        "summary": "Business entity search",
+        "description": "Search for a registered business entity by name and optional state. Queries Secretary of State records across multiple states. Returns entity name, status, formation date, jurisdiction, and registration details.",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "query",
+            "required": true,
+            "description": "Business name or partial name to search for (e.g. 'Acme Corp')",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "state",
+            "in": "query",
+            "required": false,
+            "description": "Two-letter US state code to narrow the search (e.g. 'NY', 'DE', 'CA')",
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Z]{2}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Business entity search results",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EntitySearchResponse"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "Payment required"
+          }
+        }
+      }
+    },
+    "/provider/search": {
+      "get": {
+        "operationId": "searchProvider",
+        "summary": "Healthcare provider search",
+        "description": "Search the NPPES database of 9.89 million US healthcare providers by name and optional state. Returns NPI number, provider name, specialty/taxonomy, address, and credential details.",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "query",
+            "required": true,
+            "description": "Provider name to search for (e.g. 'John Smith' or 'Mayo Clinic')",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "state",
+            "in": "query",
+            "required": false,
+            "description": "Two-letter US state code to filter results (e.g. 'MA', 'TX')",
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Z]{2}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Healthcare provider search results",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProviderSearchResponse"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "Payment required"
+          }
+        }
+      }
+    },
+    "/company/{cik}": {
+      "get": {
+        "operationId": "getCompany",
+        "summary": "SEC company details",
+        "description": "Look up a public company by its SEC CIK number. Returns company name, ticker symbol, SIC code, filing history, and registration details from SEC EDGAR.",
+        "parameters": [
+          {
+            "name": "cik",
+            "in": "path",
+            "required": true,
+            "description": "SEC Central Index Key (CIK) number, with or without leading zeros (e.g. '320193' for Apple)",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "SEC company details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompanyResponse"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "Payment required"
+          },
+          "404": {
+            "description": "Company not found for the given CIK"
+          }
+        }
+      }
+    },
+    "/company/{cik}/financials": {
+      "get": {
+        "operationId": "getCompanyFinancials",
+        "summary": "SEC company financials",
+        "description": "Retrieve financial data for a public company from SEC EDGAR filings. Returns key financial metrics including revenue, net income, total assets, and other reported figures from the most recent filings.",
+        "parameters": [
+          {
+            "name": "cik",
+            "in": "path",
+            "required": true,
+            "description": "SEC Central Index Key (CIK) number (e.g. '320193' for Apple)",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Company financial data",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FinancialsResponse"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "Payment required"
+          },
+          "404": {
+            "description": "Company not found for the given CIK"
+          }
+        }
+      }
+    },
+    "/price/crypto/{symbol}": {
+      "get": {
+        "operationId": "getCryptoPrice",
+        "summary": "Cryptocurrency price",
+        "description": "Get the current price of a cryptocurrency by its symbol. Returns price in USD, 24h change, market cap, and volume from CoinGecko. Data is cached for 60 seconds.",
+        "parameters": [
+          {
+            "name": "symbol",
+            "in": "path",
+            "required": true,
+            "description": "Cryptocurrency symbol in lowercase (e.g. 'btc', 'eth', 'sol')",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Current cryptocurrency price",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CryptoPriceResponse"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "Payment required"
+          }
+        }
+      }
+    },
+    "/price/stock/{ticker}": {
+      "get": {
+        "operationId": "getStockPrice",
+        "summary": "Stock quote",
+        "description": "Get the current stock price for a publicly traded company by its ticker symbol. Returns price, change, percent change, volume, and market data. Data is cached for 60 seconds.",
+        "parameters": [
+          {
+            "name": "ticker",
+            "in": "path",
+            "required": true,
+            "description": "Stock ticker symbol in uppercase (e.g. 'AAPL', 'MSFT', 'GOOGL')",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Current stock quote",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StockPriceResponse"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "Payment required"
+          }
+        }
+      }
+    },
+    "/web/extract": {
+      "get": {
+        "operationId": "extractWebPage",
+        "summary": "Web page extraction",
+        "description": "Extract the main content from a web page URL. Returns clean, readable text in Markdown format using readability extraction. Strips ads, navigation, and boilerplate. Max 500KB content.",
+        "parameters": [
+          {
+            "name": "url",
+            "in": "query",
+            "required": true,
+            "description": "Full URL of the web page to extract (e.g. 'https://en.wikipedia.org/wiki/Python_(programming_language)')",
+            "schema": {
+              "type": "string",
+              "format": "uri"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Extracted web page content in Markdown",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebExtractResponse"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "Payment required"
+          }
+        }
+      }
+    },
+    "/web/search": {
+      "get": {
+        "operationId": "webSearch",
+        "summary": "Web search",
+        "description": "Perform a web search and return results with titles, URLs, and snippets. Powered by Brave Search. Useful for finding current information, news, or specific web pages.",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": true,
+            "description": "Search query string (e.g. 'latest SEC enforcement actions 2026')",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Web search results",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebSearchResponse"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "Payment required"
+          }
+        }
+      }
+    },
+    "/weather/{coords}": {
+      "get": {
+        "operationId": "getWeather",
+        "summary": "Weather by coordinates",
+        "description": "Get current weather conditions and forecast for a location specified by latitude,longitude coordinates. Data sourced from NWS (weather.gov) and Open-Meteo. Cached for 15 minutes.",
+        "parameters": [
+          {
+            "name": "coords",
+            "in": "path",
+            "required": true,
+            "description": "Latitude and longitude as 'lat,lon' (e.g. '42.36,-71.06' for Boston, '40.71,-74.01' for New York)",
+            "schema": {
+              "type": "string",
+              "pattern": "^-?\\d+\\.?\\d*,-?\\d+\\.?\\d*$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Current weather conditions and forecast",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WeatherResponse"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "Payment required"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "MetaInfo": {
+        "type": "object",
+        "properties": {
+          "source": {
+            "type": "string",
+            "description": "Data source identifier"
+          },
+          "cached": {
+            "type": "boolean",
+            "description": "Whether the response was served from cache"
+          },
+          "stale": {
+            "type": "boolean",
+            "description": "Whether the cached data is past its TTL (served when upstream is down)"
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time",
+            "description": "ISO 8601 timestamp of the response"
+          }
+        }
+      },
+      "SanctionsResponse": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "object",
+            "properties": {
+              "query": { "type": "string" },
+              "matches": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "name": { "type": "string" },
+                    "score": { "type": "number" },
+                    "sdn_type": { "type": "string" },
+                    "program": { "type": "string" }
+                  }
+                }
+              }
+            }
+          },
+          "meta": { "$ref": "#/components/schemas/MetaInfo" }
+        }
+      },
+      "EntitySearchResponse": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "object",
+            "properties": {
+              "results": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "name": { "type": "string" },
+                    "state": { "type": "string" },
+                    "status": { "type": "string" },
+                    "formation_date": { "type": "string" },
+                    "entity_type": { "type": "string" }
+                  }
+                }
+              }
+            }
+          },
+          "meta": { "$ref": "#/components/schemas/MetaInfo" }
+        }
+      },
+      "ProviderSearchResponse": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "object",
+            "properties": {
+              "results": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "npi": { "type": "string" },
+                    "name": { "type": "string" },
+                    "specialty": { "type": "string" },
+                    "state": { "type": "string" },
+                    "city": { "type": "string" }
+                  }
+                }
+              }
+            }
+          },
+          "meta": { "$ref": "#/components/schemas/MetaInfo" }
+        }
+      },
+      "CompanyResponse": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "object",
+            "properties": {
+              "cik": { "type": "string" },
+              "name": { "type": "string" },
+              "ticker": { "type": "string" },
+              "sic_code": { "type": "string" },
+              "sic_description": { "type": "string" },
+              "state": { "type": "string" },
+              "filings": { "type": "object" }
+            }
+          },
+          "meta": { "$ref": "#/components/schemas/MetaInfo" }
+        }
+      },
+      "FinancialsResponse": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "object",
+            "properties": {
+              "cik": { "type": "string" },
+              "name": { "type": "string" },
+              "financials": { "type": "object" }
+            }
+          },
+          "meta": { "$ref": "#/components/schemas/MetaInfo" }
+        }
+      },
+      "CryptoPriceResponse": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "object",
+            "properties": {
+              "symbol": { "type": "string" },
+              "price_usd": { "type": "number" },
+              "change_24h": { "type": "number" },
+              "market_cap": { "type": "number" },
+              "volume_24h": { "type": "number" }
+            }
+          },
+          "meta": { "$ref": "#/components/schemas/MetaInfo" }
+        }
+      },
+      "StockPriceResponse": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "object",
+            "properties": {
+              "ticker": { "type": "string" },
+              "price": { "type": "number" },
+              "change": { "type": "number" },
+              "change_percent": { "type": "number" },
+              "volume": { "type": "integer" }
+            }
+          },
+          "meta": { "$ref": "#/components/schemas/MetaInfo" }
+        }
+      },
+      "WebExtractResponse": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "object",
+            "properties": {
+              "url": { "type": "string" },
+              "title": { "type": "string" },
+              "content": { "type": "string", "description": "Extracted page content in Markdown" },
+              "word_count": { "type": "integer" }
+            }
+          },
+          "meta": { "$ref": "#/components/schemas/MetaInfo" }
+        }
+      },
+      "WebSearchResponse": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "object",
+            "properties": {
+              "query": { "type": "string" },
+              "results": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "title": { "type": "string" },
+                    "url": { "type": "string" },
+                    "snippet": { "type": "string" }
+                  }
+                }
+              }
+            }
+          },
+          "meta": { "$ref": "#/components/schemas/MetaInfo" }
+        }
+      },
+      "WeatherResponse": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "object",
+            "properties": {
+              "location": { "type": "string" },
+              "temperature_f": { "type": "number" },
+              "conditions": { "type": "string" },
+              "humidity": { "type": "number" },
+              "wind_speed_mph": { "type": "number" },
+              "forecast": { "type": "array", "items": { "type": "object" } }
+            }
+          },
+          "meta": { "$ref": "#/components/schemas/MetaInfo" }
+        }
+      }
+    },
+    "securitySchemes": {
+      "apiKey": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "X-API-Key",
+        "description": "Optional API key for higher rate limits. Without a key, the free tier allows 5 calls per day."
+      }
+    }
+  },
+  "security": [
+    {},
+    { "apiKey": [] }
+  ]
+}
