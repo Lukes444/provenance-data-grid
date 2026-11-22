@@ -30,10 +30,10 @@ async def lifespan(app: FastAPI):
 app = FastAPI(
     title="Provenance Data Grid",
     description=(
-        "Verified data for AI agents. 28 endpoints across entity intelligence, "
-        "sanctions screening, healthcare providers, SEC filings, crypto prices, "
-        "weather, and news. Multi-source verification with Ed25519 attestation. "
-        "Pay per call via x402 (USDC on Base). US-based infrastructure."
+        "Compliance screening and entity intelligence API for AI agents and developers. "
+        "OFAC sanctions, OIG LEIE exclusions, FINRA BrokerCheck, FDA recalls, 9.89M healthcare "
+        "providers, SEC filings, business entity search. Six compliance databases in one API. "
+        "5 free calls/day, then $0.005/call. MCP server: pip install pdg-mcp"
     ),
     version="0.1.0",
     contact={"name": "New England Provenance LLC", "email": "support@neprovenance.com", "url": "https://pdg.neprovenance.com"},
@@ -171,9 +171,9 @@ async def llms_txt():
     return PlainTextResponse(content="""\
 # Provenance Data Grid
 
-> Compliance and entity intelligence for AI agents. OFAC sanctions screening, 9.89M healthcare providers, SEC filings, business entity search. Plus market data, weather, news, web extraction, and prediction markets. 28 endpoints with free tier, API key, or x402 payment on Base. US-based infrastructure with Ed25519 attestation.
+> Compliance screening API for AI agents and developers. Screen names against OFAC sanctions (19,596), OIG LEIE exclusions (84,224), and SAM.gov debarment in one call. Search 9.89M healthcare providers, 275K+ FINRA brokers, 78K+ FDA recalls, SEC filings, and business entities across 5 states. Six compliance databases that normally require manual searches on separate government sites — bundled into one API. 5 free calls/day, then $0.005/call. MCP server: pip install pdg-mcp.
 
-Provenance Data Grid loads authoritative government and regulatory data into our own databases and serves it as fast, normalized, compliance-grade endpoints for AI agents. $0.002-$0.025 per call. All responses include source attribution and cache metadata. Premium endpoints include cryptographic attestation.
+No sales call, no contract, no minimum. Enterprise compliance tools cost $10K-$100K/year. Government sites have no API. We give developers and AI agents instant programmatic access to all of it.
 
 ## Compliance & Entity Endpoints
 

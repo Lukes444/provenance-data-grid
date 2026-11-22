@@ -112,9 +112,9 @@
 <div class="hero">
   <div class="w">
     <div class="eyebrow">Provenance Data Grid</div>
-    <h1>Compliance &amp; entity intelligence for <span style="color:var(--terracotta)">AI agents</span></h1>
-    <p>Provenance Data Grid gives AI agents instant access to OFAC sanctions screening, 9.89 million US healthcare providers, SEC company filings, and business entity search across multiple states. We load authoritative government and regulatory data into our own databases and serve it as fast, normalized, compliance-grade endpoints.</p>
-    <p>Every response from data we control carries an Ed25519 cryptographic signature. Also available: crypto and stock prices, weather, news, web extraction, and prediction markets. <strong>5 free calls per day</strong> on every endpoint. Pay as you grow via API key or x402.</p>
+    <h1>Compliance screening for <span style="color:var(--terracotta)">AI agents</span> and developers</h1>
+    <p>Screen names against OFAC sanctions, OIG exclusions, and FINRA disciplinary records in a single API call. Search 9.89M healthcare providers, look up SEC filings, check FDA recalls. Six compliance databases that normally require six different manual searches — bundled into one API your agent can call in seconds.</p>
+    <p>No sales call, no contract, no minimum spend. <strong>5 free calls per day</strong> to try every endpoint. Pay as you go from $0.005/call. The only compliance data accessible via MCP — works natively with Claude, Cursor, and any AI agent framework.</p>
     <div class="hero-btns">
       <a href="/docs" class="btn-terra">API Documentation &rsaquo;</a>
       <a href="/billing/plans" class="btn-outline">Buy API Credits &rsaquo;</a>
@@ -135,8 +135,8 @@
 <div class="section">
   <div class="w">
     <div class="eyebrow">Data coverage</div>
-    <h2>Owned databases, nationwide scope</h2>
-    <p class="lead">Core datasets are acquired from authoritative government and regulatory sources, loaded into our own infrastructure, and served directly. Responses come from databases we operate, delivering consistent sub-100ms latency with no dependency on third-party API availability. Coverage spans all 50 US states and international markets.</p>
+    <h2>Six compliance databases, one API</h2>
+    <p class="lead">Enterprise compliance tools charge $10K–$100K/year and require weeks to set up. Government sites require manual searches with no API access. We give you programmatic access to all of them for $0.005/call, with compound screening that checks multiple databases in parallel.</p>
     <div class="stats">
       <div class="stat"><div class="stat-label">Compliance Screening</div><div class="stat-value">103K+</div><div class="stat-sub">OFAC SDN (19,596) + OIG LEIE (84,224). Compound screening in one call.</div></div>
       <div class="stat"><div class="stat-label">Healthcare Providers</div><div class="stat-value">9.89M</div><div class="stat-sub">CMS NPPES. All 50 US states. Monthly refresh cycle.</div></div>
@@ -156,9 +156,9 @@
 
 <div class="section bg-warm">
   <div class="w">
-    <div class="eyebrow">Trust architecture</div>
-    <h2>Verifiable at every layer</h2>
-    <p class="lead">Data provenance is foundational to everything we build. For data we own, we sign it cryptographically. For external sources, we verify consensus across independent providers before attesting. For pass-through data, we disclose the source explicitly. Every response carries metadata about its origin, freshness, and verification status.</p>
+    <div class="eyebrow">Why us</div>
+    <h2>Built for developers, not enterprise sales</h2>
+    <p class="lead">Compliance data has been locked behind expensive enterprise contracts and manual government websites. We make it accessible to any developer or AI agent — instant API access, no signup, transparent pricing. Every response includes source attribution so you know exactly where the data came from.</p>
     <div class="cards">
       <div class="card"><div class="card-icon"><svg fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg></div><h3>Cryptographic Attestation</h3><p>Ed25519 digital signatures accompany all entity intelligence and verified price responses. Agents verify signatures against our published public key to confirm data origin and integrity in transit.</p></div>
       <div class="card"><div class="card-icon"><svg fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/></svg></div><h3>Multi-Source Verification</h3><p>Cryptocurrency prices are queried simultaneously from three independent, regulated sources. A verified price is returned only when all three report values within a 0.5% tolerance band. Individual source values and deviations are included in every response.</p></div>
