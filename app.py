@@ -520,7 +520,7 @@ async def dashboard(request: Request, key: str = ""):
 <div class="cards">
   <div class="card"><div class="label">API Key Credits Sold</div><div class="value">{api_keys_total_credits:,}</div><div class="detail">{api_keys_credits_used:,} used</div></div>
   <div class="card"><div class="label">Stripe Revenue (est)</div><div class="value green">${stripe_revenue:,.2f}</div></div>
-  <div class="card"><div class="label">x402 Settlements</div><div class="value purple">~150</div><div class="detail">On-chain USDC on Base</div></div>
+  <div class="card"><div class="label">x402 Settlements</div><div class="value purple">{x402_calls}</div><div class="detail">This session (on-chain USDC)</div></div>
 </div>
 
 <h2>Status Codes</h2>
