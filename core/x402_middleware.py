@@ -475,7 +475,7 @@ def create_x402_middleware():
         path = request.url.path
 
         # Skip free paths
-        if path in FREE_PATHS or path.startswith("/static") or path.startswith("/billing/"):
+        if path in FREE_PATHS or path.startswith("/static") or path.startswith("/billing/") or path.startswith("/mcp"):
             return await call_next(request)
 
         # --- 1. API key check ---
