@@ -124,7 +124,6 @@ async def create_checkout(request: Request):
 
     try:
         session = stripe.checkout.Session.create(
-            payment_method_types=["card"],
             line_items=[{
                 "price_data": {
                     "currency": "usd",
@@ -166,11 +165,12 @@ async def stripe_webhook(request: Request):
 
     if event["type"] == "checkout.session.completed":
         session = event["data"]["object"]
-        meta = session.get("metadata", {})
-        email = meta.get("email", session.get("customer_email", ""))
+        sd = session.to_dict() if hasattr(session, "to_dict") else dict(session)
+        meta = sd.get("metadata", {}) or {}
+        email = meta.get("email", "") or sd.get("customer_email", "") or ""
         credits = int(meta.get("credits", 0))
-        customer_id = session.get("customer", "")
-        session_id = session.get("id", "")
+        customer_id = sd.get("customer", "") or ""
+        session_id = sd.get("id", "") or ""
 
         if credits > 0:
             key = provision_key(
@@ -200,8 +200,9 @@ async def success_page(session_id: str = ""):
     if session.payment_status != "paid":
         return HTMLResponse(content="<h1>Payment not completed</h1><p><a href='/billing/plans'>Try again</a></p>")
 
-    meta = session.get("metadata", {})
-    email = meta.get("email", session.get("customer_email", ""))
+    sd = session.to_dict() if hasattr(session, "to_dict") else dict(session)
+    meta = sd.get("metadata", {}) or {}
+    email = meta.get("email", "") or sd.get("customer_email", "") or ""
     credits = int(meta.get("credits", 0))
 
     # Check if key already provisioned via webhook
@@ -241,7 +242,7 @@ async def success_page(session_id: str = ""):
                 key_display = provision_key(
                     email=email,
                     credits=credits,
-                    stripe_customer_id=session.get("customer", ""),
+                    stripe_customer_id=sd.get("customer", "") or "",
                     stripe_session_id=session_id,
                 )
         except Exception as e:
