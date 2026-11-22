@@ -1,4 +1,4 @@
-"""In-memory call metrics with periodic flush to PostgreSQL."""
+"""In-memory call metrics with payment method tracking."""
 
 import time
 from collections import defaultdict
@@ -14,6 +14,11 @@ class EndpointMetrics:
     total_response_ms: float = 0
     revenue_usd: float = 0
     unique_payers: set = field(default_factory=set)
+    # Payment method breakdown
+    free_tier: int = 0
+    api_key: int = 0
+    x402_paid: int = 0
+    payment_required: int = 0  # 402s
 
     @property
     def avg_response_ms(self) -> float:
@@ -37,6 +42,10 @@ class EndpointMetrics:
             "cache_rate": round(self.cache_rate, 4),
             "revenue_usd": round(self.revenue_usd, 6),
             "unique_payers": len(self.unique_payers),
+            "free_tier": self.free_tier,
+            "api_key": self.api_key,
+            "x402_paid": self.x402_paid,
+            "payment_required": self.payment_required,
         }
 
 
@@ -45,6 +54,8 @@ class MetricsCollector:
         self._endpoints: dict[str, EndpointMetrics] = defaultdict(EndpointMetrics)
         self._lock = Lock()
         self._started_at = time.time()
+        self._unique_ips: set[str] = set()
+        self._status_codes: dict[int, int] = defaultdict(int)
 
     def record_call(
         self,
@@ -54,6 +65,9 @@ class MetricsCollector:
         cached: bool = False,
         error: bool = False,
         payer: str = "",
+        payment_method: str = "",
+        status_code: int = 200,
+        client_ip: str = "",
     ):
         with self._lock:
             m = self._endpoints[endpoint]
@@ -67,8 +81,26 @@ class MetricsCollector:
             if payer:
                 m.unique_payers.add(payer)
 
+            if payment_method == "free-tier":
+                m.free_tier += 1
+            elif payment_method == "api-key":
+                m.api_key += 1
+            elif payment_method == "x402":
+                m.x402_paid += 1
+            elif status_code == 402:
+                m.payment_required += 1
+
+            self._status_codes[status_code] += 1
+            if client_ip:
+                self._unique_ips.add(client_ip)
+
     def get_metrics(self) -> dict:
         with self._lock:
+            totals_free = sum(m.free_tier for m in self._endpoints.values())
+            totals_api = sum(m.api_key for m in self._endpoints.values())
+            totals_x402 = sum(m.x402_paid for m in self._endpoints.values())
+            totals_402 = sum(m.payment_required for m in self._endpoints.values())
+
             return {
                 "uptime_seconds": round(time.time() - self._started_at),
                 "endpoints": {
@@ -82,9 +114,15 @@ class MetricsCollector:
                     "unique_payers": len(
                         set().union(
                             *(m.unique_payers for m in self._endpoints.values())
-                        )
+                        ) if self._endpoints else set()
                     ),
+                    "free_tier": totals_free,
+                    "api_key": totals_api,
+                    "x402_paid": totals_x402,
+                    "payment_required_402": totals_402,
                 },
+                "unique_ips": len(self._unique_ips),
+                "status_codes": dict(self._status_codes),
             }
 
 
