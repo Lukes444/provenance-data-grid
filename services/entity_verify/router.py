@@ -331,6 +331,8 @@ async def sanctions_screen(
     import asyncio
     try:
         data = await asyncio.get_event_loop().run_in_executor(None, ofac_screen, name)
+    except (ValueError, TypeError) as e:
+        raise HTTPException(status_code=400, detail=f"Invalid input: {e}")
     except Exception as e:
         raise HTTPException(status_code=502, detail=f"Sanctions screening error: {e}")
 
