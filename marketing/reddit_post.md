@@ -1,54 +1,54 @@
 # r/LangChain post
 
-**Title:** Built a LangChain toolkit for compliance data — OFAC sanctions screening, 9.89M healthcare providers, SEC filings (free tier included)
+**Title:** Six compliance databases as LangChain tools — OFAC, FINRA, FDA, 9.89M healthcare providers (free tier)
 
 **Body:**
 
-I built `pdg-langchain` — a LangChain tool package that gives your agents direct access to compliance and entity intelligence data: OFAC sanctions screening, 9.89M US healthcare providers, SEC company filings, and business entity search across multiple states.
+Enterprise compliance tools cost $10K+/year. Government sites have no API. I built `pdg-langchain` — LangChain tools that give your agents access to six compliance databases for $0.005/call.
 
 ```bash
 pip install pdg-langchain
 ```
 
 ```python
-from pdg_langchain import PDGSanctionsScreen, PDGEntitySearch, PDGCryptoPrice
+from pdg_langchain import PDGSanctionsScreen, PDGEntitySearch
 from langchain_openai import ChatOpenAI
 from langchain.agents import initialize_agent, AgentType
 
-tools = [PDGSanctionsScreen(), PDGEntitySearch(), PDGCryptoPrice()]
+tools = [PDGSanctionsScreen(), PDGEntitySearch()]
 agent = initialize_agent(tools, ChatOpenAI(), agent=AgentType.OPENAI_FUNCTIONS)
-agent.run("Screen 'Acme Corp' against OFAC sanctions and look up their SEC filings")
+agent.run("Screen 'Acme Corp' against OFAC sanctions and check their SEC filings")
 ```
 
-**Compliance & entity tools (the focus):**
-- OFAC sanctions screening (19,596 SDN entries, exact + fuzzy matching)
-- 9.89M US healthcare provider lookup (CMS NPPES)
-- SEC company details + pre-parsed XBRL financials
-- Business entity search (SEC + 5 state SOS databases)
+**What's available:**
+- `/compliance/screen` — OFAC + OIG LEIE + SAM.gov debarment in one call (103K+ entries)
+- `/broker/search` — FINRA BrokerCheck, 275K+ brokers with disciplinary history
+- `/recall/search` — FDA drug + device recalls (78K+ records)
+- `/provider/search` — 9.89M US healthcare providers
+- `/entity/search` — business entity search (SEC + 5 state SOS databases)
+- `/company/{cik}/financials` — SEC XBRL financials
 
-**Also available:** crypto/stock prices, weather, news, web extraction
+**5 free calls/day per tool, no API key needed.** Credit packs from $5 for 1,000 calls.
 
-**Free tier:** 5 calls/day per tool, no API key needed. For more, credit packs start at $5 for 1,000 calls.
+The use case: agents that need to do compliance checks inline — vendor onboarding, KYC, due diligence, healthcare provider verification. This is the only compliance data available as LangChain tools or MCP.
 
 Docs: https://pdg.neprovenance.com/docs
-
-Happy to hear feedback on which tools are most useful for your agents.
 
 ---
 
 # r/LocalLLaMA post
 
-**Title:** Free compliance tools for local AI agents — OFAC sanctions screening, 9.89M healthcare providers, SEC filings
+**Title:** Only MCP server with compliance data — OFAC sanctions, FINRA brokers, FDA recalls, 9.89M healthcare providers
 
 **Body:**
 
-Built an MCP server that gives local AI agents access to compliance and entity intelligence data — OFAC sanctions screening, 9.89M healthcare providers, SEC filings, and business entity search. Works with any MCP-compatible client (Claude Desktop, Cursor, etc.).
+If your local agent needs to do a compliance check — screen someone against sanctions lists, look up a broker's disciplinary history, search healthcare providers — there's no MCP tool for that. I built one.
 
 ```bash
 pip install pdg-mcp
 ```
 
-Add to your MCP config:
+Add to Claude Desktop config:
 ```json
 {
   "mcpServers": {
@@ -59,8 +59,10 @@ Add to your MCP config:
 }
 ```
 
-Then your agent can do things like "screen this company against OFAC sanctions" or "look up Apple's SEC financials" or "find healthcare providers in Boston."
+Then ask: "Screen Acme Corp for compliance issues" — it checks OFAC sanctions (19,596), OIG exclusions (84,224), and SAM.gov debarment in one call.
 
-5 free calls/day per tool, no API key or account needed. Compliance data from OFAC SDN, CMS NPPES, SEC EDGAR, state SOS databases, and SAM.gov. Also includes crypto prices, weather, news, and web extraction.
+Also includes FINRA BrokerCheck (275K+ brokers), FDA recalls (78K+), 9.89M healthcare providers, SEC filings, and business entity search.
+
+5 free calls/day per tool, no API key or account. This data normally costs $10K+/year from enterprise vendors or requires manual searches on government websites.
 
 https://pdg.neprovenance.com
