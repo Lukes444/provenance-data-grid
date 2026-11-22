@@ -48,6 +48,8 @@ def _get_service_and_endpoint(path: str) -> tuple[str, str] | None:
         "company": ("entity_verify", "officers" if len(parts) > 2 and parts[2] == "financials" else "search"),
         "sanctions": ("entity_verify", "sanctions"),
         "compliance": ("entity_verify", "compliance"),
+        "broker": ("entity_verify", "broker"),
+        "recall": ("entity_verify", "recall"),
         "intelligence": ("entity_verify", "intelligence"),
         "chain": ("chain_reads", parts[1] if len(parts) > 1 else "balance"),
         "market": ("prediction_markets", parts[1] if len(parts) > 1 else "search"),
@@ -105,6 +107,14 @@ ENDPOINT_INFO = {
     "compliance/screen": {
         "description": "Compound compliance screening: OFAC SDN + OIG LEIE + SAM.gov debarment in one call",
         "example": {"query": "Acme Corp", "overall_status": "CLEAR", "total_matches": 0, "checks": {"ofac": {"status": "CLEAR"}, "leie": {"status": "CLEAR"}, "sam_debarment": {"status": "CLEAR"}}},
+    },
+    "broker/search": {
+        "description": "FINRA BrokerCheck: search 275K+ brokers and 32K+ firms, disclosure/disciplinary history",
+        "example": {"results": [{"crd_number": "1234567", "last_name": "SMITH", "first_name": "JOHN", "disclosures": 0, "current_firm": "Morgan Stanley"}]},
+    },
+    "recall/search": {
+        "description": "FDA drug and device recall search (18K+ drug, 60K+ device records)",
+        "example": {"results": [{"recalling_firm": "Pfizer", "product_description": "...", "classification": "Class II", "reason_for_recall": "..."}]},
     },
     "provider/search": {
         "description": "US healthcare provider search (9.89M NPI records)",
