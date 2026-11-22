@@ -25,6 +25,8 @@ pricing:
     intelligence: 0.025     # premium: cross-references 6+ sources with signing
     sanctions: 0.005
     compliance: 0.015       # compound: OFAC + LEIE + SAM debarment in one call
+    broker: 0.005           # FINRA BrokerCheck search
+    recall: 0.005           # FDA drug/device recall search
     provider: 0.005
   market_data:
     crypto: 0.002

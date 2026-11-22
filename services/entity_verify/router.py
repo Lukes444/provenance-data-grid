@@ -340,6 +340,71 @@ async def sanctions_screen(
     return fleet_response(data, source="ofac_local", endpoint="/sanctions/screen")
 
 
+@router.get("/broker/search", tags=["entity_verify"], summary="FINRA BrokerCheck — search brokers and investment advisors")
+async def broker_search(
+    name: str = Query(..., description="Broker or advisor name"),
+    type: str = Query("individual", description="Search type: individual or firm"),
+    limit: int = Query(10, description="Max results (default 10)"),
+):
+    """Search FINRA BrokerCheck for registered brokers, advisors, and firms.
+
+    Returns CRD numbers, current firm, disclosure counts (regulatory actions,
+    customer complaints, criminal matters), and registration status.
+    275K+ individuals and 32K+ firms in the database.
+    """
+    from services.entity_verify.finra import search_brokers, search_firms
+
+    ttl = get_cache_ttl("entity_verify", "search")
+    cache_key = f"finra:{type}:{name.lower()}"
+
+    cached = cached_get("entity_verify", "broker", ttl, cache_key)
+    if cached is not None:
+        return fleet_response(cached, source="finra_brokercheck", cached=True, endpoint="/broker/search")
+
+    try:
+        if type == "firm":
+            data = await search_firms(name, limit=limit)
+        else:
+            data = await search_brokers(name, limit=limit)
+    except Exception as e:
+        raise HTTPException(status_code=502, detail=f"FINRA BrokerCheck error: {e}")
+
+    cached_set("entity_verify", "broker", ttl, cache_key, data)
+    return fleet_response(data, source="finra_brokercheck", endpoint="/broker/search")
+
+
+@router.get("/recall/search", tags=["entity_verify"], summary="FDA recalls — search drug and device enforcement actions")
+async def recall_search(
+    query: str = Query(..., description="Company name or product keyword"),
+    type: str = Query("drug", description="Recall type: drug or device"),
+    limit: int = Query(10, description="Max results (default 10)"),
+):
+    """Search FDA enforcement actions: drug recalls, device recalls, market withdrawals.
+
+    Returns recalling firm, product, reason, classification (I/II/III severity),
+    and status. 18K+ drug and 60K+ device recall records.
+    """
+    from services.entity_verify.fda import search_drug_recalls, search_device_recalls
+
+    ttl = get_cache_ttl("entity_verify", "search")
+    cache_key = f"fda:{type}:{query.lower()}"
+
+    cached = cached_get("entity_verify", "recall", ttl, cache_key)
+    if cached is not None:
+        return fleet_response(cached, source="fda_openfda", cached=True, endpoint="/recall/search")
+
+    try:
+        if type == "device":
+            data = await search_device_recalls(query, limit=limit)
+        else:
+            data = await search_drug_recalls(query, limit=limit)
+    except Exception as e:
+        raise HTTPException(status_code=502, detail=f"FDA recall search error: {e}")
+
+    cached_set("entity_verify", "recall", ttl, cache_key, data)
+    return fleet_response(data, source="fda_openfda", endpoint="/recall/search")
+
+
 @router.get("/compliance/screen", tags=["entity_verify"], summary="Compound compliance screening — OFAC + LEIE + SAM.gov debarment in one call")
 async def compliance_screen(
     name: str = Query(..., description="Name to screen (person or entity)"),
