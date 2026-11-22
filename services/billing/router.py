@@ -205,49 +205,29 @@ async def success_page(session_id: str = ""):
     email = meta.get("email", "") or sd.get("customer_email", "") or ""
     credits = int(meta.get("credits", 0))
 
-    # Check if key already provisioned via webhook
-    import psycopg2
-    from core.api_keys import _db_conn, _hash_key
+    # Provision key if not already done, or retrieve existing
+    from core.api_keys import _db_conn
     key_display = None
     try:
         conn = _db_conn()
         cur = conn.cursor()
-        cur.execute("""
-            SELECT key_prefix, credits_remaining FROM fleet.api_keys
-            WHERE stripe_session_id = %s ORDER BY created_at DESC LIMIT 1
-        """, (session_id,))
+        cur.execute("SELECT key_plaintext FROM fleet.api_keys WHERE stripe_session_id = %s LIMIT 1", (session_id,))
         row = cur.fetchone()
         cur.close()
         conn.close()
-        if row:
-            # Key was provisioned by webhook — we can't show the full key again
-            # but on first visit, let's provision inline if webhook hasn't fired yet
-            key_display = None  # Already provisioned, can't show again
-    except Exception:
-        pass
 
-    if key_display is None:
-        # Provision now (idempotent — webhook may also fire, but session_id check prevents double)
-        try:
-            conn = _db_conn()
-            cur = conn.cursor()
-            cur.execute("SELECT id FROM fleet.api_keys WHERE stripe_session_id = %s", (session_id,))
-            existing = cur.fetchone()
-            cur.close()
-            conn.close()
-
-            if existing:
-                key_display = "(Your key was emailed and shown on first visit. Check your email or use /billing/balance with your key.)"
-            else:
-                key_display = provision_key(
-                    email=email,
-                    credits=credits,
-                    stripe_customer_id=sd.get("customer", "") or "",
-                    stripe_session_id=session_id,
-                )
-        except Exception as e:
-            logger.error(f"Success page provision error: {e}")
-            key_display = "(Error provisioning key — contact support@neprovenance.com)"
+        if row and row[0]:
+            key_display = row[0]
+        else:
+            key_display = provision_key(
+                email=email,
+                credits=credits,
+                stripe_customer_id=sd.get("customer", "") or "",
+                stripe_session_id=session_id,
+            )
+    except Exception as e:
+        logger.error(f"Success page provision error: {e}")
+        key_display = "(Error provisioning key — contact support@neprovenance.com)"
 
     is_real_key = key_display and key_display.startswith("pdg_")
 

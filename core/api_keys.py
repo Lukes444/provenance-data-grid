@@ -67,9 +67,9 @@ def provision_key(email: str, credits: int, stripe_customer_id: str = "", stripe
     cur = conn.cursor()
     cur.execute("""
         INSERT INTO fleet.api_keys
-            (key_hash, key_prefix, email, credits_remaining, total_credits_purchased, stripe_customer_id, stripe_session_id)
-        VALUES (%s, %s, %s, %s, %s, %s, %s)
-    """, (key_hash, key_prefix, email, credits, credits, stripe_customer_id, stripe_session_id))
+            (key_hash, key_prefix, email, credits_remaining, total_credits_purchased, stripe_customer_id, stripe_session_id, key_plaintext)
+        VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
+    """, (key_hash, key_prefix, email, credits, credits, stripe_customer_id, stripe_session_id, key))
     conn.commit()
     cur.close()
     conn.close()
