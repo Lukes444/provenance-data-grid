@@ -131,30 +131,34 @@ def step_entity_search(client: httpx.Client, company_name: str) -> dict:
 # Step 2: Screen against OFAC sanctions list
 # ---------------------------------------------------------------------------
 
-def step_sanctions_screen(client: httpx.Client, company_name: str) -> dict:
-    """Screen the company name against the OFAC Specially Designated Nationals list.
+def step_compliance_screen(client: httpx.Client, company_name: str) -> dict:
+    """Run compound compliance screening: OFAC SDN + OIG LEIE + SAM.gov debarment.
 
-    OFAC screening is a standard compliance step — it checks whether the
-    entity appears on the US sanctions list (19,596 entries, fuzzy matched).
+    This single call checks three databases in parallel:
+    - OFAC SDN: 19,596 sanctions entries (US Treasury)
+    - OIG LEIE: 84,224 excluded healthcare providers/entities (HHS)
+    - SAM.gov: federal debarment/exclusion records
     """
-    print(f"\n[2/4] Screening against OFAC sanctions list")
-    print(f"      GET /sanctions/screen?name={company_name}")
+    print(f"\n[2/4] Running compound compliance screening")
+    print(f"      GET /compliance/screen?name={company_name}")
 
-    result = pdg_get(client, "/sanctions/screen", {"name": company_name})
+    result = pdg_get(client, "/compliance/screen", {"name": company_name})
 
     if not result:
-        return {"screened": False, "match_count": 0, "matches": []}
+        return {"screened": False, "overall_status": "ERROR", "checks": {}}
 
     data = result.get("data", result)
-    matches = data.get("matches", [])
-    match_count = len(matches)
+    status = data.get("overall_status", "ERROR")
+    total = data.get("total_matches", 0)
 
-    if match_count == 0:
-        print("      CLEAR — no sanctions matches found")
+    if status == "CLEAR":
+        print(f"      CLEAR — no matches across {sum(1 for c in data.get('checks', {}).values() if c.get('status') != 'UNAVAILABLE')} screening databases")
+    elif status == "FLAGGED":
+        print(f"      FLAGGED — {total} potential match(es) found!")
     else:
-        print(f"      WARNING — {match_count} potential match(es) found!")
+        print(f"      {status}")
 
-    return {"screened": True, "match_count": match_count, "matches": matches}
+    return {"screened": True, **data}
 
 
 # ---------------------------------------------------------------------------
@@ -220,7 +224,7 @@ def step_federal_check(client: httpx.Client, company_name: str) -> dict:
 # Report: Format and print the due diligence report
 # ---------------------------------------------------------------------------
 
-def print_report(company_name: str, entity: dict, sanctions: dict,
+def print_report(company_name: str, entity: dict, compliance: dict,
                  financials: dict, federal: dict) -> None:
     """Print a formatted due diligence report to stdout."""
 
@@ -255,22 +259,26 @@ def print_report(company_name: str, entity: dict, sanctions: dict,
     else:
         print("  No entities found in any database.")
 
-    # --- Sanctions Screening ---
-    print(f"\n  OFAC SANCTIONS SCREENING")
+    # --- Compliance Screening ---
+    print(f"\n  COMPLIANCE SCREENING (OFAC + LEIE + SAM.gov)")
     print(f"  {sub}")
-    if not sanctions["screened"]:
+    if not compliance.get("screened"):
         print("  Screening could not be completed.")
-    elif sanctions["match_count"] == 0:
-        print("  Status: CLEAR")
-        print("  No matches found against 19,596 OFAC SDN entries.")
     else:
-        print(f"  Status: FLAGGED — {sanctions['match_count']} potential match(es)")
-        for m in sanctions["matches"][:5]:
-            sdn_name = m.get("name", m.get("sdn_name", "N/A"))
-            score = m.get("score", m.get("similarity", "N/A"))
-            sdn_type = m.get("type", m.get("sdn_type", ""))
-            print(f"    - {sdn_name} (type: {sdn_type}, similarity: {score})")
-        print("  NOTE: Matches are fuzzy. Always verify with OFAC directly.")
+        status = compliance.get("overall_status", "UNKNOWN")
+        total = compliance.get("total_matches", 0)
+        print(f"  Overall Status: {status}")
+        print(f"  {compliance.get('summary', '')}")
+        for check_name, check in compliance.get("checks", {}).items():
+            src = check.get("source", check_name)
+            st = check.get("status", "?")
+            mc = check.get("match_count", 0)
+            checked = check.get("entries_checked", "?")
+            print(f"    {src}: {st} ({mc} matches across {checked} entries)")
+            for m in check.get("matches", [])[:3]:
+                name = m.get("name", m.get("sdn_name", "N/A"))
+                sim = m.get("similarity", m.get("score", ""))
+                print(f"      - {name}{f' (similarity: {sim})' if sim else ''}")
 
     # --- SEC Financials ---
     print(f"\n  SEC FINANCIAL DATA")
@@ -369,8 +377,8 @@ def main():
         # Step 1: Find the company
         entity = step_entity_search(client, company_name)
 
-        # Step 2: Sanctions screening (independent of step 1 results)
-        sanctions = step_sanctions_screen(client, company_name)
+        # Step 2: Compound compliance screening (OFAC + LEIE + SAM debarment)
+        compliance = step_compliance_screen(client, company_name)
 
         # Step 3: SEC financials (depends on CIK from step 1)
         financials = step_financials(client, entity["cik"])
@@ -379,7 +387,7 @@ def main():
         federal = step_federal_check(client, company_name)
 
     # Print the formatted report
-    print_report(company_name, entity, sanctions, financials, federal)
+    print_report(company_name, entity, compliance, financials, federal)
 
 
 if __name__ == "__main__":
