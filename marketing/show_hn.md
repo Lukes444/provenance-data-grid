@@ -1,23 +1,25 @@
-# Show HN: I built x402-paywalled data APIs for AI agents
+# Show HN: OFAC sanctions screening and 9.89M healthcare provider lookup as MCP tools for AI agents
 
-I built Provenance Data Grid — 20 data endpoints that AI agents can call for entity verification, sanctions screening, SEC filings, healthcare provider lookup, crypto prices, weather, and more.
+I built Provenance Data Grid — compliance and entity intelligence endpoints that AI agents can call directly. Screen names against OFAC sanctions, search 9.89M US healthcare providers, look up SEC filings, and query business entities across multiple states.
 
-The idea: free public data is scattered across dozens of government and market APIs, each with different formats, rate limits, and reliability issues. I aggregate them into normalized, fast endpoints and sell access per-call. "Bottled water" for AI agents.
+The core idea: government compliance data (OFAC SDN list, CMS NPPES, SEC EDGAR, state SOS databases) is scattered across agencies with inconsistent formats, rate limits, and downtime. I load it all into my own databases and serve it as fast, normalized endpoints. "Bottled water" for agents that need compliance data.
+
+**Compliance & entity data (the focus):**
+- OFAC sanctions screening (19,596 SDN entries, exact + fuzzy matching)
+- 9.89M US healthcare providers (CMS NPPES — name, NPI, specialty, address)
+- SEC EDGAR company details + pre-parsed XBRL financials
+- Business entity search across 5 state Secretary of State databases
+- SAM.gov federal contractor lookup
+- Cross-source entity intelligence with confidence scoring
+
+**Also available:**
+- Crypto prices (single + 3-source verified with Ed25519 signatures)
+- Stock quotes, weather, news, web extraction, prediction markets
 
 **Three ways to pay:**
 - Free tier: 5 calls/day per endpoint, no signup
 - API key: credit packs from $5 (card/Apple Pay)
 - x402 protocol: pay per call in USDC on Base (no account needed)
-
-**What's in it:**
-- OFAC sanctions screening (19,596 SDN entries, fuzzy matching)
-- 9.89M US healthcare providers (CMS NPPES)
-- SEC EDGAR company details + pre-parsed XBRL financials
-- Business entity search across 5 state SOS databases
-- SAM.gov federal contractor lookup
-- Crypto prices (single + 3-source verified with Ed25519 signatures)
-- Stock quotes, weather, news, web extraction
-- Prediction markets (Polymarket + Kalshi)
 
 **For AI agent builders:**
 - MCP server: `pip install pdg-mcp` — works with Claude Desktop, Cursor, etc.
@@ -28,4 +30,4 @@ The idea: free public data is scattered across dozens of government and market A
 API docs: https://pdg.neprovenance.com/docs
 MCP config: https://pdg.neprovenance.com/llms.txt
 
-Built solo. Running on dedicated US hardware. Happy to answer questions about the architecture, x402 payment protocol, or the "bottled water" business model.
+Built solo. Running on dedicated US hardware. Happy to answer questions about the architecture, compliance data sourcing, or the "bottled water" business model.

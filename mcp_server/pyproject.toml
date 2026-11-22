@@ -11,6 +11,9 @@ license = "MIT"
 requires-python = ">=3.10"
 dependencies = ["mcp>=2.0", "httpx>=0.25"]
 
+[tool.hatch.build.targets.wheel]
+packages = ["."]
+
 [project.scripts]
 pdg-mcp = "mcp_server.__main__:main_sync"
 

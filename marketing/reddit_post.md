@@ -1,10 +1,10 @@
 # r/LangChain post
 
-**Title:** Built a LangChain toolkit with 20 data tools — sanctions screening, SEC filings, healthcare providers, crypto prices (free tier included)
+**Title:** Built a LangChain toolkit for compliance data — OFAC sanctions screening, 9.89M healthcare providers, SEC filings (free tier included)
 
 **Body:**
 
-I built `pdg-langchain` — a LangChain tool package that gives your agents access to 20 data endpoints covering entity verification, compliance screening, market data, and more.
+I built `pdg-langchain` — a LangChain tool package that gives your agents direct access to compliance and entity intelligence data: OFAC sanctions screening, 9.89M US healthcare providers, SEC company filings, and business entity search across multiple states.
 
 ```bash
 pip install pdg-langchain
@@ -20,12 +20,13 @@ agent = initialize_agent(tools, ChatOpenAI(), agent=AgentType.OPENAI_FUNCTIONS)
 agent.run("Screen 'Acme Corp' against OFAC sanctions and look up their SEC filings")
 ```
 
-**What's available:**
-- OFAC sanctions screening (19,596 entries, fuzzy matching)
+**Compliance & entity tools (the focus):**
+- OFAC sanctions screening (19,596 SDN entries, exact + fuzzy matching)
+- 9.89M US healthcare provider lookup (CMS NPPES)
+- SEC company details + pre-parsed XBRL financials
 - Business entity search (SEC + 5 state SOS databases)
-- 9.89M healthcare provider lookup
-- SEC company financials (pre-parsed XBRL)
-- Crypto/stock prices, weather, news, web extraction
+
+**Also available:** crypto/stock prices, weather, news, web extraction
 
 **Free tier:** 5 calls/day per tool, no API key needed. For more, credit packs start at $5 for 1,000 calls.
 
@@ -37,11 +38,11 @@ Happy to hear feedback on which tools are most useful for your agents.
 
 # r/LocalLLaMA post
 
-**Title:** Free data tools for local AI agents — sanctions screening, SEC filings, 9.89M healthcare providers, crypto prices
+**Title:** Free compliance tools for local AI agents — OFAC sanctions screening, 9.89M healthcare providers, SEC filings
 
 **Body:**
 
-Built an MCP server that gives local AI agents access to 20 data tools. Works with any MCP-compatible client (Claude Desktop, Cursor, etc.).
+Built an MCP server that gives local AI agents access to compliance and entity intelligence data — OFAC sanctions screening, 9.89M healthcare providers, SEC filings, and business entity search. Works with any MCP-compatible client (Claude Desktop, Cursor, etc.).
 
 ```bash
 pip install pdg-mcp
@@ -60,6 +61,6 @@ Add to your MCP config:
 
 Then your agent can do things like "screen this company against OFAC sanctions" or "look up Apple's SEC financials" or "find healthcare providers in Boston."
 
-5 free calls/day per tool, no API key or account needed. Data sources are OFAC SDN, CMS NPPES, SEC EDGAR, state SOS databases, SAM.gov, CoinGecko, Brave Search, and others.
+5 free calls/day per tool, no API key or account needed. Compliance data from OFAC SDN, CMS NPPES, SEC EDGAR, state SOS databases, and SAM.gov. Also includes crypto prices, weather, news, and web extraction.
 
 https://pdg.neprovenance.com

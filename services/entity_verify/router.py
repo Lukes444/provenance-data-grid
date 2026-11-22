@@ -340,6 +340,38 @@ async def sanctions_screen(
     return fleet_response(data, source="ofac_local", endpoint="/sanctions/screen")
 
 
+@router.get("/compliance/screen", tags=["entity_verify"], summary="Compound compliance screening — OFAC + LEIE + SAM.gov debarment in one call")
+async def compliance_screen(
+    name: str = Query(..., description="Name to screen (person or entity)"),
+):
+    """Run OFAC SDN, OIG LEIE exclusion list, and SAM.gov debarment checks in parallel.
+
+    Returns a unified compliance report with per-source results and overall risk status.
+    - CLEAR: no matches across all databases
+    - FLAGGED: potential match found (requires manual review)
+    - INCOMPLETE: some checks failed
+
+    Use this instead of calling /sanctions/screen individually when you need
+    a comprehensive compliance check for vendor onboarding, KYC, or due diligence.
+    """
+    from services.entity_verify.compliance import run_compliance_screen
+
+    ttl = get_cache_ttl("entity_verify", "search")
+    cache_key = f"compliance:{name.lower()}"
+
+    cached = cached_get("entity_verify", "compliance", ttl, cache_key)
+    if cached is not None:
+        return fleet_response(cached, source="compliance_multi", cached=True, endpoint="/compliance/screen")
+
+    try:
+        data = await run_compliance_screen(name)
+    except Exception as e:
+        raise HTTPException(status_code=502, detail=f"Compliance screening error: {e}")
+
+    cached_set("entity_verify", "compliance", ttl, cache_key, data)
+    return fleet_response(data, source="compliance_multi", endpoint="/compliance/screen")
+
+
 @router.get("/intelligence/entity", tags=["intelligence"], summary="Entity intelligence — cross-source report with confidence score and Ed25519 attestation")
 async def entity_intelligence(
     name: str = Query(..., description="Business or entity name"),
