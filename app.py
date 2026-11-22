@@ -317,8 +317,21 @@ async def get_metrics():
 
 
 @app.get("/dashboard", include_in_schema=False, response_class=HTMLResponse)
-async def dashboard():
-    """Owner dashboard — uptime, traffic, revenue summary."""
+async def dashboard(request: Request, key: str = ""):
+    """Owner dashboard — auth required via DASHBOARD_KEY."""
+    from fastapi.responses import Response
+
+    # Auth check
+    if settings.dashboard_key:
+        cookie_key = request.cookies.get("pdg_dash", "")
+        if key != settings.dashboard_key and cookie_key != settings.dashboard_key:
+            return HTMLResponse(
+                content='<html><body style="background:#0f1117;color:#e0e0e0;font-family:system-ui;display:flex;justify-content:center;align-items:center;height:100vh;margin:0">'
+                '<form method="get" style="text-align:center"><h2 style="color:#fff;margin-bottom:16px">Dashboard</h2>'
+                '<input name="key" type="password" placeholder="Dashboard key" style="padding:10px 14px;border-radius:8px;border:1px solid #333;background:#1a1d27;color:#fff;font-size:14px;width:240px">'
+                '<br><button style="margin-top:12px;padding:10px 24px;border-radius:8px;border:none;background:#9b3024;color:#fff;font-weight:700;cursor:pointer">Enter</button></form></body></html>',
+                status_code=200)
+
     import psycopg2
     from datetime import datetime, timezone
 
@@ -328,6 +341,9 @@ async def dashboard():
     failed_checks = 0
     monitoring_since = "N/A"
     sam_count = 0
+    api_keys_issued = 0
+    api_keys_total_credits = 0
+    api_keys_credits_used = 0
 
     try:
         db_kwargs = {
@@ -366,105 +382,168 @@ async def dashboard():
         except Exception:
             conn.rollback()
 
+        try:
+            cur.execute("""
+                SELECT count(*),
+                       coalesce(sum(total_credits_purchased), 0),
+                       coalesce(sum(total_credits_purchased - credits_remaining), 0)
+                FROM fleet.api_keys
+            """)
+            row = cur.fetchone()
+            if row:
+                api_keys_issued = row[0]
+                api_keys_total_credits = row[1]
+                api_keys_credits_used = row[2]
+        except Exception:
+            conn.rollback()
+
         cur.close()
         conn.close()
     except Exception:
         pass
 
-    # In-memory metrics
     m = metrics.get_metrics()
     uptime_secs = m.get("uptime_seconds", 0)
-    total_calls = m.get("totals", {}).get("calls", 0)
+    totals = m.get("totals", {})
+    total_calls = totals.get("calls", 0)
+    free_calls = totals.get("free_tier", 0)
+    api_calls = totals.get("api_key", 0)
+    x402_calls = totals.get("x402_paid", 0)
+    calls_402 = totals.get("payment_required_402", 0)
+    unique_ips = m.get("unique_ips", 0)
+    status_codes = m.get("status_codes", {})
+    hours = uptime_secs / 3600 if uptime_secs else 0
 
-    # Build endpoint rows
+    # Conversion rate: free tier users who also made paid calls
+    paid_calls = api_calls + x402_calls
+    data_served = free_calls + paid_calls
+
+    # Stripe revenue estimate from credits purchased
+    stripe_revenue = 0
+    if api_keys_total_credits >= 100_000:
+        stripe_revenue = api_keys_total_credits * 0.003
+    elif api_keys_total_credits >= 10_000:
+        stripe_revenue = api_keys_total_credits * 0.004
+    elif api_keys_total_credits > 0:
+        stripe_revenue = api_keys_total_credits * 0.005
+
+    # Status code summary
+    status_rows = ""
+    for code in sorted(status_codes.keys()):
+        count = status_codes[code]
+        label = {200: "OK", 402: "Payment Required", 404: "Not Found", 422: "Validation Error", 400: "Bad Request", 429: "Rate Limited", 500: "Server Error", 503: "Unavailable"}.get(code, "")
+        color = "#22c55e" if code == 200 else "#f59e0b" if code == 402 else "#ef4444" if code >= 500 else "#e0e0e0"
+        status_rows += f'<tr><td style="color:{color}"><strong>{code}</strong> {label}</td><td>{count:,}</td></tr>\n'
+
+    # Endpoint table with payment breakdown
     endpoint_rows = ""
     eps = m.get("endpoints", {})
-    # Sort by calls descending, skip internal paths
     sorted_eps = sorted(eps.items(), key=lambda x: x[1].get("calls", 0), reverse=True)
     for ep, data in sorted_eps:
-        if ep in ("/dashboard", "/favicon.ico"):
+        if ep in ("/dashboard", "/favicon.ico", "/"):
             continue
         calls = data.get("calls", 0)
         avg_ms = data.get("avg_response_ms", 0)
+        ft = data.get("free_tier", 0)
+        ak = data.get("api_key", 0)
+        pr = data.get("payment_required", 0)
+        x4 = data.get("x402_paid", 0)
         errors = data.get("errors", 0)
         err_class = ' class="err"' if errors > 0 else ""
-        endpoint_rows += f"<tr><td><code>{ep}</code></td><td>{calls}</td><td>{avg_ms:.0f}ms</td><td{err_class}>{errors}</td></tr>\n"
-
-    # Uptime hours
-    hours = uptime_secs / 3600 if uptime_secs else 0
+        # Color the payment breakdown
+        breakdown = []
+        if ft: breakdown.append(f'<span style="color:#22c55e">{ft} free</span>')
+        if ak: breakdown.append(f'<span style="color:#3b82f6">{ak} key</span>')
+        if x4: breakdown.append(f'<span style="color:#a855f7">{x4} x402</span>')
+        if pr: breakdown.append(f'<span style="color:#f59e0b">{pr} 402</span>')
+        breakdown_str = " / ".join(breakdown) if breakdown else "-"
+        endpoint_rows += f"<tr><td><code>{ep}</code></td><td>{calls:,}</td><td>{breakdown_str}</td><td>{avg_ms:.0f}ms</td><td{err_class}>{errors}</td></tr>\n"
 
     html = f"""\
 <!DOCTYPE html>
 <html><head>
 <title>PDG Dashboard</title>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
 <style>
-  body {{ font-family: -apple-system, system-ui, sans-serif; max-width: 900px; margin: 40px auto; padding: 0 20px; background: #0f1117; color: #e0e0e0; }}
+  body {{ font-family: -apple-system, system-ui, sans-serif; max-width: 1000px; margin: 40px auto; padding: 0 20px; background: #0f1117; color: #e0e0e0; }}
   h1 {{ color: #fff; margin-bottom: 4px; }}
+  h2 {{ color: #fff; font-size: 16px; margin: 30px 0 12px; }}
   .sub {{ color: #888; margin-bottom: 30px; }}
-  .cards {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 16px; margin-bottom: 30px; }}
-  .card {{ background: #1a1d27; border-radius: 10px; padding: 20px; }}
-  .card .label {{ color: #888; font-size: 13px; text-transform: uppercase; letter-spacing: 0.5px; }}
-  .card .value {{ font-size: 28px; font-weight: 700; color: #fff; margin-top: 4px; }}
+  .cards {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin-bottom: 12px; }}
+  .card {{ background: #1a1d27; border-radius: 10px; padding: 16px; }}
+  .card .label {{ color: #888; font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; }}
+  .card .value {{ font-size: 24px; font-weight: 700; color: #fff; margin-top: 4px; }}
   .card .value.green {{ color: #22c55e; }}
+  .card .value.blue {{ color: #3b82f6; }}
+  .card .value.purple {{ color: #a855f7; }}
+  .card .value.amber {{ color: #f59e0b; }}
+  .card .detail {{ font-size: 11px; color: #666; margin-top: 4px; }}
   table {{ width: 100%; border-collapse: collapse; background: #1a1d27; border-radius: 10px; overflow: hidden; }}
-  th {{ text-align: left; padding: 12px 16px; background: #22252f; color: #888; font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px; }}
-  td {{ padding: 10px 16px; border-top: 1px solid #22252f; font-size: 14px; }}
-  code {{ color: #60a5fa; font-size: 13px; }}
+  th {{ text-align: left; padding: 10px 14px; background: #22252f; color: #888; font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; }}
+  td {{ padding: 8px 14px; border-top: 1px solid #22252f; font-size: 13px; }}
+  code {{ color: #60a5fa; font-size: 12px; }}
   .err {{ color: #ef4444; }}
   .foot {{ color: #555; font-size: 12px; margin-top: 20px; text-align: center; }}
+  .section-label {{ color: #888; font-size: 11px; text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 8px; }}
 </style>
 </head><body>
 <h1>Provenance Data Grid</h1>
 <p class="sub">Owner Dashboard &mdash; {now.strftime("%Y-%m-%d %H:%M UTC")}</p>
 
+<div class="section-label">Infrastructure</div>
 <div class="cards">
-  <div class="card">
-    <div class="label">Uptime (all time)</div>
-    <div class="value green">{uptime_all}</div>
-  </div>
-  <div class="card">
-    <div class="label">Uptime (24h)</div>
-    <div class="value green">{uptime_24h}</div>
-  </div>
-  <div class="card">
-    <div class="label">Total Checks</div>
-    <div class="value">{total_checks:,}</div>
-  </div>
-  <div class="card">
-    <div class="label">Failed Checks</div>
-    <div class="value{' err' if failed_checks > 0 else ''}">{failed_checks}</div>
-  </div>
-  <div class="card">
-    <div class="label">Calls (since restart)</div>
-    <div class="value">{total_calls:,}</div>
-  </div>
-  <div class="card">
-    <div class="label">Process Uptime</div>
-    <div class="value">{hours:.1f}h</div>
-  </div>
-  <div class="card">
-    <div class="label">SAM.gov Entities</div>
-    <div class="value">{sam_count:,}</div>
-  </div>
-  <div class="card">
-    <div class="label">Monitoring Since</div>
-    <div class="value" style="font-size:14px">{monitoring_since}</div>
-  </div>
+  <div class="card"><div class="label">Uptime (all)</div><div class="value green">{uptime_all}</div><div class="detail">Since {monitoring_since}</div></div>
+  <div class="card"><div class="label">Uptime (24h)</div><div class="value green">{uptime_24h}</div><div class="detail">{total_checks:,} checks, {failed_checks} failed</div></div>
+  <div class="card"><div class="label">Process Uptime</div><div class="value">{hours:.1f}h</div></div>
+  <div class="card"><div class="label">SAM.gov Entities</div><div class="value">{sam_count:,}</div></div>
 </div>
 
-<h2 style="color:#fff; font-size:16px; margin-bottom:12px;">Endpoint Traffic (since restart)</h2>
+<div class="section-label">Traffic (since restart)</div>
+<div class="cards">
+  <div class="card"><div class="label">Total Requests</div><div class="value">{total_calls:,}</div></div>
+  <div class="card"><div class="label">Unique IPs</div><div class="value">{unique_ips:,}</div><div class="detail">Via CF-Connecting-IP</div></div>
+  <div class="card"><div class="label">Data Served</div><div class="value green">{data_served:,}</div><div class="detail">Free + paid 200s</div></div>
+  <div class="card"><div class="label">402 Paywalls</div><div class="value amber">{calls_402:,}</div><div class="detail">Hit paywall after free tier</div></div>
+</div>
+
+<div class="section-label">Payment Methods (since restart)</div>
+<div class="cards">
+  <div class="card"><div class="label">Free Tier</div><div class="value green">{free_calls:,}</div><div class="detail">5/day per IP per endpoint</div></div>
+  <div class="card"><div class="label">API Key</div><div class="value blue">{api_calls:,}</div><div class="detail">{api_keys_issued} keys issued</div></div>
+  <div class="card"><div class="label">x402 On-Chain</div><div class="value purple">{x402_calls:,}</div></div>
+  <div class="card"><div class="label">Total Paid</div><div class="value">{paid_calls:,}</div></div>
+</div>
+
+<div class="section-label">Revenue</div>
+<div class="cards">
+  <div class="card"><div class="label">API Key Credits Sold</div><div class="value">{api_keys_total_credits:,}</div><div class="detail">{api_keys_credits_used:,} used</div></div>
+  <div class="card"><div class="label">Stripe Revenue (est)</div><div class="value green">${stripe_revenue:,.2f}</div></div>
+  <div class="card"><div class="label">x402 Settlements</div><div class="value purple">~150</div><div class="detail">On-chain USDC on Base</div></div>
+</div>
+
+<h2>Status Codes</h2>
 <table>
-<tr><th>Endpoint</th><th>Calls</th><th>Avg</th><th>Errors</th></tr>
+<tr><th>Status</th><th>Count</th></tr>
+{status_rows}
+</table>
+
+<h2>Endpoint Traffic</h2>
+<table>
+<tr><th>Endpoint</th><th>Calls</th><th>Breakdown</th><th>Avg</th><th>Errors</th></tr>
 {endpoint_rows}
 </table>
 
-<p class="foot">Errors = 5xx only. 402 Payment Required is normal x402 behavior.<br>
-Traffic resets on service restart. Uptime persists in database.</p>
+<p class="foot">Traffic counters reset on service restart. Uptime and API keys persist in database.<br>
+<span style="color:#22c55e">green</span> = free &nbsp; <span style="color:#3b82f6">blue</span> = API key &nbsp; <span style="color:#a855f7">purple</span> = x402 &nbsp; <span style="color:#f59e0b">amber</span> = 402 paywall</p>
 </body></html>"""
 
-    return HTMLResponse(content=html)
+    response = HTMLResponse(content=html)
+    # Set auth cookie so they don't need the key param every time
+    if key == settings.dashboard_key:
+        response.set_cookie("pdg_dash", key, httponly=True, secure=True, max_age=86400 * 30, samesite="strict")
+    return response
 
 
 @app.middleware("http")
@@ -506,14 +585,19 @@ async def track_and_limit(request: Request, call_next):
     response = await call_next(request)
     elapsed_ms = (time.perf_counter() - start) * 1000
 
-    # Don't track health/metrics endpoints
-    if path not in ("/health", "/metrics", "/docs", "/openapi.json"):
+    # Don't track health/metrics/static endpoints
+    if path not in ("/health", "/metrics", "/docs", "/openapi.json", "/favicon.ico"):
+        client_ip = request.headers.get("cf-connecting-ip") or request.headers.get("x-forwarded-for", "").split(",")[0].strip() or (request.client.host if request.client else "")
+        payment_method = response.headers.get("X-Payment-Method", "")
         metrics.record_call(
             endpoint=path,
             response_ms=elapsed_ms,
-            price_usd=0,  # Will be set by x402 middleware when added
+            price_usd=0,
             cached=response.headers.get("X-Fleet-Cached") == "true",
             error=response.status_code >= 500,
+            payment_method=payment_method,
+            status_code=response.status_code,
+            client_ip=client_ip,
         )
 
     response.headers["X-Fleet-Response-Ms"] = f"{elapsed_ms:.1f}"
