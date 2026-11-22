@@ -123,7 +123,7 @@ Sitemap: https://pdg.neprovenance.com/openapi.json
 async def agent_card():
     return {
         "name": "Provenance Data Grid",
-        "description": "Verified data endpoints for AI agents. Entity intelligence, sanctions screening, healthcare providers, SEC filings, market data. 28 x402-paywalled APIs on Base.",
+        "description": "Compliance and entity intelligence for AI agents. OFAC sanctions screening, 9.89M healthcare providers, SEC filings, business entity search. Plus market data, weather, and web extraction. 28 endpoints with free tier, API key, or x402 payment on Base.",
         "url": "https://pdg.neprovenance.com",
         "provider": {
             "organization": "New England Provenance LLC",
@@ -171,11 +171,22 @@ async def llms_txt():
     return PlainTextResponse(content="""\
 # Provenance Data Grid
 
-> Verified data endpoints for AI agents. 28 x402-paywalled APIs: entity verification, sanctions screening, healthcare providers, SEC filings, crypto prices, weather, news, web extraction, prediction markets. Pay per call in USDC on Base. US-based infrastructure with Ed25519 attestation.
+> Compliance and entity intelligence for AI agents. OFAC sanctions screening, 9.89M healthcare providers, SEC filings, business entity search. Plus market data, weather, news, web extraction, and prediction markets. 28 endpoints with free tier, API key, or x402 payment on Base. US-based infrastructure with Ed25519 attestation.
 
-Provenance Data Grid aggregates free public data sources into reliable, fast, normalized endpoints sold to AI agents for $0.002-$0.025 per call via the x402 protocol. All responses include source attribution and cache metadata. Premium endpoints include cryptographic attestation.
+Provenance Data Grid loads authoritative government and regulatory data into our own databases and serves it as fast, normalized, compliance-grade endpoints for AI agents. $0.002-$0.025 per call. All responses include source attribution and cache metadata. Premium endpoints include cryptographic attestation.
 
-## Endpoints
+## Compliance & Entity Endpoints
+
+- [OFAC Sanctions Screen](https://pdg.neprovenance.com/sanctions/screen?name=test): Fuzzy match against 19,596 SDN entries. $0.005/call.
+- [Healthcare Provider Search](https://pdg.neprovenance.com/provider/search?name=smith): 9.89M US providers by name/NPI/specialty. $0.005/call.
+- [SEC Company](https://pdg.neprovenance.com/company/320193): Company details + filings by CIK. $0.005/call.
+- [SEC Financials](https://pdg.neprovenance.com/company/320193/financials): Revenue, net income, assets from XBRL. $0.008/call.
+- [Entity Search](https://pdg.neprovenance.com/entity/search?name=Acme): Business lookup across SEC, NPPES, 5 state SOS databases. $0.005/call.
+- [Federal Entity](https://pdg.neprovenance.com/entity/federal?name=Acme): SAM.gov contractor lookup with certifications. $0.008/call.
+- [Entity Intelligence](https://pdg.neprovenance.com/intelligence/entity?name=Acme): Cross-source report with confidence score + attestation. $0.025/call.
+- [Address Enrichment](https://pdg.neprovenance.com/address/enrich?address=123+Main&state=MA): Property + providers + entities at address. $0.008/call.
+
+## Market Data, Weather & Web Endpoints
 
 - [Crypto Price](https://pdg.neprovenance.com/price/crypto/btc): Current price, 24h change, volume, market cap. $0.002/call.
 - [Stock Quote](https://pdg.neprovenance.com/price/stock/AAPL): US stock price, day range, volume. $0.003/call.
@@ -185,17 +196,9 @@ Provenance Data Grid aggregates free public data sources into reliable, fast, no
 - [News Search](https://pdg.neprovenance.com/news/search?q=bitcoin): Headlines by keyword. $0.003/call.
 - [Web Extract](https://pdg.neprovenance.com/web/extract?url=https://example.com): URL to clean markdown. $0.002/call.
 - [Web Search](https://pdg.neprovenance.com/web/search?q=test): Brave Search structured results. $0.005/call.
-- [Entity Search](https://pdg.neprovenance.com/entity/search?name=Acme): Business lookup across SEC, NPPES, 5 state SOS databases. $0.005/call.
-- [Federal Entity](https://pdg.neprovenance.com/entity/federal?name=Acme): SAM.gov contractor lookup with certifications. $0.008/call.
-- [OFAC Sanctions Screen](https://pdg.neprovenance.com/sanctions/screen?name=test): Fuzzy match against 19,596 SDN entries. $0.005/call.
-- [Healthcare Provider Search](https://pdg.neprovenance.com/provider/search?name=smith): 9.89M US providers by name/NPI/specialty. $0.005/call.
-- [SEC Company](https://pdg.neprovenance.com/company/320193): Company details + filings by CIK. $0.005/call.
-- [SEC Financials](https://pdg.neprovenance.com/company/320193/financials): Revenue, net income, assets from XBRL. $0.008/call.
-- [Entity Intelligence](https://pdg.neprovenance.com/intelligence/entity?name=Acme): Cross-source report with confidence score + attestation. $0.025/call.
 - [Chain Balance](https://pdg.neprovenance.com/chain/balance/0x0): Wallet balance on Base/Ethereum/Arbitrum. $0.002/call.
 - [Gas Price](https://pdg.neprovenance.com/chain/gas): Current gas on Base/Ethereum/Arbitrum. $0.001/call.
 - [Prediction Market Search](https://pdg.neprovenance.com/market/search?q=election): Polymarket + Kalshi markets. $0.003/call.
-- [Address Enrichment](https://pdg.neprovenance.com/address/enrich?address=123+Main&state=MA): Property + providers + entities at address. $0.008/call.
 
 ## Technical
 

@@ -47,6 +47,7 @@ def _get_service_and_endpoint(path: str) -> tuple[str, str] | None:
         "provider": ("entity_verify", "provider"),
         "company": ("entity_verify", "officers" if len(parts) > 2 and parts[2] == "financials" else "search"),
         "sanctions": ("entity_verify", "sanctions"),
+        "compliance": ("entity_verify", "compliance"),
         "intelligence": ("entity_verify", "intelligence"),
         "chain": ("chain_reads", parts[1] if len(parts) > 1 else "balance"),
         "market": ("prediction_markets", parts[1] if len(parts) > 1 else "search"),
@@ -100,6 +101,10 @@ ENDPOINT_INFO = {
     "sanctions/screen": {
         "description": "OFAC SDN sanctions screening with fuzzy matching (19,596 entries)",
         "example": {"query": "John Smith", "matches": [], "entries_count": 19596},
+    },
+    "compliance/screen": {
+        "description": "Compound compliance screening: OFAC SDN + OIG LEIE + SAM.gov debarment in one call",
+        "example": {"query": "Acme Corp", "overall_status": "CLEAR", "total_matches": 0, "checks": {"ofac": {"status": "CLEAR"}, "leie": {"status": "CLEAR"}, "sam_debarment": {"status": "CLEAR"}}},
     },
     "provider/search": {
         "description": "US healthcare provider search (9.89M NPI records)",
