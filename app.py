@@ -213,11 +213,12 @@ No sales call, no contract, no minimum. Enterprise compliance tools cost $10K-$1
 
 ## Payment
 
-Three options:
+Four options:
 
 1. **Free tier**: 5 calls/day per endpoint group per IP. No signup.
-2. **API key**: Buy credit packs ($5 for 1K calls, $40 for 10K, $300 for 100K) at https://pdg.neprovenance.com/billing/plans. Include `X-API-Key: pdg_...` header.
-3. **x402 protocol**: Pay per call in USDC on Base. Send request → receive 402 with payment requirements → sign USDC transfer → resend with payment header.
+2. **Free trial key**: 100 free API calls. `POST https://pdg.neprovenance.com/billing/trial` with `{"email": "you@example.com"}`. Returns an API key instantly. One per email.
+3. **API key**: Buy credit packs ($5 for 1K calls, $40 for 10K, $300 for 100K) at https://pdg.neprovenance.com/billing/plans. Include `X-API-Key: pdg_...` header.
+4. **x402 protocol**: Pay per call in USDC on Base. Send request → receive 402 with payment requirements → sign USDC transfer → resend with payment header.
 """)
 
 

@@ -26,7 +26,7 @@ FREE_PATHS = {
     "/.well-known/x402", "/.well-known/x402.json",
     "/.well-known/agent-card.json", "/robots.txt",
     "/billing/plans", "/billing/checkout", "/billing/webhook",
-    "/billing/success", "/billing/balance",
+    "/billing/success", "/billing/balance", "/billing/trial",
 }
 
 
@@ -216,6 +216,12 @@ def _enriched_402_response(request: Request, path: str, original_response=None) 
                 "network": "Base (eip155:8453)",
                 "asset": "USDC",
                 "how": "Send a request → receive this 402 with payment-required header → sign USDC transfer → resend with payment header",
+            },
+            "trial_key": {
+                "method": "Get 100 free API calls instantly — just provide an email",
+                "endpoint": "POST https://pdg.neprovenance.com/billing/trial",
+                "body": {"email": "you@example.com"},
+                "note": "One trial per email. Returns an API key immediately.",
             },
             "api_key": {
                 "method": "Purchase API credits with a credit card",
