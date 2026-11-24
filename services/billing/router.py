@@ -7,7 +7,7 @@ from fastapi import APIRouter, Request
 from fastapi.responses import HTMLResponse, JSONResponse
 
 from core.config import settings
-from core.api_keys import provision_key, get_key_info, init_api_keys_table
+from core.api_keys import provision_key, provision_trial_key, get_key_info, init_api_keys_table, TRIAL_CREDITS
 
 logger = logging.getLogger("fleet.billing")
 
@@ -87,6 +87,51 @@ async def plans_page():
   <p class="sub">Purchase credits to access all endpoints via API key. No crypto wallet needed.<br>
   One credit = one API call to any endpoint. Credits never expire.</p>
 
+  <div id="trial-section" style="background:rgba(45,122,79,0.06);border:1.5px solid rgba(45,122,79,0.3);border-radius:12px;padding:28px 24px;margin-bottom:32px;text-align:center">
+    <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.12em;color:#2d7a4f;margin-bottom:4px">Free Trial</div>
+    <h2 style="font-family:'Plus Jakarta Sans';font-size:1.5rem;color:var(--navy);margin-bottom:4px">{TRIAL_CREDITS} free API calls</h2>
+    <p style="color:#6c718e;font-size:14px;margin-bottom:16px">No card required. One trial per email. Get your API key instantly.</p>
+    <div id="trial-form">
+      <div style="display:flex;gap:8px;max-width:420px;margin:0 auto">
+        <input id="trial-email" type="email" placeholder="you@example.com" required class="email-input" style="margin-bottom:0;flex:1">
+        <button onclick="getTrial()" class="buy-btn" style="width:auto;padding:12px 24px;background:#2d7a4f;white-space:nowrap">Get Free Key</button>
+      </div>
+    </div>
+    <div id="trial-result" style="display:none;margin-top:16px"></div>
+  </div>
+  <script>
+  async function getTrial() {{
+    const email = document.getElementById('trial-email').value;
+    if (!email) return;
+    const btn = document.querySelector('#trial-form button');
+    btn.disabled = true; btn.textContent = 'Creating...';
+    try {{
+      const r = await fetch('/billing/trial', {{
+        method: 'POST',
+        headers: {{'Content-Type': 'application/json'}},
+        body: JSON.stringify({{email}})
+      }});
+      const d = await r.json();
+      const res = document.getElementById('trial-result');
+      if (r.ok) {{
+        document.getElementById('trial-form').style.display = 'none';
+        res.style.display = 'block';
+        res.innerHTML = '<div style="background:#0f1117;border-radius:10px;padding:20px;text-align:left;max-width:520px;margin:0 auto">'
+          + '<div style="font-size:11px;color:#888;text-transform:uppercase;letter-spacing:0.1em;margin-bottom:8px">Your API Key</div>'
+          + '<div style="font-family:JetBrains Mono;font-size:14px;color:#22c55e;word-break:break-all;user-select:all">' + d.api_key + '</div></div>'
+          + '<p style="color:#92400e;font-size:13px;margin-top:12px">Save this key now — it cannot be shown again.</p>'
+          + '<p style="color:#6c718e;font-size:13px;margin-top:8px">Usage: <code style="background:rgba(11,19,68,0.06);padding:2px 6px;border-radius:4px;font-size:12px">curl -H &quot;X-API-Key: ' + d.api_key + '&quot; https://pdg.neprovenance.com/price/crypto/btc</code></p>';
+      }} else {{
+        res.style.display = 'block';
+        res.innerHTML = '<p style="color:#92400e;font-size:13px">' + d.error + '</p>';
+        btn.disabled = false; btn.textContent = 'Get Free Key';
+      }}
+    }} catch(e) {{
+      btn.disabled = false; btn.textContent = 'Get Free Key';
+    }}
+  }}
+  </script>
+
   <div class="plans">{plan_cards}</div>
 
   <div class="info">
@@ -102,6 +147,37 @@ async def plans_page():
 </div>
 <footer><div class="w">Provenance Data Grid &middot; New England Provenance LLC</div></footer>
 </body></html>""")
+
+
+@router.post("/trial")
+async def create_trial_key(request: Request):
+    """Provision a free trial API key (100 credits, one per email)."""
+    content_type = request.headers.get("content-type", "")
+
+    if "json" in content_type:
+        body = await request.json()
+        email = body.get("email", "")
+    else:
+        form = await request.form()
+        email = form.get("email", "")
+
+    key, err = provision_trial_key(email)
+    if err:
+        if "Too many" in err:
+            status = 429
+        elif "already" in err or "email" in err:
+            status = 400
+        else:
+            status = 500
+        return JSONResponse(status_code=status, content={"error": err})
+
+    return {
+        "api_key": key,
+        "credits": TRIAL_CREDITS,
+        "note": f"Include X-API-Key header in requests. {TRIAL_CREDITS} calls to any endpoint. Buy more at /billing/plans",
+        "usage": f'curl -H "X-API-Key: {key}" https://pdg.neprovenance.com/price/crypto/btc',
+        "balance": "GET /billing/balance with your X-API-Key header",
+    }
 
 
 @router.post("/checkout")

@@ -3,6 +3,8 @@
 import hashlib
 import logging
 import secrets
+import time
+from threading import Lock
 
 import psycopg2
 
@@ -135,6 +137,64 @@ def validate_and_debit(api_key: str) -> tuple[bool, str]:
     except Exception as e:
         logger.error(f"API key validation error: {e}")
         return False, "Internal error validating API key"
+
+
+TRIAL_CREDITS = 100
+_TRIAL_RATE_LIMIT = 10  # max trial keys per minute globally
+_trial_timestamps: list[float] = []
+_trial_lock = Lock()
+
+
+def _check_trial_rate_limit() -> bool:
+    """Return True if under the global trial rate limit."""
+    now = time.time()
+    cutoff = now - 60
+    with _trial_lock:
+        _trial_timestamps[:] = [t for t in _trial_timestamps if t > cutoff]
+        if len(_trial_timestamps) >= _TRIAL_RATE_LIMIT:
+            return False
+        _trial_timestamps.append(now)
+        return True
+
+
+def provision_trial_key(email: str) -> tuple[str | None, str]:
+    """Provision a one-time trial key with 100 credits. Returns (key, error)."""
+    if not email or "@" not in email:
+        return None, "Valid email required"
+
+    email = email.strip().lower()
+
+    if not _check_trial_rate_limit():
+        return None, "Too many trial keys requested. Please try again in a minute."
+
+    try:
+        conn = _db_conn()
+        cur = conn.cursor()
+
+        # One trial per email
+        cur.execute(
+            "SELECT 1 FROM fleet.api_keys WHERE email = %s AND stripe_session_id = 'trial' LIMIT 1",
+            (email,),
+        )
+        if cur.fetchone():
+            cur.close()
+            conn.close()
+            return None, "Trial key already issued for this email. Check your records or buy credits at /billing/plans"
+
+        cur.close()
+        conn.close()
+
+        key = provision_key(
+            email=email,
+            credits=TRIAL_CREDITS,
+            stripe_customer_id="",
+            stripe_session_id="trial",
+        )
+        logger.info(f"Trial key provisioned for {email} ({TRIAL_CREDITS} credits)")
+        return key, ""
+    except Exception as e:
+        logger.error(f"Trial key provisioning error: {e}")
+        return None, "Internal error provisioning trial key"
 
 
 def get_key_info(api_key: str) -> dict | None:
