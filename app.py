@@ -33,7 +33,7 @@ app = FastAPI(
         "Compliance screening and entity intelligence API for AI agents and developers. "
         "OFAC sanctions, OIG LEIE exclusions, FINRA BrokerCheck, FDA recalls, 9.89M healthcare "
         "providers, SEC filings, business entity search. Six compliance databases in one API. "
-        "5 free calls/day, then $0.005/call. MCP server: pip install pdg-mcp"
+        "100 free calls/day, then $0.005/call. MCP server: pip install pdg-mcp"
     ),
     version="0.1.0",
     contact={"name": "New England Provenance LLC", "email": "support@neprovenance.com", "url": "https://pdg.neprovenance.com"},
@@ -132,8 +132,8 @@ async def agent_card():
         "version": "0.1.0",
         "capabilities": {
             "free_tier": {
-                "calls_per_day": 5,
-                "note": "5 free calls per endpoint group per IP per day, no auth required",
+                "calls_per_day": 100,
+                "note": "100 free calls per endpoint group per IP per day, no auth required",
             },
             "api_key": {
                 "header": "X-API-Key",
@@ -171,7 +171,7 @@ async def llms_txt():
     return PlainTextResponse(content="""\
 # Provenance Data Grid
 
-> Compliance screening API for AI agents and developers. Screen names against OFAC sanctions (19,596), OIG LEIE exclusions (84,224), and SAM.gov debarment in one call. Search 9.89M healthcare providers, 275K+ FINRA brokers, 78K+ FDA recalls, SEC filings, and business entities across 5 states. Six compliance databases that normally require manual searches on separate government sites — bundled into one API. 5 free calls/day, then $0.005/call. MCP server: pip install pdg-mcp.
+> Compliance screening API for AI agents and developers. Screen names against OFAC sanctions (19,596), OIG LEIE exclusions (84,224), and SAM.gov debarment in one call. Search 9.89M healthcare providers, 275K+ FINRA brokers, 78K+ FDA recalls, SEC filings, and business entities across 5 states. Six compliance databases that normally require manual searches on separate government sites — bundled into one API. 100 free calls/day, then $0.005/call. MCP server: pip install pdg-mcp.
 
 No sales call, no contract, no minimum. Enterprise compliance tools cost $10K-$100K/year. Government sites have no API. We give developers and AI agents instant programmatic access to all of it.
 
@@ -215,7 +215,7 @@ No sales call, no contract, no minimum. Enterprise compliance tools cost $10K-$1
 
 Four options:
 
-1. **Free tier**: 5 calls/day per endpoint group per IP. No signup.
+1. **Free tier**: 100 calls/day per endpoint group per IP. No signup.
 2. **Free trial key**: 100 free API calls. `POST https://pdg.neprovenance.com/billing/trial` with `{"email": "you@example.com"}`. Returns an API key instantly. One per email.
 3. **API key**: Buy credit packs ($5 for 1K calls, $40 for 10K, $300 for 100K) at https://pdg.neprovenance.com/billing/plans. Include `X-API-Key: pdg_...` header.
 4. **x402 protocol**: Pay per call in USDC on Base. Send request → receive 402 with payment requirements → sign USDC transfer → resend with payment header.
@@ -522,7 +522,7 @@ async def dashboard(request: Request, key: str = ""):
 
 <div class="section-label">Payment Methods (since restart)</div>
 <div class="cards">
-  <div class="card"><div class="label">Free Tier</div><div class="value green">{free_calls:,}</div><div class="detail">5/day per IP per endpoint</div></div>
+  <div class="card"><div class="label">Free Tier</div><div class="value green">{free_calls:,}</div><div class="detail">100/day per IP per endpoint</div></div>
   <div class="card"><div class="label">API Key</div><div class="value blue">{api_calls:,}</div><div class="detail">{api_keys_issued} keys issued</div></div>
   <div class="card"><div class="label">x402 On-Chain</div><div class="value purple">{x402_calls:,}</div></div>
   <div class="card"><div class="label">Total Paid</div><div class="value">{paid_calls:,}</div></div>

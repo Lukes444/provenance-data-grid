@@ -28,7 +28,7 @@ agent.run("Screen 'Acme Corp' against OFAC sanctions and check their SEC filings
 - `/entity/search` — business entity search (SEC + 5 state SOS databases)
 - `/company/{cik}/financials` — SEC XBRL financials
 
-**5 free calls/day per tool, no API key needed.** Credit packs from $5 for 1,000 calls.
+**100 free calls/day per tool, no API key needed.** Credit packs from $5 for 1,000 calls.
 
 The use case: agents that need to do compliance checks inline — vendor onboarding, KYC, due diligence, healthcare provider verification. This is the only compliance data available as LangChain tools or MCP.
 
@@ -63,6 +63,6 @@ Then ask: "Screen Acme Corp for compliance issues" — it checks OFAC sanctions 
 
 Also includes FINRA BrokerCheck (275K+ brokers), FDA recalls (78K+), 9.89M healthcare providers, SEC filings, and business entity search.
 
-5 free calls/day per tool, no API key or account. This data normally costs $10K+/year from enterprise vendors or requires manual searches on government websites.
+100 free calls/day per tool, no API key or account. This data normally costs $10K+/year from enterprise vendors or requires manual searches on government websites.
 
 https://pdg.neprovenance.com

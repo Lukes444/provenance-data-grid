@@ -20,7 +20,7 @@ One API call to `/compliance/screen?name=John+Smith` checks OFAC sanctions (19,5
 - Small firms that can't justify enterprise compliance tool pricing
 
 **How it works:**
-- 5 free calls/day per endpoint, no signup
+- 100 free calls/day per endpoint, no signup
 - API key credit packs from $5 (1,000 calls)
 - MCP server: `pip install pdg-mcp` — works with Claude, Cursor, etc.
 - LangChain tools: `pip install pdg-langchain`

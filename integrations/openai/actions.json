@@ -45,7 +45,7 @@
             }
           },
           "402": {
-            "description": "Payment required. Free tier allows 5 calls/day."
+            "description": "Payment required. Free tier allows 100 calls/day."
           }
         }
       }
@@ -817,7 +817,7 @@
         "type": "apiKey",
         "in": "header",
         "name": "X-API-Key",
-        "description": "Optional API key for higher rate limits. Without a key, the free tier allows 5 calls per day."
+        "description": "Optional API key for higher rate limits. Without a key, the free tier allows 100 calls per day."
       }
     }
   },

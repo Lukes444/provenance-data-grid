@@ -21,7 +21,7 @@ pip install pdg-mcp
 }
 ```
 
-**With API key** (for more than 5 free calls/day):
+**With API key** (for more than 100 free calls/day):
 ```json
 {
   "mcpServers": {
@@ -68,7 +68,7 @@ pip install pdg-mcp
 
 ## Pricing
 
-- **Free:** 5 calls/day per tool, no API key needed
+- **Free:** 100 calls/day per tool, no API key needed
 - **API Key:** Credit packs from $5 at https://pdg.neprovenance.com/billing/plans
 - **x402:** Pay per call in USDC on Base
 

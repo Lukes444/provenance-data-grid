@@ -1,118 +1,133 @@
-# Fleet — Current State
+# Provenance Data Grid — Current State
 
-**Last updated:** 2026-11-19 (end of initial build session)
-**Phase:** Build complete. Awaiting CDP API key + wallet address to go live.
+**Last updated:** 2026-11-25
+**Phase:** Live in production on OVH. Serving traffic. No external paying customers yet.
 
 ---
 
 ## Quick Summary for New Agents
 
-Fleet is a suite of 27 x402-paywalled API endpoints that sell data to AI agents for fractions of a cent per call. It aggregates free public data sources into reliable, fast, normalized endpoints. 22 of 27 endpoints work right now without any API keys. The remaining 5 need keys that Mike is currently obtaining (see OWNER_SETUP_GUIDE.md).
+Provenance Data Grid (PDG) is a compliance screening and entity intelligence API for AI agents and developers. It aggregates free public data sources (OFAC, LEIE, FINRA, FDA, NPPES, SEC, SAM, state SOS) into reliable, fast, normalized endpoints. All endpoints are live and serving traffic on OVH via Cloudflare Tunnel.
 
-**To start working on Fleet:** Read CLAUDE.md first, then this file, then BUILD_PLAN.md sections 1-4.
+**To start working:** Read CLAUDE.md first, then this file, then BUILD_PLAN.md sections 1-4.
 
 **Working directory:** `/main/Non-NEP-projects/fleet/`
+**Production URL:** `https://pdg.neprovenance.com`
 
 ---
 
 ## What's Built
 
-### Code Stats
-- **27 API endpoints** across 10 categories
-- **~45 Python files**, ~4,500 lines of code
-- **20+ MCP tools** for agent discovery
-- Python 3.12 venv at `.venv/` with all deps installed
-- Git repo initialized, all code committed
-
 ### Infrastructure
 | Component | Status | Notes |
 |---|---|---|
-| FastAPI app | Done | `app.py`, port 8402 |
-| x402 middleware | Done | Dry-run mode until CDP key added. Returns `X-Fleet-Price-USD` header. |
-| Rate limiting | Done | 60 req/min per IP per endpoint |
-| Caching (fresh) | Done | In-memory TTL per endpoint, configurable in `config/services.yaml` |
-| Caching (stale fallback) | Done | Stores last good response per endpoint, serves stale data if upstream fails |
-| Upstream health tracking | Done | `/health` shows status of all upstream sources |
-| Metrics | Done | `/metrics` shows calls, revenue, cache stats, uptime |
-| Builder code tollkit | Done | ERC-8021, Kalshi, Polymarket, Hyperliquid support |
-| MCP server | Done | 20+ tools, `mcp/server.py`, JSON-RPC over stdio |
-| Health monitor | Done | `scripts/health_monitor.py`, checks every 60s, logs to DB |
-| OVH deploy script | Done | `scripts/deploy_ovh.sh`, rsync + systemd + data transfer |
-| Start script | Done | `scripts/start.sh`, dev mode + production mode |
+| FastAPI app | Live | `app.py`, port 8402 |
+| Payment middleware | Live | API key → x402 → free tier (100/day) → enriched 402 |
+| Free tier | Live | 100 calls/day per IP per endpoint group (`core/free_tier.py`) |
+| API key billing | Live | Stripe credit packs, `pdg_*` keys, 3 plans ($5/$40/$300) |
+| Free trial keys | Live | 100 credits per email via `POST /billing/trial` |
+| x402 payments | Live | USDC on Base via CDP facilitator |
+| Rate limiting | Live | 60 req/min per IP per endpoint |
+| Caching (fresh + stale) | Live | In-memory TTL + stale fallback on upstream failure |
+| Upstream health tracking | Live | `/health` shows status of all upstream sources |
+| Dashboard | Live | `/dashboard` — traffic, revenue, uptime, status codes |
+| MCP server | Live | 23 tools, `mcp_server/server.py`, mounted at `/mcp` |
+| Health monitor | Live | `scripts/health_monitor.py`, checks every 60s, logs to DB |
+| Builder code tollkit | Done | ERC-8021, Polymarket support |
+| Landing page | Live | `static/index.html` at `/` |
+| OVH deployment | Live | systemd, Cloudflare Tunnel, auto-restart |
 
 ### Local Data
-| Table | Records | Source | Loaded |
+| Table | Records | Source | Status |
 |---|---|---|---|
-| `fleet.nppes_providers` | 9,891,116 | CMS NPPES Nov 2026 | Yes |
-| `fleet.ofac_sdn` | 19,596 | US Treasury OFAC SDN | Yes |
-| `fleet.sec_companies` | 7,993 | SEC EDGAR tickers | Yes |
-| `fleet.sam_entities` | 0 | SAM.gov (needs API key) | No |
-| `fleet.call_log` | 0 | Fleet operations | Ready |
-| `fleet.daily_revenue` | 0 | Fleet operations | Ready |
-| `fleet.uptime_log` | 0 | Health monitor | Ready |
+| `fleet.nppes_providers` | 9,891,116 | CMS NPPES Nov 2026 | Loaded |
+| `fleet.ofac_sdn` | 19,596 | US Treasury OFAC SDN | Loaded |
+| `fleet.oig_leie` | 84,224 | OIG LEIE exclusions | Loaded |
+| `fleet.sec_companies` | 7,993 | SEC EDGAR tickers | Loaded |
+| `fleet.sam_entities` | 30+ | SAM.gov | Partial |
+| `fleet.api_keys` | 4 | Billing system | Active |
 | NE Provenance (read-only) | 4,746,447 | Public schema | Existing |
 
-### All 27 Endpoints
+### All Endpoints
 
-**Working now (22):**
+**Compliance & Entity (the moat):**
+| Endpoint | Source | Price |
+|---|---|---|
+| `GET /compliance/screen?name=` | OFAC + LEIE + SAM compound | $0.015 |
+| `GET /sanctions/screen?name=` | Local OFAC SDN (19.6K) | $0.005 |
+| `GET /broker/search?name=` | FINRA BrokerCheck API | $0.005 |
+| `GET /recall/search?type=&q=` | FDA openFDA (drug + device) | $0.005 |
+| `GET /provider/search` | Local NPPES (9.89M) | $0.005 |
+| `GET /provider/at-address` | Local NPPES | $0.005 |
+| `GET /company/{cik}` | SEC EDGAR API | $0.005 |
+| `GET /company/{cik}/financials` | SEC EDGAR XBRL | $0.008 |
+| `GET /entity/search?name=` | SEC + NPPES + 5 state SOS | $0.005 |
+| `GET /entity/federal?name=` | Local SAM.gov | $0.005 |
+
+**Market & Price Data:**
 | Endpoint | Source | Price |
 |---|---|---|
 | `GET /price/crypto/{symbol}` | CoinGecko | $0.002 |
 | `GET /price/crypto` (top list) | CoinGecko | $0.002 |
 | `GET /price/stock/{ticker}` | Yahoo Finance | $0.003 |
+| `GET /market/search?q=` | Polymarket Gamma API | $0.003 |
+| `GET /market/quote/{id}` | Polymarket Gamma API | $0.002 |
+
+**Weather, News, Web:**
+| Endpoint | Source | Price |
+|---|---|---|
 | `GET /weather/{coords}` | Open-Meteo | $0.002 |
 | `GET /weather-us/{coords}` | Weather.gov NWS | $0.002 |
 | `GET /news/search?q=` | Google News RSS | $0.003 |
 | `GET /news/headlines?topic=` | Google News RSS | $0.003 |
 | `GET /news/trending` | GDELT | $0.003 |
-| `GET /web/extract?url=` | Direct fetch + readability | $0.002 |
-| `POST /web/extract-batch` | Direct fetch (parallel) | $0.008 |
-| `GET /entity/search?name=` | SEC local + NPPES local + 5 state SOS | $0.005 |
-| `GET /address/lookup` | NE Provenance (6 NE states) | $0.005 |
-| `GET /address/enrich` | Multi-source parallel | $0.008 |
-| `GET /provider/search` | Local NPPES (9.89M records) | $0.005 |
-| `GET /provider/at-address` | Local NPPES | $0.005 |
-| `GET /company/{cik}` | SEC EDGAR submissions API | $0.005 |
-| `GET /company/{cik}/financials` | SEC EDGAR XBRL | $0.008 |
-| `GET /sanctions/screen?name=` | Local OFAC SDN (19.6K entries) | $0.005 |
-| `GET /market/search?q=` | Polymarket Gamma API | $0.003 |
-| `GET /market/quote/{id}` | Polymarket Gamma API | $0.002 |
-| `GET /health` | Internal | Free |
-| `GET /metrics` | Internal | Free |
+| `GET /web/extract?url=` | readability + markdownify | $0.002 |
+| `POST /web/extract-batch` | readability (parallel) | $0.008 |
+| `GET /web/search?q=` | Brave Search | $0.003 |
 
-**Needs keys (5):**
-| Endpoint | Needs | From |
+**Chain & Property:**
+| Endpoint | Source | Price |
 |---|---|---|
-| `GET /web/search?q=` | Brave Search API key | api.search.brave.com |
-| `GET /entity/federal?name=` | SAM.gov API key | sam.gov |
-| `GET /chain/balance/{addr}` | Base RPC URL | portal.cdp.coinbase.com |
-| `GET /chain/gas` | Base RPC URL | portal.cdp.coinbase.com |
-| `GET /chain/tx/{hash}` | Base RPC URL | portal.cdp.coinbase.com |
+| `GET /chain/balance/{addr}` | Base RPC | $0.002 |
+| `GET /chain/gas` | Base RPC | $0.002 |
+| `GET /chain/tx/{hash}` | Base RPC | $0.003 |
+| `GET /address/lookup` | NE Provenance | $0.005 |
+| `GET /address/enrich` | Multi-source | $0.008 |
+
+**System (free):** `/health`, `/metrics`, `/dashboard`, `/billing/*`
 
 ---
 
-## What Mike Is Doing Now
+## Production Stats (as of 2026-11-25)
 
-Getting the keys and registrations listed in `docs/OWNER_SETUP_GUIDE.md`. The critical path:
-
-1. **CDP Portal signup** at portal.cdp.coinbase.com → API key + Base RPC URL (~10 min)
-2. **Settlement wallet** — his Coinbase Base deposit address (~2 min)
-
-These two items unlock x402 payments AND Agentic.Market auto-discovery. Everything else can be added incrementally.
+- **Uptime:** 99.67% overall (since Nov 20)
+- **Traffic (last 24h):** 17,770 requests, 351 unique IPs
+- **Free tier usage:** 4,234 calls served free
+- **API key usage:** 2 calls (both Mike's testing)
+- **x402 payments:** 0
+- **Stripe revenue:** $10 (Mike's test purchase — 2x Starter packs)
+- **Trial keys issued:** 2 (both internal test emails)
+- **External paying customers:** 0
 
 ---
 
-## What to Do When Keys Arrive
+## Distribution
 
-1. Mike creates `.env` file from `config/.env.example` with his keys
-2. Test locally: `bash scripts/start.sh --dev`
-3. Verify x402 middleware switches from dry-run to payment-required mode
-4. Test a real x402 payment (small amount)
-5. Deploy to OVH: `bash scripts/deploy_ovh.sh`
-6. Set up external uptime monitor (UptimeRobot or BetterUptime)
-7. Register MCP server on directories (mcpservers.org, glama.ai, smithery.ai, mcp.so)
-8. Make one paid call to trigger Agentic.Market auto-indexing
-9. Submit grant applications (Kalshi, Polymarket, Base)
+- **PyPI:** `pdg-mcp` v0.2.0, `pdg-langchain` v0.1.0
+- **GitHub:** https://github.com/Lukes444/provenance-data-grid
+- **Glama.ai:** Approved, 83% discovery score
+- **Marketing drafts ready:** `marketing/show_hn.md`, `marketing/reddit_post.md`
+
+---
+
+## What's Next
+
+1. Post Show HN and Reddit (drafts ready)
+2. Grant applications (Kalshi $10K, Polymarket $2.5M, Base $5K)
+3. Kalshi builder code (pending approval)
+4. SAM.gov full data load (very slow)
+5. Consider weighted API key credits for premium endpoints
+6. More compliance data: state professional licenses, court records, UCC filings
 
 ---
 
@@ -124,45 +139,9 @@ These two items unlock x402 payments AND Agentic.Market auto-discovery. Everythi
 | `docs/STATE.md` | This file — current status | After CLAUDE.md |
 | `docs/BUILD_PLAN.md` | Full plan, pricing, strategy, revenue model | Before major changes |
 | `docs/OWNER_SETUP_GUIDE.md` | Mike's registration checklist | When Mike has questions |
-| `docs/DATA_SOURCES.md` | Research on all data sources, APIs, state SOS endpoints | Before adding data sources |
-| `docs/DECISIONS.md` | Why we chose this approach | For context |
 | `config/services.yaml` | Pricing, cache TTLs, feature flags | Before changing config |
-| `config/.env.example` | Template for secrets | When setting up .env |
 | `app.py` | Main FastAPI application | To understand routing |
-| `core/` | Config, caching, metrics, rate limiting, x402 middleware, fallback layer | Infrastructure changes |
-| `services/` | The 5 service modules with routers and upstream clients | Adding/fixing endpoints |
-| `tollkit/` | Builder code attribution | When wiring builder codes |
-| `mcp/server.py` | MCP server with 20+ tools | Agent discovery changes |
-| `scripts/` | Loaders (NPPES, SEC, OFAC, SAM), deploy, health monitor, start | Operations |
-
----
-
-## Architecture Diagram
-
-```
-Internet (AI agents)
-  → Cloudflare Tunnel (HTTPS, DDoS protection)
-    → OVH server port 8402 (systemd managed, auto-restart)
-      → FastAPI app
-        → Rate limiter (60/min per IP per endpoint)
-        → x402 middleware (verify payment via CDP facilitator)
-        → Service router
-          → Fresh cache check (in-memory TTL)
-          → Upstream fetch (APIs or local DB)
-          → On success: store in fresh cache + stale cache, track upstream health
-          → On failure: serve stale cache (up to 1hr old), mark upstream degraded
-        → Response with builder code attribution headers
-          → Settlement: USDC on Base to Mike's wallet
-          → Attribution: ERC-8021 suffix on settlement tx
-```
-
-## Revenue Model
-
-| Timeframe | Calls/Month | Revenue | Notes |
-|---|---|---|---|
-| Month 1 | 10,000 | ~$30 | Discovery indexing + seeded volume |
-| Month 3 | 100,000 | ~$400 | Top 20% by uptime |
-| Month 6 | 1,000,000 | ~$4,000 | Plus builder code attribution |
-| Month 12 | 10,000,000 | ~$40,000 | Plus grants |
-
-Costs: near-zero (free data sources, existing OVH server, existing Cloudflare).
+| `core/` | Config, caching, metrics, rate limiting, middleware, fallback | Infrastructure |
+| `services/` | Service modules with routers and upstream clients | Adding/fixing endpoints |
+| `mcp_server/server.py` | MCP server with 23 tools | Agent discovery changes |
+| `scripts/` | Loaders, deploy, health monitor, start | Operations |

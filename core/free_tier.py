@@ -1,9 +1,9 @@
-"""Free tier: 5 calls per IP per endpoint group per day."""
+"""Free tier: 100 calls per IP per endpoint group per day."""
 
 import time
 from threading import Lock
 
-FREE_CALLS_PER_DAY = 5
+FREE_CALLS_PER_DAY = 100
 
 _usage: dict[str, int] = {}
 _current_day: int = 0

@@ -41,16 +41,21 @@ async def extract_url(url: str) -> dict:
     html = resp.text[:MAX_CONTENT_BYTES * 2]  # readability needs some headroom
 
     # Extract main content using readability (same algo as Firefox Reader View)
-    doc = ReadabilityDocument(html)
-    title = doc.short_title()
-    summary_html = doc.summary()
+    try:
+        doc = ReadabilityDocument(html)
+        title = doc.short_title()
+        summary_html = doc.summary()
 
-    # Convert to clean markdown
-    markdown = markdownify(
-        summary_html,
-        heading_style="ATX",
-        strip=["img", "script", "style", "iframe"],
-    ).strip()
+        # Convert to clean markdown
+        markdown = markdownify(
+            summary_html,
+            heading_style="ATX",
+            strip=["img", "script", "style", "iframe"],
+        ).strip()
+    except Exception:
+        # Readability/markdownify can fail on malformed HTML — return raw text
+        title = None
+        markdown = resp.text[:MAX_CONTENT_BYTES]
 
     # Truncate if still too long
     if len(markdown) > MAX_CONTENT_BYTES:
