@@ -16,7 +16,7 @@ Set your API key as an environment variable:
 export PDG_API_KEY="your-key-here"
 ```
 
-A free tier of 5 calls/day is available without an API key. Purchase credits at <https://pdg.neprovenance.com/billing/plans>.
+A free tier of 100 calls/day is available without an API key. Purchase credits at <https://pdg.neprovenance.com/billing/plans>.
 
 ## Quick start -- single tool
 

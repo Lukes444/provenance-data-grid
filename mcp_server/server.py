@@ -4,7 +4,7 @@ Runs as:
 1. Remote: mounted at /mcp on the FastAPI app (Streamable HTTP transport)
 2. Standalone: `python -m mcp_server` (stdio transport)
 
-5 free calls/day per tool. For more, set PDG_API_KEY env var.
+100 free calls/day per tool. For more, set PDG_API_KEY env var.
 Buy credits at https://pdg.neprovenance.com/billing/plans
 """
 

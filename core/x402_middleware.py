@@ -3,7 +3,7 @@
 Payment priority:
 1. API key (X-API-Key header) → validate, debit credit, serve data
 2. x402 payment header → SDK verifies on-chain payment, serve data
-3. Free tier (5 calls/day per IP per endpoint group) → serve data with headers
+3. Free tier (100 calls/day per IP per endpoint group) → serve data with headers
 4. Enriched 402 → description, sample, price, payment instructions
 """
 
@@ -206,7 +206,7 @@ def _enriched_402_response(request: Request, path: str, original_response=None) 
         "sample_response": info.get("example", {}),
         "free_tier": {
             "remaining_today": free_left,
-            "limit_per_day": 5,
+            "limit_per_day": 100,
             "note": "Free calls reset daily at midnight UTC" if free_left == 0 else f"You have {free_left} free calls left today for this endpoint group",
         },
         "payment_options": {
