@@ -183,6 +183,19 @@ def _get_endpoint_info(path: str) -> dict:
     return {"description": "Data endpoint", "example": {}}
 
 
+def _get_client_ip(request: Request) -> str:
+    """Get real client IP, preferring Cloudflare/proxy headers."""
+    # CF-Connecting-IP is set by Cloudflare Tunnel
+    ip = request.headers.get("cf-connecting-ip")
+    if ip:
+        return ip.strip()
+    # Standard proxy header
+    forwarded = request.headers.get("x-forwarded-for")
+    if forwarded:
+        return forwarded.split(",")[0].strip()
+    return request.client.host if request.client else "unknown"
+
+
 def _extract_api_key(request: Request) -> str:
     """Extract API key from X-API-Key header or Bearer token."""
     key = request.headers.get("x-api-key", "")
@@ -204,7 +217,7 @@ def _enriched_402_response(request: Request, path: str, original_response=None) 
     svc_ep = _get_service_and_endpoint(path)
     price_usd = get_pricing(*svc_ep) if svc_ep else 0.01
     info = _get_endpoint_info(path)
-    client_ip = request.client.host if request.client else "unknown"
+    client_ip = _get_client_ip(request)
     free_left = get_free_remaining(client_ip, path)
 
     # Log the 402 for conversion tracking
@@ -575,7 +588,7 @@ def create_x402_middleware():
                 return await call_next(request)
 
         # --- 3. Free tier check ---
-        client_ip = request.client.host if request.client else "unknown"
+        client_ip = _get_client_ip(request)
         free_ok, remaining = check_free_tier(client_ip, path)
         if free_ok:
             response = await call_next(request)
