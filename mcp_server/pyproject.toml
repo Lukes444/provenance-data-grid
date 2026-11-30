@@ -4,15 +4,21 @@ build-backend = "hatchling.build"
 
 [project]
 name = "pdg-mcp"
-version = "0.2.1"
+version = "0.2.2"
 description = "MCP server for Provenance Data Grid — 25 compliance & data tools for AI agents"
 readme = "README.md"
 license = "MIT"
 requires-python = ">=3.10"
 dependencies = ["mcp>=2.0", "httpx>=0.25"]
 
+[tool.hatch.build]
+exclude = [".gitignore", "dist/", "__pycache__/"]
+
 [tool.hatch.build.targets.wheel]
 packages = ["."]
+
+[tool.hatch.build.targets.wheel.sources]
+"." = "mcp_server"
 
 [project.scripts]
 pdg-mcp = "mcp_server.__main__:main_sync"
