@@ -1,5 +1,6 @@
 """Fleet — Agent Payment Infrastructure. Main FastAPI application."""
 
+import re
 import time
 from contextlib import asynccontextmanager
 
@@ -60,6 +61,50 @@ async def x402_payment(request: Request, call_next):
     return await _x402_mw(request, call_next)
 
 
+# --- Template placeholder & bad-path guard ---
+# MCP directory crawlers send literal :symbol, {cik}, %3Avar1 etc.
+# Catch these early so they never hit upstream APIs or cause 500s.
+
+_PLACEHOLDER_RE = re.compile(r"(?:^|/)(?::|%3[Aa])(\w+)")
+_BRACES_RE = re.compile(r"(?:^|/)(?:\{|%7[Bb])(\w+)(?:\}|%7[Dd])")
+
+# Correct usage examples for each route prefix
+_ROUTE_EXAMPLES = {
+    "price/crypto": {"path": "/price/crypto/btc", "description": "Crypto price by symbol", "params": "symbol (e.g. btc, eth, sol)"},
+    "price/verified/crypto": {"path": "/price/verified/crypto/btc", "description": "Verified crypto price (3-source)", "params": "symbol (e.g. btc, eth)"},
+    "price/stock": {"path": "/price/stock/AAPL", "description": "Stock quote by ticker", "params": "ticker (e.g. AAPL, MSFT, GOOGL)"},
+    "weather": {"path": "/weather/42.36,-71.06", "description": "Weather by lat,lon", "params": "coordinates as lat,lon (e.g. 42.36,-71.06)"},
+    "weather-us": {"path": "/weather-us/42.36,-71.06", "description": "US weather (NWS) by lat,lon", "params": "coordinates as lat,lon (e.g. 42.36,-71.06)"},
+    "company": {"path": "/company/320193", "description": "SEC company by CIK number", "params": "CIK number (e.g. 320193 for Apple)"},
+    "chain/balance": {"path": "/chain/balance/0x742d35Cc6634C0532925a3b844Bc9e7595f2bD18", "description": "Wallet balance", "params": "0x address (40 hex chars)"},
+    "chain/tx": {"path": "/chain/tx/0x1234...abcd", "description": "Transaction lookup", "params": "0x tx hash (64 hex chars)"},
+    "market/quote": {"path": "/market/quote/12345", "description": "Prediction market quote", "params": "market_id (numeric or alphanumeric)"},
+    "news": {"path": "/news/search?q=bitcoin", "description": "News search", "note": "Use /news/search?q=... or /news/headlines?topic=BUSINESS"},
+    "provider": {"path": "/provider/search?name=smith", "description": "Healthcare provider search", "note": "Use /provider/search?name=... or /provider/at-address?address=...&city=...&state=..."},
+    "intelligence": {"path": "/intelligence/entity?name=Acme+Corp", "description": "Entity intelligence report", "note": "Use /intelligence/entity?name=..."},
+    "sanctions": {"path": "/sanctions/screen?name=John+Smith", "description": "OFAC sanctions screening"},
+    "entity": {"path": "/entity/search?name=Acme+Corp", "description": "Business entity search"},
+    "compliance": {"path": "/compliance/screen?name=Acme+Corp", "description": "Compound compliance check"},
+    "broker": {"path": "/broker/search?name=Smith", "description": "FINRA BrokerCheck search"},
+    "recall": {"path": "/recall/search?type=drug&query=pfizer", "description": "FDA recall search"},
+    "web": {"path": "/web/extract?url=https://example.com", "description": "Web extract or search"},
+    "chain/gas": {"path": "/chain/gas", "description": "Current gas price"},
+    "market/search": {"path": "/market/search?q=election", "description": "Prediction market search"},
+}
+
+
+def _find_route_example(path: str) -> dict | None:
+    """Find the best matching route example for a path."""
+    clean = path.strip("/")
+    # Try progressively shorter prefixes
+    parts = clean.split("/")
+    for length in range(min(len(parts), 3), 0, -1):
+        key = "/".join(parts[:length])
+        if key in _ROUTE_EXAMPLES:
+            return _ROUTE_EXAMPLES[key]
+    return None
+
+
 # --- Mount service routers ---
 
 if is_service_enabled("market_data"):
@@ -86,6 +131,59 @@ if is_service_enabled("prediction_markets"):
 from services.billing.router import router as billing_router
 app.include_router(billing_router)
 
+
+
+# --- /pricing endpoint (crawlers expect this) ---
+
+@app.get("/pricing", include_in_schema=False)
+async def pricing():
+    """Pricing info — crawlers hit this expecting a pricing page."""
+    from core.config import get_pricing
+    return {
+        "name": "Provenance Data Grid",
+        "pricing_model": "pay-per-call",
+        "free_tier": {
+            "calls_per_day": 100,
+            "per_ip_per_endpoint_group": True,
+            "no_auth_required": True,
+        },
+        "instant_trial": {
+            "description": "Get 100 free API calls instantly — no email, no signup",
+            "method": "POST",
+            "url": "https://pdg.neprovenance.com/billing/trial/instant",
+            "body": None,
+        },
+        "plans": {
+            "starter": {"credits": 1000, "price": "$5", "per_call": "$0.005"},
+            "growth": {"credits": 10000, "price": "$40", "per_call": "$0.004"},
+            "scale": {"credits": 100000, "price": "$300", "per_call": "$0.003"},
+        },
+        "purchase_url": "https://pdg.neprovenance.com/billing/plans",
+        "x402": {
+            "description": "On-chain USDC payments per call (for crypto-native agents)",
+            "network": "Base (eip155:8453)",
+            "asset": "USDC",
+        },
+        "endpoints": {
+            "compliance": {
+                "/sanctions/screen": {"price": get_pricing("entity_verify", "sanctions"), "description": "OFAC SDN screening (19,596 entries)"},
+                "/compliance/screen": {"price": get_pricing("entity_verify", "compliance"), "description": "OFAC + LEIE + SAM.gov debarment"},
+                "/broker/search": {"price": get_pricing("entity_verify", "broker"), "description": "FINRA BrokerCheck (275K+ brokers)"},
+                "/recall/search": {"price": get_pricing("entity_verify", "recall"), "description": "FDA drug/device recalls"},
+                "/provider/search": {"price": get_pricing("entity_verify", "provider"), "description": "9.89M healthcare providers"},
+                "/company/{cik}": {"price": get_pricing("entity_verify", "search"), "description": "SEC company details"},
+                "/company/{cik}/financials": {"price": get_pricing("entity_verify", "officers"), "description": "SEC financials (XBRL)"},
+                "/intelligence/entity": {"price": get_pricing("entity_verify", "intelligence"), "description": "Cross-source entity intelligence"},
+            },
+            "market_data": {
+                "/price/crypto/{symbol}": {"price": get_pricing("market_data", "crypto"), "description": "Crypto price"},
+                "/price/stock/{ticker}": {"price": get_pricing("market_data", "stock"), "description": "Stock quote"},
+                "/weather/{lat,lon}": {"price": get_pricing("market_data", "weather"), "description": "Weather + 48h forecast"},
+                "/chain/gas": {"price": get_pricing("chain_reads", "gas"), "description": "Gas price"},
+            },
+        },
+        "docs": "https://pdg.neprovenance.com/docs",
+    }
 
 
 # --- Trust page + static assets ---
@@ -574,6 +672,61 @@ async def dashboard(request: Request, key: str = ""):
     # Set auth cookie so they don't need the key param every time
     if key == settings.dashboard_key:
         response.set_cookie("pdg_dash", key, httponly=True, secure=True, max_age=86400 * 30, samesite="strict")
+    return response
+
+
+@app.middleware("http")
+async def guard_template_placeholders(request: Request, call_next):
+    """Catch template placeholder URLs from MCP crawlers and return helpful 400s.
+    Crawlers send :symbol, {cik}, %3Avar1 as literal path params."""
+    path = request.url.path
+
+    if _PLACEHOLDER_RE.search(path) or _BRACES_RE.search(path):
+        example = _find_route_example(path)
+        content = {
+            "error": "invalid_parameter",
+            "message": (
+                f"The URL contains a template placeholder instead of a real value. "
+                f"Replace the placeholder with an actual parameter."
+            ),
+            "requested_path": path,
+        }
+        if example:
+            content["correct_usage"] = {
+                "example_url": f"https://pdg.neprovenance.com{example['path']}",
+                "description": example["description"],
+            }
+            if "params" in example:
+                content["correct_usage"]["expected_parameter"] = example["params"]
+            if "note" in example:
+                content["correct_usage"]["note"] = example["note"]
+        content["quick_start"] = {
+            "message": "Get instant API access: POST /billing/trial/instant (no body needed) → returns api_key → use as X-API-Key header",
+            "docs": "https://pdg.neprovenance.com/docs",
+            "all_endpoints": "https://pdg.neprovenance.com/openapi.json",
+        }
+        return ORJSONResponse(status_code=400, content=content)
+
+    # Let the request through; intercept 404s to add helpful suggestions
+    response = await call_next(request)
+
+    if response.status_code == 404 and path not in ("/favicon.ico",):
+        example = _find_route_example(path)
+        if example:
+            content = {
+                "error": "not_found",
+                "message": f"No endpoint at {path}.",
+                "did_you_mean": {
+                    "url": f"https://pdg.neprovenance.com{example['path']}",
+                    "description": example["description"],
+                },
+            }
+            if "note" in example:
+                content["did_you_mean"]["note"] = example["note"]
+            content["quick_start"] = "POST https://pdg.neprovenance.com/billing/trial/instant (no body) → get api_key → use as X-API-Key header"
+            content["docs"] = "https://pdg.neprovenance.com/docs"
+            return ORJSONResponse(status_code=404, content=content)
+
     return response
 
 

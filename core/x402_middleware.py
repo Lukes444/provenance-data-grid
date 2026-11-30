@@ -27,6 +27,7 @@ FREE_PATHS = {
     "/.well-known/agent-card.json", "/robots.txt",
     "/billing/plans", "/billing/checkout", "/billing/webhook",
     "/billing/success", "/billing/balance", "/billing/trial", "/billing/trial/instant",
+    "/pricing",
 }
 
 
