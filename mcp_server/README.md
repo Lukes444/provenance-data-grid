@@ -1,6 +1,6 @@
 # pdg-mcp — Provenance Data Grid MCP Server
 
-mcp-name: io.github.lukes444/provenance-data-grid
+mcp-name: io.github.Lukes444/provenance-data-grid
 
 Compliance and entity intelligence tools for AI agents via the Model Context Protocol. OFAC sanctions screening, OIG LEIE exclusions, FINRA BrokerCheck, FDA recalls, 9.89M healthcare provider lookup, SEC filings, business entity search, plus market data, weather, and more. 25 tools. Works with Claude Desktop, Cursor, Windsurf, and any MCP-compatible client.
 
