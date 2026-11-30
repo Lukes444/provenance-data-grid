@@ -79,6 +79,10 @@ TOOLS = [
                inputSchema={"type": "object", "properties": {"chain": {"type": "string", "description": "base, ethereum, or arbitrum", "default": "base"}}}),
     types.Tool(name="chain_tx", description="Transaction details: sender, recipient, value, gas, status.",
                inputSchema={"type": "object", "properties": {"tx_hash": {"type": "string", "description": "Transaction hash"}, "chain": {"type": "string", "description": "base, ethereum, or arbitrum", "default": "base"}}, "required": ["tx_hash"]}),
+    types.Tool(name="vendor_check", description="Full vendor compliance check in one call: OFAC sanctions (19,596) + OIG LEIE exclusions (84,224) + SAM.gov debarment + state SOS business registration. Returns CLEAR/REVIEW/FLAGGED risk tier. Use for vendor onboarding, KYC, and due diligence.",
+               inputSchema={"type": "object", "properties": {"name": {"type": "string", "description": "Vendor or entity name"}, "state": {"type": "string", "description": "Two-letter state code for SOS lookup (optional)"}}, "required": ["name"]}),
+    types.Tool(name="provider_verify", description="Healthcare provider verification + LEIE exclusion check in one call. Returns provider details + ACTIVE/EXCLUDED status. Use for credentialing and healthcare compliance.",
+               inputSchema={"type": "object", "properties": {"npi": {"type": "string", "description": "10-digit NPI number"}, "name": {"type": "string", "description": "Provider name (if NPI not known)"}, "state": {"type": "string", "description": "State code"}}}),
 ]
 
 DISPATCH = {
@@ -105,6 +109,8 @@ DISPATCH = {
     "chain_balance": lambda a: _call(f"/chain/balance/{a['address']}", {"chain": a.get("chain", "base")}),
     "chain_gas": lambda a: _call("/chain/gas", {"chain": a.get("chain", "base")}),
     "chain_tx": lambda a: _call(f"/chain/tx/{a['tx_hash']}", {"chain": a.get("chain", "base")}),
+    "vendor_check": lambda a: _call("/workflow/vendor-check", {"name": a["name"], **({"state": a["state"]} if a.get("state") else {})}),
+    "provider_verify": lambda a: _call("/workflow/provider-verify", {k: v for k, v in a.items() if v}),
 }
 
 

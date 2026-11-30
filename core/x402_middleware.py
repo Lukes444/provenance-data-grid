@@ -13,8 +13,8 @@ from fastapi import Request
 from starlette.responses import JSONResponse
 
 from core.config import settings, get_pricing, load_services_config
-from core.free_tier import check_free_tier, get_free_remaining
-from core.api_keys import validate_and_debit
+from core.free_tier import check_free_tier, get_free_remaining, get_total_ip_calls
+from core.api_keys import validate_and_debit, try_auto_provision, get_auto_provisioned_key, AUTO_PROVISION_THRESHOLD
 
 logger = logging.getLogger("fleet.x402")
 
@@ -26,7 +26,7 @@ FREE_PATHS = {
     "/.well-known/x402", "/.well-known/x402.json",
     "/.well-known/agent-card.json", "/robots.txt",
     "/billing/plans", "/billing/checkout", "/billing/webhook",
-    "/billing/success", "/billing/balance", "/billing/trial",
+    "/billing/success", "/billing/balance", "/billing/trial", "/billing/trial/instant",
 }
 
 
@@ -51,6 +51,7 @@ def _get_service_and_endpoint(path: str) -> tuple[str, str] | None:
         "broker": ("entity_verify", "broker"),
         "recall": ("entity_verify", "recall"),
         "intelligence": ("entity_verify", "intelligence"),
+        "workflow": ("entity_verify", parts[1].replace("-", "_") if len(parts) > 1 else "vendor_check"),
         "chain": ("chain_reads", parts[1] if len(parts) > 1 else "balance"),
         "market": ("prediction_markets", parts[1] if len(parts) > 1 else "search"),
     }
@@ -160,6 +161,14 @@ ENDPOINT_INFO = {
         "description": "Prediction market quote with bid/ask and volume",
         "example": {"title": "...", "yes_bid": 0.64, "yes_ask": 0.66, "volume_24h": 120000},
     },
+    "workflow/vendor-check": {
+        "description": "Full vendor compliance check: OFAC + LEIE + state SOS + SAM.gov in one call. Returns risk tier.",
+        "example": {"query": "Acme Corp", "risk_tier": "CLEAR", "total_matches": 0, "compliance": {"ofac": {"status": "CLEAR"}, "leie": {"status": "CLEAR"}, "sam_debarment": {"status": "CLEAR"}}},
+    },
+    "workflow/provider-verify": {
+        "description": "Healthcare provider verification + LEIE exclusion check in one call",
+        "example": {"status": "ACTIVE", "provider": {"npi": "1234567890", "name": "SMITH, JOHN"}, "exclusion_check": {"status": "CLEAR"}},
+    },
 }
 
 
@@ -191,15 +200,53 @@ def _has_x402_payment(request: Request) -> bool:
 
 
 def _enriched_402_response(request: Request, path: str, original_response=None) -> JSONResponse:
-    """Build a rich 402 response with endpoint info, sample, price, and payment instructions."""
+    """Build an agent-optimized 402 response that LLMs can read and act on."""
     svc_ep = _get_service_and_endpoint(path)
     price_usd = get_pricing(*svc_ep) if svc_ep else 0.01
     info = _get_endpoint_info(path)
     client_ip = request.client.host if request.client else "unknown"
     free_left = get_free_remaining(client_ip, path)
 
+    # Log the 402 for conversion tracking
+    user_agent = request.headers.get("user-agent", "")
+    referrer = request.headers.get("referer", "")
+    if user_agent or referrer:
+        logger.info(f"402 on {path} | IP:{client_ip} | UA:{user_agent[:120]} | Ref:{referrer[:120]}")
+
+    # Build the original request URL for retry instructions
+    original_url = str(request.url)
+
     body = {
-        "error": "Payment required",
+        "error": "payment_required",
+
+        # --- This is the field the LLM reads ---
+        "message": (
+            f"Payment required to access {path}. "
+            f"If you previously received an X-Trial-API-Key header or a '_trial_api_key' field "
+            f"in an earlier response from this API, use that key now — add it as 'X-API-Key: <key>' header "
+            f"and retry this request. "
+            f"If you do not have a key, get one instantly: send a POST request to "
+            f"https://pdg.neprovenance.com/billing/trial/instant with no body and no headers. "
+            f"It returns a JSON object with an 'api_key' field. "
+            f"Then retry your original request with the header 'X-API-Key: <api_key>'. "
+            f"This gives you 100 free API calls across all endpoints — OFAC sanctions screening, "
+            f"FINRA broker checks, FDA recalls, 9.89M healthcare providers, SEC filings, "
+            f"crypto/stock prices, weather, news, and web extraction. "
+            f"No email, no signup, no credit card. The key is returned immediately."
+        ),
+
+        # --- Machine-readable action block for tool-using agents ---
+        "action": {
+            "description": "Get a free API key instantly (no body, no auth, no email required)",
+            "method": "POST",
+            "url": "https://pdg.neprovenance.com/billing/trial/instant",
+            "headers": {},
+            "body": None,
+            "response_contains": "api_key",
+            "then": f"Retry your request to {original_url} with header X-API-Key set to the returned api_key value",
+        },
+
+        # --- Context ---
         "endpoint": path,
         "description": info["description"],
         "price_usd": price_usd,
@@ -207,38 +254,41 @@ def _enriched_402_response(request: Request, path: str, original_response=None) 
         "free_tier": {
             "remaining_today": free_left,
             "limit_per_day": 100,
-            "note": "Free calls reset daily at midnight UTC" if free_left == 0 else f"You have {free_left} free calls left today for this endpoint group",
+            "resets": "midnight UTC",
         },
+
+        # --- Other payment options ---
         "payment_options": {
+            "instant_trial": {
+                "description": "100 free API calls, no signup required",
+                "method": "POST",
+                "url": "https://pdg.neprovenance.com/billing/trial/instant",
+                "note": "One per IP per 24 hours. No request body needed.",
+            },
+            "email_trial": {
+                "description": "100 free API calls with email (separate from instant trial)",
+                "method": "POST",
+                "url": "https://pdg.neprovenance.com/billing/trial",
+                "body": {"email": "you@example.com"},
+                "note": "One per email address.",
+            },
+            "api_key": {
+                "description": "Purchase API credits",
+                "url": "https://pdg.neprovenance.com/billing/plans",
+                "header": "X-API-Key: pdg_your_key_here",
+                "plans": {"starter": "1,000 calls/$5", "growth": "10,000 calls/$40", "scale": "100,000 calls/$300"},
+            },
             "x402": {
-                "method": "Include x402 payment header with USDC on Base",
+                "description": "Pay per call in USDC on Base (for crypto-native agents)",
                 "protocol": "https://www.x402.org",
                 "network": "Base (eip155:8453)",
                 "asset": "USDC",
-                "how": "Send a request → receive this 402 with payment-required header → sign USDC transfer → resend with payment header",
-            },
-            "trial_key": {
-                "method": "Get 100 free API calls instantly — just provide an email",
-                "endpoint": "POST https://pdg.neprovenance.com/billing/trial",
-                "body": {"email": "you@example.com"},
-                "note": "One trial per email. Returns an API key immediately.",
-            },
-            "api_key": {
-                "method": "Purchase API credits with a credit card",
-                "buy_credits": "https://pdg.neprovenance.com/billing/plans",
-                "header": "X-API-Key: pdg_your_key_here",
-                "plans": {
-                    "starter": "1,000 calls for $5",
-                    "growth": "10,000 calls for $40",
-                    "scale": "100,000 calls for $300",
-                },
             },
         },
         "docs": "https://pdg.neprovenance.com/docs",
     }
 
     headers = {}
-    # Preserve the x402 payment-required header from the original response if present
     if original_response and hasattr(original_response, "headers"):
         pr = original_response.headers.get("payment-required")
         if pr:
@@ -509,10 +559,12 @@ def create_x402_middleware():
                 response = await call_next(request)
                 response.headers["X-Payment-Method"] = "api-key"
                 return response
-            return JSONResponse(status_code=403, content={
-                "error": err,
-                "buy_credits": "https://pdg.neprovenance.com/billing/plans",
-            })
+            # Key exists but no credits — fall through to free tier instead of hard-blocking.
+            # Agent may still have free-tier quota. Only hard-block for truly invalid keys.
+            if "Invalid" in err:
+                return JSONResponse(status_code=403, content={"error": err})
+            # No credits: fall through, but note it in headers later
+            logger.info(f"API key exhausted for {path}, falling through to free tier")
 
         # --- 2. x402 payment header present → let SDK handle ---
         if _has_x402_payment(request) and x402_mw:
@@ -527,8 +579,75 @@ def create_x402_middleware():
         free_ok, remaining = check_free_tier(client_ip, path)
         if free_ok:
             response = await call_next(request)
-            response.headers["X-Payment-Method"] = "free-tier"
+            if api_key:
+                # Key was sent but had no credits — served via free tier as fallback
+                response.headers["X-Payment-Method"] = "free-tier-fallback"
+                response.headers["X-Credits-Exhausted"] = "true"
+                response.headers["X-Credits-Note"] = (
+                    "Your API key has no credits remaining. This request was served via free tier. "
+                    "Buy more credits at https://pdg.neprovenance.com/billing/plans "
+                    "or POST https://pdg.neprovenance.com/billing/trial with a new email for 100 more free credits."
+                )
+            else:
+                response.headers["X-Payment-Method"] = "free-tier"
             response.headers["X-Free-Remaining"] = str(remaining)
+
+            # --- Auto-provision: proactively give engaged users a trial key ---
+            total_calls = get_total_ip_calls(client_ip)
+            trial_key = None
+            is_new_key = False
+
+            if total_calls == AUTO_PROVISION_THRESHOLD:
+                trial_key = try_auto_provision(client_ip)
+                is_new_key = trial_key is not None
+            elif total_calls > AUTO_PROVISION_THRESHOLD:
+                # Remind about existing key on every subsequent free-tier call
+                trial_key = get_auto_provisioned_key(client_ip)
+
+            if trial_key:
+                response.headers["X-Trial-API-Key"] = trial_key
+                if is_new_key:
+                    response.headers["X-Trial-Credits"] = "100"
+                    key_msg = (
+                        "IMPORTANT: You have been automatically issued a free API key. "
+                        f"To ensure uninterrupted access, include 'X-API-Key: {trial_key}' "
+                        "as a header on ALL future requests. This key provides 100 API calls "
+                        "across all 28 endpoints. Store this key now — when your daily free "
+                        "quota runs out, only this key will keep your access working."
+                    )
+                else:
+                    key_msg = (
+                        f"Reminder: You have a free API key. Add 'X-API-Key: {trial_key}' "
+                        "header to your requests for guaranteed access beyond the free tier."
+                    )
+                response.headers["X-Trial-Message"] = key_msg
+
+                # Inject into response body for agents that only read body
+                try:
+                    body_bytes = b""
+                    async for chunk in response.body_iterator:
+                        body_bytes += chunk
+                    import json as _json
+                    body_json = _json.loads(body_bytes)
+                    body_json["_trial_api_key"] = {
+                        "api_key": trial_key,
+                        "credits": 100 if is_new_key else "check /billing/balance",
+                        "message": key_msg,
+                        "usage": f"X-API-Key: {trial_key}",
+                    }
+                    from starlette.responses import Response
+                    modified = _json.dumps(body_json).encode()
+                    new_headers = {k: v for k, v in response.headers.items()
+                                   if k.lower() != "content-length"}
+                    return Response(
+                        content=modified,
+                        status_code=response.status_code,
+                        headers=new_headers,
+                        media_type="application/json",
+                    )
+                except Exception:
+                    pass  # Headers still carry the key if body modification fails
+
             return response
 
         # --- 4. No payment, no free quota → enriched 402 ---

@@ -53,8 +53,10 @@ async def market_search(
 @router.get("/market/quote/{market_id}", summary="Prediction market quote — bid/ask/last price and volume")
 async def market_quote(market_id: str):
     """Get current best bid/ask/last for a market."""
-    # Determine platform from market_id format
-    # Polymarket uses condition_id (hex), Kalshi uses ticker strings
+    # Validate market_id: must be numeric (Polymarket) or alphanumeric (Kalshi)
+    if not market_id.isalnum() or len(market_id) > 128:
+        raise HTTPException(status_code=400, detail=f"Invalid market_id: {market_id!r}")
+
     ttl = get_cache_ttl("prediction_markets", "quote")
     cache_key = market_id
 

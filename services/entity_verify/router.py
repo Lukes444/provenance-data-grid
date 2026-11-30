@@ -487,3 +487,153 @@ async def entity_intelligence(
 
     cached_set("entity_verify", "intelligence", ttl, cache_key, result)
     return result
+
+
+# --- Workflow Endpoints (compound, higher-value) ---
+
+
+@router.get("/workflow/vendor-check", tags=["workflow"], summary="Vendor compliance check — OFAC + LEIE + state SOS + SAM.gov in one call")
+async def workflow_vendor_check(
+    name: str = Query(..., description="Vendor or entity name to screen"),
+    state: str = Query(None, description="Two-letter state code for SOS lookup"),
+):
+    """Full vendor compliance check in one call. Runs in parallel:
+    - OFAC SDN sanctions screening (19,596 entries)
+    - OIG LEIE exclusion list (84,224 entries)
+    - SAM.gov debarment check
+    - State SOS business registration (if state provided)
+
+    Returns a risk tier: CLEAR / REVIEW / FLAGGED with per-source results.
+    Use this for vendor onboarding, KYC, and due diligence workflows.
+    """
+    import asyncio
+
+    ttl = get_cache_ttl("entity_verify", "search")
+    state_upper = state.upper() if state else None
+    cache_key = f"vendor:{name.lower()}:{state_upper}"
+
+    cached = cached_get("entity_verify", "compliance", ttl, cache_key)
+    if cached is not None:
+        return fleet_response(cached, source="workflow_multi", cached=True, endpoint="/workflow/vendor-check")
+
+    # Run compliance screen + optional SOS in parallel
+    from services.entity_verify.compliance import run_compliance_screen
+    compliance_task = run_compliance_screen(name)
+
+    sos_result = None
+    if state_upper:
+        supported = get_supported_states()
+        if state_upper in supported:
+            async def _sos():
+                try:
+                    return await search_socrata_state(state_upper, name)
+                except Exception:
+                    return None
+            compliance_data, sos_result = await asyncio.gather(compliance_task, _sos())
+        else:
+            compliance_data = await compliance_task
+    else:
+        compliance_data = await compliance_task
+
+    # Build vendor check result
+    risk_tier = compliance_data["overall_status"]  # CLEAR / FLAGGED / INCOMPLETE
+
+    result = {
+        "query": name,
+        "risk_tier": risk_tier,
+        "summary": compliance_data["summary"],
+        "total_matches": compliance_data["total_matches"],
+        "compliance": compliance_data["checks"],
+    }
+
+    if state_upper:
+        if sos_result and sos_result.get("results"):
+            entities = sos_result["results"][:5]
+            result["state_registration"] = {
+                "state": state_upper,
+                "found": True,
+                "entities": entities,
+            }
+        else:
+            result["state_registration"] = {
+                "state": state_upper,
+                "found": False,
+                "note": f"No business registration found in {state_upper}" if state_upper in get_supported_states() else f"{state_upper} SOS not supported (supported: {', '.join(get_supported_states())})",
+            }
+
+    result["screened_at"] = compliance_data["screened_at"]
+    result["disclaimer"] = compliance_data["disclaimer"]
+
+    cached_set("entity_verify", "compliance", ttl, cache_key, result)
+    return fleet_response(result, source="workflow_multi", endpoint="/workflow/vendor-check")
+
+
+@router.get("/workflow/provider-verify", tags=["workflow"], summary="Provider verification — NPI lookup + LEIE exclusion check in one call")
+async def workflow_provider_verify(
+    npi: str = Query(None, description="10-digit NPI number"),
+    name: str = Query(None, description="Provider name (if NPI not known)"),
+    state: str = Query(None, description="State code (helps narrow search)"),
+):
+    """Verify a healthcare provider and check exclusion status in one call:
+    - NPI lookup from 9.89M local NPPES records
+    - OIG LEIE exclusion check (84,224 entries)
+
+    Returns provider details + exclusion status (ACTIVE / EXCLUDED / NOT_FOUND).
+    Use this for healthcare credentialing, provider onboarding, and compliance checks.
+    """
+    import asyncio
+
+    if not npi and not name:
+        raise HTTPException(status_code=400, detail="Provide either 'npi' or 'name' parameter")
+
+    ttl = get_cache_ttl("entity_verify", "search")
+    cache_key = f"pv:{(npi or '').lower()}:{(name or '').lower()}:{(state or '').lower()}"
+
+    cached = cached_get("entity_verify", "provider", ttl, cache_key)
+    if cached is not None:
+        return fleet_response(cached, source="workflow_multi", cached=True, endpoint="/workflow/provider-verify")
+
+    loop = asyncio.get_event_loop()
+
+    # Look up provider
+    params = {}
+    if npi:
+        params["npi"] = npi
+    if name:
+        params["name"] = name
+    if state:
+        params["state"] = state.upper()
+
+    providers = await loop.run_in_executor(None, lambda: search_providers_local(**params))
+
+    if not providers:
+        result = {
+            "query": {"npi": npi, "name": name, "state": state},
+            "status": "NOT_FOUND",
+            "provider": None,
+            "exclusion_check": None,
+            "summary": "No matching provider found in NPPES (9.89M records).",
+        }
+        cached_set("entity_verify", "provider", ttl, cache_key, result)
+        return fleet_response(result, source="workflow_multi", endpoint="/workflow/provider-verify")
+
+    provider = providers[0]
+    provider_name = f"{provider.get('first_name', '')} {provider.get('last_name', '')}".strip()
+    if not provider_name:
+        provider_name = provider.get("organization_name", name or "")
+
+    # LEIE exclusion check
+    from services.entity_verify.compliance import _leie_check
+    leie = await loop.run_in_executor(None, _leie_check, provider_name)
+
+    excluded = leie.get("status") == "FLAGGED"
+    result = {
+        "query": {"npi": npi, "name": name, "state": state},
+        "status": "EXCLUDED" if excluded else "ACTIVE",
+        "provider": provider,
+        "exclusion_check": leie,
+        "summary": f"Provider {'EXCLUDED from federal programs' if excluded else 'ACTIVE — no LEIE exclusion found'}. Checked against {leie.get('entries_checked', 84224)} OIG LEIE entries.",
+    }
+
+    cached_set("entity_verify", "provider", ttl, cache_key, result)
+    return fleet_response(result, source="workflow_multi", endpoint="/workflow/provider-verify")

@@ -1,0 +1,22 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.lukes444/provenance-data-grid",
+  "title": "Provenance Data Grid",
+  "description": "Compliance screening & entity data: OFAC, LEIE, FINRA, FDA, NPI, SEC via MCP.",
+  "version": "0.2.0",
+  "repository": {
+    "url": "https://github.com/Lukes444/provenance-data-grid",
+    "source": "github"
+  },
+  "websiteUrl": "https://pdg.neprovenance.com",
+  "packages": [
+    {
+      "registryType": "pypi",
+      "identifier": "pdg-mcp",
+      "version": "0.2.0",
+      "transport": {
+        "type": "stdio"
+      }
+    }
+  ]
+}
