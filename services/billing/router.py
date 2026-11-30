@@ -152,7 +152,12 @@ async def plans_page():
 @router.post("/trial/instant")
 async def create_instant_trial(request: Request):
     """Get an API key instantly. No email, no signup, no body needed. One per IP per 24h."""
-    client_ip = request.client.host if request.client else "unknown"
+    # Prefer Cloudflare/proxy headers for real client IP
+    client_ip = (
+        request.headers.get("cf-connecting-ip")
+        or (request.headers.get("x-forwarded-for", "").split(",")[0].strip())
+        or (request.client.host if request.client else "unknown")
+    )
 
     key, err = provision_instant_trial(client_ip)
     if err:
