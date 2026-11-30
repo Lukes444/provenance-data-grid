@@ -28,6 +28,8 @@ pricing:
     broker: 0.005           # FINRA BrokerCheck search
     recall: 0.005           # FDA drug/device recall search
     provider: 0.005
+    vendor_check: 0.03       # workflow: OFAC + LEIE + SOS + SAM compound
+    provider_verify: 0.02    # workflow: NPI + LEIE compound
   market_data:
     crypto: 0.002
     verified_crypto: 0.01   # premium: 3-source consensus with signing

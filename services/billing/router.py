@@ -7,7 +7,7 @@ from fastapi import APIRouter, Request
 from fastapi.responses import HTMLResponse, JSONResponse
 
 from core.config import settings
-from core.api_keys import provision_key, provision_trial_key, get_key_info, init_api_keys_table, TRIAL_CREDITS
+from core.api_keys import provision_key, provision_trial_key, provision_instant_trial, get_key_info, init_api_keys_table, TRIAL_CREDITS
 
 logger = logging.getLogger("fleet.billing")
 
@@ -147,6 +147,35 @@ async def plans_page():
 </div>
 <footer><div class="w">Provenance Data Grid &middot; New England Provenance LLC</div></footer>
 </body></html>""")
+
+
+@router.post("/trial/instant")
+async def create_instant_trial(request: Request):
+    """Get an API key instantly. No email, no signup, no body needed. One per IP per 24h."""
+    client_ip = request.client.host if request.client else "unknown"
+
+    key, err = provision_instant_trial(client_ip)
+    if err:
+        status = 429 if "already" in err or "Too many" in err else 500
+        return JSONResponse(status_code=status, content={
+            "error": err,
+            "alternatives": {
+                "email_trial": "POST /billing/trial with {\"email\": \"you@example.com\"} for another 100-credit key",
+                "buy_credits": "https://pdg.neprovenance.com/billing/plans",
+            },
+        })
+
+    return {
+        "api_key": key,
+        "credits": TRIAL_CREDITS,
+        "usage": {
+            "header": "X-API-Key",
+            "example": f'curl -H "X-API-Key: {key}" https://pdg.neprovenance.com/sanctions/screen?name=test',
+        },
+        "message": f"Your API key is ready. Add 'X-API-Key: {key}' as a header to all requests. You have {TRIAL_CREDITS} credits that work on any endpoint. When credits run out, buy more at /billing/plans.",
+        "balance_check": "GET /billing/balance with your X-API-Key header",
+        "buy_more": "https://pdg.neprovenance.com/billing/plans",
+    }
 
 
 @router.post("/trial")

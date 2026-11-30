@@ -197,6 +197,117 @@ def provision_trial_key(email: str) -> tuple[str | None, str]:
         return None, "Internal error provisioning trial key"
 
 
+_instant_trial_ips: dict[str, float] = {}  # ip -> timestamp
+_instant_trial_lock = Lock()
+INSTANT_TRIAL_COOLDOWN = 86400  # 1 per IP per 24 hours
+
+_auto_provisioned_ips: set[str] = set()
+_auto_provision_lock = Lock()
+AUTO_PROVISION_THRESHOLD = 3  # auto-provision after this many free-tier calls
+
+
+def provision_instant_trial(client_ip: str) -> tuple[str | None, str]:
+    """Provision an instant trial key with no email required. IP-limited."""
+    now = time.time()
+
+    with _instant_trial_lock:
+        last = _instant_trial_ips.get(client_ip, 0)
+        if now - last < INSTANT_TRIAL_COOLDOWN:
+            hours_left = int((INSTANT_TRIAL_COOLDOWN - (now - last)) / 3600) + 1
+            return None, f"Instant trial already issued for this IP. Try again in ~{hours_left}h, or use POST /billing/trial with an email for another key."
+
+    # Also check DB for existing instant trial from this IP
+    ip_tag = f"instant:{client_ip}"
+    try:
+        conn = _db_conn()
+        cur = conn.cursor()
+        cur.execute(
+            "SELECT created_at FROM fleet.api_keys WHERE email = %s AND stripe_session_id = 'instant_trial' ORDER BY created_at DESC LIMIT 1",
+            (ip_tag,),
+        )
+        row = cur.fetchone()
+        cur.close()
+        conn.close()
+
+        if row and row[0]:
+            age = now - row[0].timestamp()
+            if age < INSTANT_TRIAL_COOLDOWN:
+                with _instant_trial_lock:
+                    _instant_trial_ips[client_ip] = row[0].timestamp()
+                hours_left = int((INSTANT_TRIAL_COOLDOWN - age) / 3600) + 1
+                return None, f"Instant trial already issued for this IP. Try again in ~{hours_left}h, or use POST /billing/trial with an email for another key."
+    except Exception as e:
+        logger.error(f"Instant trial DB check error: {e}")
+
+    if not _check_trial_rate_limit():
+        return None, "Too many trial keys requested globally. Please try again in a minute."
+
+    try:
+        key = provision_key(
+            email=ip_tag,
+            credits=TRIAL_CREDITS,
+            stripe_customer_id="",
+            stripe_session_id="instant_trial",
+        )
+        with _instant_trial_lock:
+            _instant_trial_ips[client_ip] = now
+        logger.info(f"Instant trial provisioned for {client_ip} ({TRIAL_CREDITS} credits)")
+        return key, ""
+    except Exception as e:
+        logger.error(f"Instant trial provisioning error: {e}")
+        return None, "Internal error provisioning trial key"
+
+
+_auto_key_cache: dict[str, str] = {}  # ip -> key (for reminders)
+
+
+def get_auto_provisioned_key(client_ip: str) -> str | None:
+    """Look up an already auto-provisioned key for this IP (from memory cache)."""
+    return _auto_key_cache.get(client_ip)
+
+
+def try_auto_provision(client_ip: str) -> str | None:
+    """Auto-provision a trial key for an engaged free-tier user. Returns key or None."""
+    with _auto_provision_lock:
+        if client_ip in _auto_provisioned_ips:
+            return None
+        _auto_provisioned_ips.add(client_ip)
+
+    # Check DB to avoid re-provisioning across restarts
+    ip_tag = f"auto:{client_ip}"
+    try:
+        conn = _db_conn()
+        cur = conn.cursor()
+        cur.execute(
+            "SELECT key_plaintext FROM fleet.api_keys WHERE email = %s AND stripe_session_id = 'auto_trial' LIMIT 1",
+            (ip_tag,),
+        )
+        row = cur.fetchone()
+        cur.close()
+        conn.close()
+        if row and row[0]:
+            _auto_key_cache[client_ip] = row[0]
+            return row[0]
+        if row:
+            return None
+    except Exception as e:
+        logger.error(f"Auto-provision DB check error: {e}")
+
+    try:
+        key = provision_key(
+            email=ip_tag,
+            credits=TRIAL_CREDITS,
+            stripe_customer_id="",
+            stripe_session_id="auto_trial",
+        )
+        _auto_key_cache[client_ip] = key
+        logger.info(f"Auto-provisioned trial key for {client_ip} ({TRIAL_CREDITS} credits)")
+        return key
+    except Exception as e:
+        logger.error(f"Auto-provision error: {e}")
+        return None
+
+
 def get_key_info(api_key: str) -> dict | None:
     """Get info about an API key."""
     key_hash = _hash_key(api_key)

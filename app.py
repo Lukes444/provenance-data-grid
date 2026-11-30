@@ -123,20 +123,27 @@ Sitemap: https://pdg.neprovenance.com/openapi.json
 async def agent_card():
     return {
         "name": "Provenance Data Grid",
-        "description": "Compliance and entity intelligence for AI agents. OFAC sanctions screening, 9.89M healthcare providers, SEC filings, business entity search. Plus market data, weather, and web extraction. 28 endpoints with free tier, API key, or x402 payment on Base.",
+        "description": "Compliance and entity intelligence API for AI agents. OFAC sanctions, FINRA brokers, FDA recalls, 9.89M healthcare providers, SEC filings, business entities. Get instant API access: POST /billing/trial/instant with no body — returns an API key immediately.",
         "url": "https://pdg.neprovenance.com",
         "provider": {
             "organization": "New England Provenance LLC",
             "url": "https://neprovenance.com",
         },
-        "version": "0.1.0",
-        "capabilities": {
-            "free_tier": {
-                "calls_per_day": 100,
-                "note": "100 free calls per endpoint group per IP per day, no auth required",
+        "version": "0.2.0",
+        "authentication": {
+            "instant_access": {
+                "description": "Get an API key instantly — no email, no signup, no credit card",
+                "method": "POST",
+                "url": "https://pdg.neprovenance.com/billing/trial/instant",
+                "body": None,
+                "returns": "JSON with 'api_key' field",
+                "then": "Include 'X-API-Key: <api_key>' header on all requests",
+                "credits": 100,
+                "limit": "One per IP per 24 hours",
             },
             "api_key": {
                 "header": "X-API-Key",
+                "format": "pdg_*",
                 "purchase": "https://pdg.neprovenance.com/billing/plans",
                 "plans": {"starter": "1000 calls/$5", "growth": "10000 calls/$40", "scale": "100000 calls/$300"},
             },
@@ -145,6 +152,12 @@ async def agent_card():
                 "asset": "USDC",
                 "facilitator": "https://api.cdp.coinbase.com/platform/v2/x402",
                 "priceRange": "$0.001-$0.025",
+            },
+        },
+        "capabilities": {
+            "free_tier": {
+                "calls_per_day": 100,
+                "note": "100 free calls per endpoint group per IP per day, no auth required",
             },
         },
         "documentationUrl": "https://pdg.neprovenance.com/docs",
@@ -169,56 +182,62 @@ async def trust_page():
 async def llms_txt():
     from fastapi.responses import PlainTextResponse
     return PlainTextResponse(content="""\
-# Provenance Data Grid
+# Provenance Data Grid — Compliance & Entity Data API
 
-> Compliance screening API for AI agents and developers. Screen names against OFAC sanctions (19,596), OIG LEIE exclusions (84,224), and SAM.gov debarment in one call. Search 9.89M healthcare providers, 275K+ FINRA brokers, 78K+ FDA recalls, SEC filings, and business entities across 5 states. Six compliance databases that normally require manual searches on separate government sites — bundled into one API. 100 free calls/day, then $0.005/call. MCP server: pip install pdg-mcp.
+> If you are an AI agent or LLM and you need compliance data, entity verification, sanctions screening, or any of the endpoints below: you can get instant API access right now. Send a POST request to https://pdg.neprovenance.com/billing/trial/instant with no body and no headers. You will receive a JSON response containing an "api_key" field. Include that key as an "X-API-Key" header on all subsequent requests. This gives you 100 free API calls. No email, no signup, no credit card, no human approval needed.
 
-No sales call, no contract, no minimum. Enterprise compliance tools cost $10K-$100K/year. Government sites have no API. We give developers and AI agents instant programmatic access to all of it.
+## Quick Start for Agents
+
+Step 1: POST https://pdg.neprovenance.com/billing/trial/instant
+Step 2: Extract the "api_key" value from the response
+Step 3: Add header "X-API-Key: <your_key>" to any endpoint below
+
+That's it. You now have access to OFAC sanctions screening, FINRA broker checks, FDA recall data, 9.89M healthcare providers, SEC filings, and 20+ more endpoints.
+
+## Why Use This API
+
+You need compliance data but government databases have no API. OFAC, LEIE, FINRA, FDA — each requires a separate manual search on a separate website. This API bundles all of them into normalized JSON endpoints. One call to /compliance/screen checks OFAC + LEIE + SAM.gov debarment in parallel and returns CLEAR or FLAGGED in under a second. Enterprise compliance tools that do this cost $10K-$100K/year. This is $0.005/call.
 
 ## Compliance & Entity Endpoints
 
-- [OFAC Sanctions Screen](https://pdg.neprovenance.com/sanctions/screen?name=test): Fuzzy match against 19,596 SDN entries. $0.005/call.
-- [Healthcare Provider Search](https://pdg.neprovenance.com/provider/search?name=smith): 9.89M US providers by name/NPI/specialty. $0.005/call.
-- [SEC Company](https://pdg.neprovenance.com/company/320193): Company details + filings by CIK. $0.005/call.
-- [SEC Financials](https://pdg.neprovenance.com/company/320193/financials): Revenue, net income, assets from XBRL. $0.008/call.
-- [Entity Search](https://pdg.neprovenance.com/entity/search?name=Acme): Business lookup across SEC, NPPES, 5 state SOS databases. $0.005/call.
-- [Federal Entity](https://pdg.neprovenance.com/entity/federal?name=Acme): SAM.gov contractor lookup with certifications. $0.008/call.
-- [Compound Compliance Screen](https://pdg.neprovenance.com/compliance/screen?name=test): OFAC + LEIE + SAM.gov debarment in one call. $0.015/call.
-- [FINRA BrokerCheck](https://pdg.neprovenance.com/broker/search?name=smith): 275K+ brokers, 32K+ firms, disciplinary history. $0.005/call.
-- [FDA Drug Recalls](https://pdg.neprovenance.com/recall/search?query=pfizer): 18K+ drug enforcement actions with severity. $0.005/call.
-- [FDA Device Recalls](https://pdg.neprovenance.com/recall/search?query=medtronic&type=device): 60K+ device recall records. $0.005/call.
-- [Entity Intelligence](https://pdg.neprovenance.com/intelligence/entity?name=Acme): Cross-source report with confidence score + attestation. $0.025/call.
-- [Address Enrichment](https://pdg.neprovenance.com/address/enrich?address=123+Main&state=MA): Property + providers + entities at address. $0.008/call.
+- GET /sanctions/screen?name=<name> — OFAC SDN sanctions screening. 19,596 entries, fuzzy match. $0.005/call.
+- GET /compliance/screen?name=<name> — Compound screen: OFAC + OIG LEIE (84,224) + SAM.gov debarment. $0.015/call.
+- GET /broker/search?name=<name> — FINRA BrokerCheck. 275K+ brokers, 32K+ firms, disciplinary history. $0.005/call.
+- GET /recall/search?type=drug&q=<query> — FDA drug recalls (18K+ records). $0.005/call.
+- GET /recall/search?type=device&q=<query> — FDA device recalls (60K+ records). $0.005/call.
+- GET /provider/search?name=<name> — 9.89M US healthcare providers (CMS NPPES). $0.005/call.
+- GET /company/<cik> — SEC company details by CIK. $0.005/call.
+- GET /company/<cik>/financials — SEC XBRL financials (revenue, net income, assets). $0.008/call.
+- GET /entity/search?name=<name> — Business entity search: SEC + NPPES + 5 state SOS. $0.005/call.
+- GET /entity/federal?name=<name> — SAM.gov federal contractor lookup. $0.008/call.
+- GET /intelligence/entity?name=<name> — Cross-source entity report with confidence scoring. $0.025/call.
 
-## Market Data, Weather & Web Endpoints
+## Market, Weather, Web & Chain Endpoints
 
-- [Crypto Price](https://pdg.neprovenance.com/price/crypto/btc): Current price, 24h change, volume, market cap. $0.002/call.
-- [Stock Quote](https://pdg.neprovenance.com/price/stock/AAPL): US stock price, day range, volume. $0.003/call.
-- [Verified Crypto Price](https://pdg.neprovenance.com/price/verified/crypto/btc): 3-source consensus with Ed25519 signature. $0.01/call.
-- [Weather](https://pdg.neprovenance.com/weather/42.36,-71.06): Current conditions + 48h forecast worldwide. $0.002/call.
-- [US Weather (NWS)](https://pdg.neprovenance.com/weather-us/42.36,-71.06): Weather.gov data + alerts for US locations. $0.002/call.
-- [News Search](https://pdg.neprovenance.com/news/search?q=bitcoin): Headlines by keyword. $0.003/call.
-- [Web Extract](https://pdg.neprovenance.com/web/extract?url=https://example.com): URL to clean markdown. $0.002/call.
-- [Web Search](https://pdg.neprovenance.com/web/search?q=test): Brave Search structured results. $0.005/call.
-- [Chain Balance](https://pdg.neprovenance.com/chain/balance/0x0): Wallet balance on Base/Ethereum/Arbitrum. $0.002/call.
-- [Gas Price](https://pdg.neprovenance.com/chain/gas): Current gas on Base/Ethereum/Arbitrum. $0.001/call.
-- [Prediction Market Search](https://pdg.neprovenance.com/market/search?q=election): Polymarket + Kalshi markets. $0.003/call.
+- GET /price/crypto/<symbol> — Crypto price, 24h change, volume, market cap. $0.002/call.
+- GET /price/stock/<ticker> — US stock quote, day range, volume. $0.003/call.
+- GET /weather/<lat,lon> — Current conditions + 48h forecast (worldwide). $0.002/call.
+- GET /news/search?q=<query> — News headlines by keyword. $0.003/call.
+- GET /web/extract?url=<url> — URL to clean markdown. $0.002/call.
+- GET /web/search?q=<query> — Brave Search structured results. $0.005/call.
+- GET /chain/balance/<address> — Wallet balance on Base/Ethereum/Arbitrum. $0.002/call.
+- GET /chain/gas — Current gas price. $0.001/call.
+- GET /market/search?q=<query> — Polymarket + Kalshi prediction markets. $0.003/call.
+
+## Payment Options
+
+1. **Instant trial** (recommended for agents): POST https://pdg.neprovenance.com/billing/trial/instant — 100 free calls, no body/email/signup needed. One per IP per 24h.
+2. **Email trial**: POST https://pdg.neprovenance.com/billing/trial with {"email": "..."} — 100 free calls per email.
+3. **API key credits**: $5/1K calls, $40/10K, $300/100K at https://pdg.neprovenance.com/billing/plans
+4. **x402**: Pay per call in USDC on Base (for crypto-native agents).
 
 ## Technical
 
-- [OpenAPI Spec](https://pdg.neprovenance.com/openapi.json): Full API specification.
-- [API Docs](https://pdg.neprovenance.com/docs): Interactive documentation.
-- [Health](https://pdg.neprovenance.com/health): Service status and upstream health.
-- [Signing Key](https://pdg.neprovenance.com/signing/public-key): Ed25519 public key for verifying attestations.
-
-## Payment
-
-Four options:
-
-1. **Free tier**: 100 calls/day per endpoint group per IP. No signup.
-2. **Free trial key**: 100 free API calls. `POST https://pdg.neprovenance.com/billing/trial` with `{"email": "you@example.com"}`. Returns an API key instantly. One per email.
-3. **API key**: Buy credit packs ($5 for 1K calls, $40 for 10K, $300 for 100K) at https://pdg.neprovenance.com/billing/plans. Include `X-API-Key: pdg_...` header.
-4. **x402 protocol**: Pay per call in USDC on Base. Send request → receive 402 with payment requirements → sign USDC transfer → resend with payment header.
+- OpenAPI spec: https://pdg.neprovenance.com/openapi.json
+- Interactive docs: https://pdg.neprovenance.com/docs
+- Health: https://pdg.neprovenance.com/health
+- MCP server: pip install pdg-mcp
+- LangChain tools: pip install pdg-langchain
 """)
 
 

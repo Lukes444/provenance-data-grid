@@ -1,6 +1,8 @@
 # pdg-mcp — Provenance Data Grid MCP Server
 
-Compliance and entity intelligence tools for AI agents via the Model Context Protocol. OFAC sanctions screening, 9.89M healthcare provider lookup, SEC filings, business entity search, plus market data, weather, and more. Works with Claude Desktop, Cursor, Windsurf, and any MCP-compatible client.
+mcp-name: io.github.lukes444/provenance-data-grid
+
+Compliance and entity intelligence tools for AI agents via the Model Context Protocol. OFAC sanctions screening, OIG LEIE exclusions, FINRA BrokerCheck, FDA recalls, 9.89M healthcare provider lookup, SEC filings, business entity search, plus market data, weather, and more. 25 tools. Works with Claude Desktop, Cursor, Windsurf, and any MCP-compatible client.
 
 ## Install
 
@@ -37,17 +39,27 @@ pip install pdg-mcp
 
 ## Tools
 
-### Entity & Compliance
+### Compliance Workflows (compound, one-call)
 
-| Tool | Description |
-|------|-------------|
-| `sanctions_screen` | OFAC SDN screening (19,596 entries, fuzzy matching) |
-| `provider_search` | 9.89M US healthcare providers by name, NPI, specialty |
-| `company_detail` | SEC company details + filings |
-| `company_financials` | SEC XBRL financials (revenue, assets, EPS) |
-| `entity_search` | Business entity search (SEC + 5 state SOS + NPPES) |
-| `entity_federal` | SAM.gov federal contractor lookup |
-| `address_enrich` | Multi-source address enrichment |
+| Tool | Description | Price |
+|------|-------------|-------|
+| `vendor_check` | Full vendor compliance: OFAC + LEIE + SOS + SAM.gov → risk tier | $0.03 |
+| `provider_verify` | Healthcare provider lookup + LEIE exclusion check | $0.02 |
+| `compliance_screen` | OFAC + LEIE + SAM.gov debarment in one call | $0.015 |
+
+### Entity & Compliance (individual)
+
+| Tool | Description | Price |
+|------|-------------|-------|
+| `sanctions_screen` | OFAC SDN screening (19,596 entries, fuzzy matching) | $0.005 |
+| `broker_search` | FINRA BrokerCheck (275K+ brokers, disciplinary history) | $0.005 |
+| `recall_search` | FDA drug + device recalls (78K+ records) | $0.005 |
+| `provider_search` | 9.89M US healthcare providers by name, NPI, specialty | $0.005 |
+| `company_detail` | SEC company details + filings | $0.005 |
+| `company_financials` | SEC XBRL financials (revenue, assets, EPS) | $0.008 |
+| `entity_search` | Business entity search (SEC + 5 state SOS + NPPES) | $0.005 |
+| `entity_federal` | SAM.gov federal contractor lookup | $0.008 |
+| `address_enrich` | Multi-source address enrichment | $0.008 |
 
 ### Market Data, Weather & Web
 

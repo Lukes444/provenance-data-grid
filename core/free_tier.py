@@ -52,3 +52,10 @@ def get_free_remaining(client_ip: str, path: str) -> int:
         if today != _current_day:
             return FREE_CALLS_PER_DAY
         return max(0, FREE_CALLS_PER_DAY - _usage.get(key, 0))
+
+
+def get_total_ip_calls(client_ip: str) -> int:
+    """Total calls from this IP across all endpoint groups today."""
+    prefix = f"{client_ip}:"
+    with _lock:
+        return sum(v for k, v in _usage.items() if k.startswith(prefix))
