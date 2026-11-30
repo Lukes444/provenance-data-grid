@@ -1,7 +1,7 @@
 # Provenance Data Grid — Current State
 
-**Last updated:** 2026-11-25
-**Phase:** Live in production on OVH. Serving traffic. No external paying customers yet.
+**Last updated:** 2026-11-29
+**Phase:** Live in production on OVH. Agent conversion system deployed. Distribution launched (MCP registry, Show HN, Reddit). No external paying customers yet.
 
 ---
 
@@ -45,7 +45,7 @@ Provenance Data Grid (PDG) is a compliance screening and entity intelligence API
 | `fleet.oig_leie` | 84,224 | OIG LEIE exclusions | Loaded |
 | `fleet.sec_companies` | 7,993 | SEC EDGAR tickers | Loaded |
 | `fleet.sam_entities` | 30+ | SAM.gov | Partial |
-| `fleet.api_keys` | 4 | Billing system | Active |
+| `fleet.api_keys` | 55+ | Billing system | Active |
 | NE Provenance (read-only) | 4,746,447 | Public schema | Existing |
 
 ### All Endpoints
@@ -98,36 +98,41 @@ Provenance Data Grid (PDG) is a compliance screening and entity intelligence API
 
 ---
 
-## Production Stats (as of 2026-11-25)
+## Production Stats (as of 2026-11-29)
 
 - **Uptime:** 99.67% overall (since Nov 20)
-- **Traffic (last 24h):** 17,770 requests, 351 unique IPs
-- **Free tier usage:** 4,234 calls served free
-- **API key usage:** 2 calls (both Mike's testing)
+- **Traffic (last 65h window):** 43,000+ requests
+- **Free tier usage:** 12,583 calls served free
+- **Auto-provisioned trial keys:** 47 (mostly CF edge IPs — fixed with CF-Connecting-IP)
+- **Instant trial keys:** 3
+- **API key usage:** 1 external IP used 9 credits (first real non-test usage)
 - **x402 payments:** 0
 - **Stripe revenue:** $10 (Mike's test purchase — 2x Starter packs)
-- **Trial keys issued:** 2 (both internal test emails)
 - **External paying customers:** 0
 
 ---
 
 ## Distribution
 
-- **PyPI:** `pdg-mcp` v0.2.0, `pdg-langchain` v0.1.0
+- **PyPI:** `pdg-mcp` v0.2.2, `pdg-langchain` v0.1.0
 - **GitHub:** https://github.com/Lukes444/provenance-data-grid
-- **Glama.ai:** Approved, 83% discovery score
-- **Marketing drafts ready:** `marketing/show_hn.md`, `marketing/reddit_post.md`
+- **Official MCP Registry:** Published (io.github.Lukes444/provenance-data-grid)
+- **Glama.ai:** Approved, 83% discovery score (auto-updated from registry)
+- **awesome-mcp-servers:** PR submitted (#21190)
+- **Show HN:** Posted 2026-11-29
+- **r/LangChain:** Posted 2026-11-29
+- **r/LocalLLaMA:** Not yet (need posting access)
 
 ---
 
 ## What's Next
 
-1. Post Show HN and Reddit (drafts ready)
-2. Grant applications (Kalshi $10K, Polymarket $2.5M, Base $5K)
-3. Kalshi builder code (pending approval)
-4. SAM.gov full data load (very slow)
-5. Consider weighted API key credits for premium endpoints
-6. More compliance data: state professional licenses, court records, UCC filings
+1. Monitor Show HN and Reddit posts for engagement — reply fast
+2. Check if awesome-mcp-servers PR gets merged
+3. Investigate Cursor MCP Marketplace and Windsurf Marketplace submissions
+4. Post to r/LocalLLaMA when access available
+5. Track first external paying customer
+6. See `docs/STRATEGY.md` for full competitive analysis and action plan
 
 ---
 
