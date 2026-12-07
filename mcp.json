@@ -1,0 +1,9 @@
+{
+  "$schema": "https://open-plugins.com/schemas/1.0.0/mcp.schema.json",
+  "mcpServers": {
+    "provenance-data-grid": {
+      "type": "streamable-http",
+      "url": "https://pdg.neprovenance.com/mcp"
+    }
+  }
+}
