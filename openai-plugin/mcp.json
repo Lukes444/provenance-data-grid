@@ -3,7 +3,7 @@
   "mcpServers": {
     "provenance-data-grid": {
       "type": "streamable-http",
-      "url": "https://pdg.neprovenance.com/mcp",
+      "url": "https://pdg.neprovenance.com/mcp/",
       "extensions": {
         "com.openai": {
           "auth": {
