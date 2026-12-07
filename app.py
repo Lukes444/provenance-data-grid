@@ -1,5 +1,6 @@
 """Fleet — Agent Payment Infrastructure. Main FastAPI application."""
 
+import os
 import re
 import time
 from contextlib import asynccontextmanager
@@ -305,6 +306,123 @@ async def agent_card():
         "ardUrl": "https://pdg.neprovenance.com/.well-known/ard.json",
         "contactEmail": "support@neprovenance.com",
     }
+
+
+@app.get("/.well-known/openai-apps-challenge", include_in_schema=False)
+async def openai_apps_challenge():
+    """OpenAI Plugin Directory domain verification challenge."""
+    from fastapi.responses import PlainTextResponse
+    # Set this value from the OpenAI portal during plugin submission
+    token = os.environ.get("OPENAI_APPS_CHALLENGE", "pending-verification")
+    return PlainTextResponse(content=token)
+
+
+@app.get("/privacy", include_in_schema=False, response_class=HTMLResponse)
+async def privacy_policy():
+    return HTMLResponse(content="""\
+<!DOCTYPE html><html><head><title>Privacy Policy — Provenance Data Grid</title>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>body{font-family:system-ui;max-width:700px;margin:40px auto;padding:0 20px;color:#333;line-height:1.6}h1{font-size:24px}h2{font-size:18px;margin-top:30px}</style></head><body>
+<h1>Privacy Policy</h1>
+<p><strong>Provenance Data Grid</strong> (operated by New England Provenance LLC)<br>Effective: December 7, 2026</p>
+
+<h2>What We Collect</h2>
+<p>We collect only what is necessary to provide and bill for our API services:</p>
+<ul>
+<li><strong>API requests:</strong> We log the endpoint called, timestamp, response code, and client IP address (for rate limiting and abuse prevention). We do not log query parameters or request bodies.</li>
+<li><strong>API keys:</strong> If you create an API key, we store the key hash, creation date, and credit balance. Email is optional and stored only if you provide it for a trial key.</li>
+<li><strong>Payment data:</strong> Stripe handles all credit card processing. We do not store card numbers. For x402 payments, the blockchain transaction is public by nature.</li>
+</ul>
+
+<h2>What We Don't Collect</h2>
+<ul>
+<li>We do not track users across websites</li>
+<li>We do not use cookies (except a session cookie for the owner dashboard)</li>
+<li>We do not sell or share personal data with third parties</li>
+<li>We do not use analytics or advertising trackers</li>
+</ul>
+
+<h2>Data Sources</h2>
+<p>All data served by this API comes from public government sources (OFAC, OIG, FINRA, FDA, SEC, SAM.gov, state SOS databases, CMS NPPES). We aggregate and normalize this public data — we do not create or modify it.</p>
+
+<h2>Data Retention</h2>
+<p>API call logs are retained for 90 days for operational purposes. API keys are retained until revoked. No query content is retained.</p>
+
+<h2>Contact</h2>
+<p>For privacy questions: <a href="mailto:support@neprovenance.com">support@neprovenance.com</a></p>
+</body></html>""")
+
+
+@app.get("/terms", include_in_schema=False, response_class=HTMLResponse)
+async def terms_of_service():
+    return HTMLResponse(content="""\
+<!DOCTYPE html><html><head><title>Terms of Service — Provenance Data Grid</title>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>body{font-family:system-ui;max-width:700px;margin:40px auto;padding:0 20px;color:#333;line-height:1.6}h1{font-size:24px}h2{font-size:18px;margin-top:30px}</style></head><body>
+<h1>Terms of Service</h1>
+<p><strong>Provenance Data Grid</strong> (operated by New England Provenance LLC)<br>Effective: December 7, 2026</p>
+
+<h2>Service</h2>
+<p>Provenance Data Grid provides API access to aggregated public compliance and entity data. The service is provided "as is" for informational and screening purposes.</p>
+
+<h2>Not Legal or Compliance Advice</h2>
+<p>This service is screening-grade, not enterprise compliance-grade. Results should not be used as the sole basis for regulatory compliance decisions (e.g., BSA/AML obligations). Always verify results through official government sources for regulatory purposes.</p>
+
+<h2>Acceptable Use</h2>
+<ul>
+<li>Do not use the API to harass, stalk, or harm individuals</li>
+<li>Do not attempt to circumvent rate limits or billing</li>
+<li>Do not resell raw API responses as your own data product without adding value</li>
+<li>Do not use the API to build a competing compliance screening service that simply proxies our data</li>
+</ul>
+
+<h2>Pricing and Billing</h2>
+<p>Free tier: 100 calls/day per IP per endpoint group. Paid plans are prepaid credit packs (non-refundable). x402 payments are per-call and final. Prices may change with 30 days notice.</p>
+
+<h2>Availability</h2>
+<p>We target 99.5% uptime but do not guarantee it. We may serve cached data when upstream sources are unavailable. We reserve the right to modify or discontinue endpoints with reasonable notice.</p>
+
+<h2>Limitation of Liability</h2>
+<p>New England Provenance LLC shall not be liable for any indirect, incidental, or consequential damages arising from use of this service. Our total liability is limited to the amount you paid for the service in the 12 months preceding the claim.</p>
+
+<h2>Contact</h2>
+<p>Questions: <a href="mailto:support@neprovenance.com">support@neprovenance.com</a></p>
+</body></html>""")
+
+
+@app.get("/support", include_in_schema=False, response_class=HTMLResponse)
+async def support_page():
+    return HTMLResponse(content="""\
+<!DOCTYPE html><html><head><title>Support — Provenance Data Grid</title>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>body{font-family:system-ui;max-width:700px;margin:40px auto;padding:0 20px;color:#333;line-height:1.6}h1{font-size:24px}h2{font-size:18px;margin-top:30px}a{color:#2563eb}</style></head><body>
+<h1>Support</h1>
+<p><strong>Provenance Data Grid</strong> — Compliance screening API for AI agents</p>
+
+<h2>Contact</h2>
+<p>Email: <a href="mailto:support@neprovenance.com">support@neprovenance.com</a></p>
+
+<h2>Documentation</h2>
+<ul>
+<li><a href="/docs">Interactive API Docs</a></li>
+<li><a href="/openapi.json">OpenAPI Specification</a></li>
+<li><a href="/llms.txt">Agent-readable documentation (llms.txt)</a></li>
+<li><a href="/pricing">Pricing</a></li>
+</ul>
+
+<h2>Quick Start</h2>
+<p>Get 100 free API calls instantly — no signup needed:</p>
+<pre>curl -X POST https://pdg.neprovenance.com/billing/trial/instant</pre>
+<p>Use the returned API key as a header on all requests:</p>
+<pre>curl -H "X-API-Key: pdg_your_key" https://pdg.neprovenance.com/sanctions/screen?name=test</pre>
+
+<h2>MCP Server</h2>
+<pre>pip install pdg-mcp</pre>
+<p>Or connect directly: <code>https://pdg.neprovenance.com/mcp</code></p>
+
+<h2>Status</h2>
+<p>Check service health: <a href="/health">/health</a></p>
+</body></html>""")
 
 
 @app.get("/.well-known/ard.json", include_in_schema=False)

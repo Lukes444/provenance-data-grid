@@ -1,0 +1,28 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "provenance-data-grid",
+  "version": "0.3.0",
+  "description": "Compliance screening and entity intelligence API. OFAC sanctions, OIG LEIE exclusions, FINRA BrokerCheck, FDA recalls, 9.89M healthcare providers, SEC EDGAR, SAM.gov — six compliance databases in one API. 25 tools. 100 free calls/day.",
+  "author": {
+    "name": "New England Provenance LLC",
+    "email": "support@neprovenance.com",
+    "url": "https://pdg.neprovenance.com"
+  },
+  "homepage": "https://pdg.neprovenance.com",
+  "repository": "https://github.com/Lukes444/provenance-data-grid",
+  "license": "MIT",
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "Provenance Data Grid",
+        "category": "Business"
+      },
+      "listing": {
+        "websiteURL": "https://pdg.neprovenance.com",
+        "supportURL": "https://pdg.neprovenance.com/support",
+        "privacyPolicyURL": "https://pdg.neprovenance.com/privacy",
+        "termsOfServiceURL": "https://pdg.neprovenance.com/terms"
+      }
+    }
+  }
+}
