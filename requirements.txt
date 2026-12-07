@@ -28,6 +28,7 @@ python-dotenv>=1.0.1
 # x402 payments
 x402>=2.29.0
 cdp-sdk>=1.53.0
+fiat-extension-for-x402>=1.0.1
 
 # Utilities
 orjson>=3.10.0
