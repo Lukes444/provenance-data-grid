@@ -98,41 +98,72 @@ Provenance Data Grid (PDG) is a compliance screening and entity intelligence API
 
 ---
 
-## Production Stats (as of 2026-11-29)
+## Production Stats (as of 2026-12-07)
 
 - **Uptime:** 99.67% overall (since Nov 20)
-- **Traffic (last 65h window):** 43,000+ requests
-- **Free tier usage:** 12,583 calls served free
-- **Auto-provisioned trial keys:** 47 (mostly CF edge IPs — fixed with CF-Connecting-IP)
-- **Instant trial keys:** 3
-- **API key usage:** 1 external IP used 9 credits (first real non-test usage)
-- **x402 payments:** 0
+- **Traffic (week 1):** 72,000+ requests, 12K free-tier served, 42K 402 responses
+- **x402 paid calls:** 9 (self-test to trigger Bazaar indexing)
 - **Stripe revenue:** $10 (Mike's test purchase — 2x Starter packs)
 - **External paying customers:** 0
 
 ---
 
-## Distribution
+## Distribution (as of 2026-12-07)
 
-- **PyPI:** `pdg-mcp` v0.2.2, `pdg-langchain` v0.1.0
-- **GitHub:** https://github.com/Lukes444/provenance-data-grid
-- **Official MCP Registry:** Published (io.github.Lukes444/provenance-data-grid)
-- **Glama.ai:** Approved, 83% discovery score (auto-updated from registry)
-- **awesome-mcp-servers:** PR submitted (#21190)
-- **Show HN:** Posted 2026-11-29
-- **r/LangChain:** Posted 2026-11-29
-- **r/LocalLLaMA:** Not yet (need posting access)
+| Channel | Status |
+|---|---|
+| PyPI (`pdg-mcp` v0.2.2) | LISTED |
+| GitHub | LISTED |
+| Official MCP Registry (v0.2.2) | LISTED |
+| Glama.ai (83% discovery score) | LISTED |
+| **Coinbase x402 Bazaar** | **LISTED — 13+ endpoints indexed** |
+| **Cursor/Grok Directory** | **LISTED** |
+| MCPfinder | Auto-indexed from registry |
+| awesome-mcp-servers PR (#21190) | Submitted |
+| Show HN / r/LangChain | Posted 2026-11-29 |
+| **OpenAI Plugin Directory** | **Ready — needs demo video + submit** |
+| **AWS Marketplace** | **Code ready — blocked on AWS Partner Central permissions (support ticket)** |
+| Smithery | Dead (shut down Oct 2026) |
+| Monid | Not a seller platform |
+
+## Discovery Files Deployed (2026-12-07)
+
+| File | URL | Purpose |
+|---|---|---|
+| llms.txt (v2) | /llms.txt | LLM crawler discovery with blockquote summary |
+| ARD manifest | /.well-known/ard.json | Google ARD spec, capabilities + representative queries |
+| MCP Server Card | /.well-known/mcp.json | MCP v2.1 autonomous tool discovery |
+| Agent Card (A2A) | /.well-known/agent-card.json | A2A protocol with 6 skills |
+| JWKS | /.well-known/jwks.json | AWS Marketplace quote verification key |
+| OpenAI challenge | /.well-known/openai-apps-challenge | Domain verification for OpenAI Plugin Directory |
+| Link headers | Every response | ai-catalog, mcp-server-card, llms-txt relations |
+| Privacy policy | /privacy | Required by OpenAI |
+| Terms of service | /terms | Required by OpenAI |
+| Support page | /support | Required by OpenAI |
+
+## Conversion Improvements Deployed (2026-12-07)
+
+- 402 response shortened (206 chars vs ~600), includes inline trial key
+- Auto-trial key surfaced directly in 402 action block
+- X-Credits-Remaining header + low-credit warning on API key calls
+- MCP server auto-detects trial keys and 402 action blocks
+- 25 MCP tool descriptions rewritten (agent SEO, readOnlyHint annotations)
 
 ---
 
 ## What's Next
 
-1. Monitor Show HN and Reddit posts for engagement — reply fast
-2. Check if awesome-mcp-servers PR gets merged
-3. Investigate Cursor MCP Marketplace and Windsurf Marketplace submissions
-4. Post to r/LocalLLaMA when access available
-5. Track first external paying customer
-6. See `docs/STRATEGY.md` for full competitive analysis and action plan
+### Mike's TODO
+1. **OpenAI Plugin Directory:** Record 2-min demo video (see `docs/OPENAI_PLUGIN_SUBMISSION.md`), submit plugin ZIP, complete domain verification
+2. **AWS Marketplace:** Waiting on support ticket for Partner Central SCP fix. When resolved: create Agentic Commerce product, get product ID, give to Claude to set in .env
+3. **Coinbase Bazaar:** 13 endpoints indexed. Monitor for agent traffic.
+
+### Code TODO
+1. Build compound endpoints: `/compliance/full-screen`, `/compliance/batch`
+2. Build A2A agent endpoint (`/a2a`) for task delegation
+3. Investigate Windsurf marketplace submission
+4. Consider Google Agent Registry (needs gcloud CLI auth)
+5. See `docs/AGENTIC_MONETIZATION_STRATEGY.md` for full roadmap
 
 ---
 
@@ -142,11 +173,11 @@ Provenance Data Grid (PDG) is a compliance screening and entity intelligence API
 |---|---|---|
 | `CLAUDE.md` | Agent instructions, critical rules, architecture | Always first |
 | `docs/STATE.md` | This file — current status | After CLAUDE.md |
+| `docs/AGENTIC_MONETIZATION_STRATEGY.md` | Agentic economy strategy, conversion leaks, research | For monetization work |
+| `docs/OPENAI_PLUGIN_SUBMISSION.md` | OpenAI Plugin Directory submission checklist | When submitting plugin |
 | `docs/BUILD_PLAN.md` | Full plan, pricing, strategy, revenue model | Before major changes |
-| `docs/OWNER_SETUP_GUIDE.md` | Mike's registration checklist | When Mike has questions |
 | `config/services.yaml` | Pricing, cache TTLs, feature flags | Before changing config |
-| `app.py` | Main FastAPI application | To understand routing |
-| `core/` | Config, caching, metrics, rate limiting, middleware, fallback | Infrastructure |
-| `services/` | Service modules with routers and upstream clients | Adding/fixing endpoints |
-| `mcp_server/server.py` | MCP server with 23 tools | Agent discovery changes |
-| `scripts/` | Loaders, deploy, health monitor, start | Operations |
+| `app.py` | Main FastAPI application + discovery endpoints | To understand routing |
+| `core/x402_middleware.py` | Payment middleware (API key, x402, free tier, AWS) | Payment flow changes |
+| `mcp_server/server.py` | MCP server with 25 tools (agent-SEO optimized) | Agent discovery changes |
+| `openai-plugin/` | OpenAI Plugin Directory package | Plugin submission |
