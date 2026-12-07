@@ -191,4 +191,4 @@ server.add_request_handler("tools/call", types.CallToolRequest, handle_call_tool
 
 def get_streamable_app():
     """Get a Starlette app for mounting in FastAPI (remote HTTP transport)."""
-    return server.streamable_http_app()
+    return server.streamable_http_app(streamable_http_path="/")
