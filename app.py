@@ -196,9 +196,12 @@ STATIC_DIR = Path(__file__).parent / "static"
 # Serve static assets (favicon, og-image, apple-touch-icon)
 app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
 
-# Mount MCP server (streamable_http_path="/" + mount at "/mcp" = /mcp endpoint)
+# Mount MCP server at /mcp using add_route for exact path match
 from mcp_server.server import get_streamable_app as _get_mcp_app
-app.mount("/mcp", _get_mcp_app())
+from starlette.routing import Mount
+_mcp_app = _get_mcp_app()  # has streamable_http_path="/mcp"
+# Use Starlette Mount with path="/mcp" directly on the app router
+app.router.routes.append(Mount("/mcp", app=_mcp_app))
 
 
 @app.get("/favicon.ico", include_in_schema=False)
