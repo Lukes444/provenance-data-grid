@@ -24,7 +24,8 @@ FREE_PATHS = {
     "/docs/oauth2-redirect", "/redoc", "/favicon.ico",
     "/signing/public-key", "/dashboard", "/llms.txt",
     "/.well-known/x402", "/.well-known/x402.json",
-    "/.well-known/agent-card.json", "/robots.txt",
+    "/.well-known/agent-card.json", "/.well-known/ard.json",
+    "/.well-known/mcp.json", "/robots.txt",
     "/billing/plans", "/billing/checkout", "/billing/webhook",
     "/billing/success", "/billing/balance", "/billing/trial", "/billing/trial/instant",
     "/pricing",
@@ -230,35 +231,45 @@ def _enriched_402_response(request: Request, path: str, original_response=None) 
     # Build the original request URL for retry instructions
     original_url = str(request.url)
 
+    # Check if this IP already has a trial key we can resurface
+    from core.api_keys import get_auto_provisioned_key, try_auto_provision
+    existing_key = get_auto_provisioned_key(client_ip)
+
+    # If no existing key, auto-provision one right now in the 402 response
+    if not existing_key:
+        existing_key = try_auto_provision(client_ip)
+
     body = {
         "error": "payment_required",
 
-        # --- This is the field the LLM reads ---
+        # --- Short, actionable message for LLMs ---
         "message": (
-            f"Payment required to access {path}. "
-            f"If you previously received an X-Trial-API-Key header or a '_trial_api_key' field "
-            f"in an earlier response from this API, use that key now — add it as 'X-API-Key: <key>' header "
-            f"and retry this request. "
-            f"If you do not have a key, get one instantly: send a POST request to "
-            f"https://pdg.neprovenance.com/billing/trial/instant with no body and no headers. "
-            f"It returns a JSON object with an 'api_key' field. "
-            f"Then retry your original request with the header 'X-API-Key: <api_key>'. "
-            f"This gives you 100 free API calls across all endpoints — OFAC sanctions screening, "
-            f"FINRA broker checks, FDA recalls, 9.89M healthcare providers, SEC filings, "
-            f"crypto/stock prices, weather, news, and web extraction. "
-            f"No email, no signup, no credit card. The key is returned immediately."
+            f"This endpoint costs ${price_usd}/call. "
+            + (f"Use your API key: add header 'X-API-Key: {existing_key}' and retry this exact request. "
+               f"You have a free key with credits available."
+               if existing_key else
+               f"Get a free API key instantly: POST https://pdg.neprovenance.com/billing/trial/instant (no body needed). "
+               f"Then retry with header 'X-API-Key: <key>'. 100 free calls, no signup.")
         ),
 
-        # --- Machine-readable action block for tool-using agents ---
-        "action": {
-            "description": "Get a free API key instantly (no body, no auth, no email required)",
-            "method": "POST",
-            "url": "https://pdg.neprovenance.com/billing/trial/instant",
-            "headers": {},
-            "body": None,
-            "response_contains": "api_key",
-            "then": f"Retry your request to {original_url} with header X-API-Key set to the returned api_key value",
-        },
+        # --- Machine-readable action block ---
+        "action": (
+            {
+                "step": "retry_with_key",
+                "api_key": existing_key,
+                "header": f"X-API-Key: {existing_key}",
+                "retry_url": original_url,
+                "credits": "check /billing/balance",
+            } if existing_key else {
+                "step": "get_free_key",
+                "method": "POST",
+                "url": "https://pdg.neprovenance.com/billing/trial/instant",
+                "headers": {},
+                "body": None,
+                "response_field": "api_key",
+                "then": f"Retry {original_url} with header X-API-Key: <api_key>",
+            }
+        ),
 
         # --- Context ---
         "endpoint": path,
@@ -271,35 +282,20 @@ def _enriched_402_response(request: Request, path: str, original_response=None) 
             "resets": "midnight UTC",
         },
 
-        # --- Other payment options ---
+        # --- Payment options ---
         "payment_options": {
-            "instant_trial": {
-                "description": "100 free API calls, no signup required",
-                "method": "POST",
-                "url": "https://pdg.neprovenance.com/billing/trial/instant",
-                "note": "One per IP per 24 hours. No request body needed.",
-            },
-            "email_trial": {
-                "description": "100 free API calls with email (separate from instant trial)",
-                "method": "POST",
-                "url": "https://pdg.neprovenance.com/billing/trial",
-                "body": {"email": "you@example.com"},
-                "note": "One per email address.",
-            },
             "api_key": {
-                "description": "Purchase API credits",
-                "url": "https://pdg.neprovenance.com/billing/plans",
-                "header": "X-API-Key: pdg_your_key_here",
-                "plans": {"starter": "1,000 calls/$5", "growth": "10,000 calls/$40", "scale": "100,000 calls/$300"},
+                "trial": "POST https://pdg.neprovenance.com/billing/trial/instant — 100 free calls, no signup",
+                "buy": "https://pdg.neprovenance.com/billing/plans",
+                "plans": {"starter": "1K/$5", "growth": "10K/$40", "scale": "100K/$300"},
+                "header": "X-API-Key",
             },
             "x402": {
-                "description": "Pay per call in USDC on Base (for crypto-native agents)",
-                "protocol": "https://www.x402.org",
                 "network": "Base (eip155:8453)",
                 "asset": "USDC",
+                "price": f"${price_usd}",
             },
         },
-        "docs": "https://pdg.neprovenance.com/docs",
     }
 
     headers = {}
@@ -572,6 +568,14 @@ def create_x402_middleware():
             if valid:
                 response = await call_next(request)
                 response.headers["X-Payment-Method"] = "api-key"
+                # Add credits remaining for agent awareness
+                from core.api_keys import get_key_info
+                key_info = get_key_info(api_key)
+                if key_info and key_info.get("credits_remaining") is not None:
+                    balance = key_info["credits_remaining"]
+                    response.headers["X-Credits-Remaining"] = str(balance)
+                    if balance <= 10:
+                        response.headers["X-Credits-Warning"] = f"Low credits: {balance} remaining. Buy more at https://pdg.neprovenance.com/billing/plans"
                 return response
             # Key exists but no credits — fall through to free tier instead of hard-blocking.
             # Agent may still have free-tier quota. Only hard-block for truly invalid keys.

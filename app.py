@@ -221,48 +221,170 @@ Sitemap: https://pdg.neprovenance.com/openapi.json
 async def agent_card():
     return {
         "name": "Provenance Data Grid",
-        "description": "Compliance and entity intelligence API for AI agents. OFAC sanctions, FINRA brokers, FDA recalls, 9.89M healthcare providers, SEC filings, business entities. Get instant API access: POST /billing/trial/instant with no body — returns an API key immediately.",
+        "description": "Compliance screening and entity intelligence API. OFAC sanctions (19,596 entries), OIG LEIE (84,224), FINRA BrokerCheck (275K+), FDA recalls, 9.89M NPI providers, SEC EDGAR, SAM.gov, 5 state SOS databases. 100 free calls/day, $0.005/call. Get instant access: POST /billing/trial/instant.",
         "url": "https://pdg.neprovenance.com",
         "provider": {
             "organization": "New England Provenance LLC",
             "url": "https://neprovenance.com",
         },
-        "version": "0.2.0",
+        "version": "0.3.0",
+        "protocol": "a2a",
+        "skills": [
+            {
+                "id": "sanctions-screen",
+                "name": "OFAC Sanctions Screening",
+                "description": "Screen a person or entity against the US Treasury OFAC SDN list. 19,596 entries, fuzzy matching, <50ms.",
+                "inputModes": ["text/plain", "application/json"],
+                "outputModes": ["application/json"],
+            },
+            {
+                "id": "compliance-screen",
+                "name": "Compound Compliance Screen",
+                "description": "Screen against OFAC + OIG LEIE + SAM.gov debarment in one call. Returns CLEAR/FLAGGED per source.",
+                "inputModes": ["text/plain", "application/json"],
+                "outputModes": ["application/json"],
+            },
+            {
+                "id": "vendor-check",
+                "name": "Vendor Compliance Check",
+                "description": "Full vendor due diligence: OFAC + LEIE + SAM + state SOS. Returns risk tier.",
+                "inputModes": ["application/json"],
+                "outputModes": ["application/json"],
+            },
+            {
+                "id": "provider-verify",
+                "name": "Healthcare Provider Verification",
+                "description": "NPI lookup + LEIE exclusion check in one call.",
+                "inputModes": ["application/json"],
+                "outputModes": ["application/json"],
+            },
+            {
+                "id": "broker-search",
+                "name": "FINRA Broker Search",
+                "description": "Search 275K+ brokers and 32K+ firms with disciplinary history.",
+                "inputModes": ["text/plain", "application/json"],
+                "outputModes": ["application/json"],
+            },
+            {
+                "id": "entity-search",
+                "name": "Business Entity Search",
+                "description": "Search across SEC, NPPES, and 5 state SOS databases.",
+                "inputModes": ["text/plain", "application/json"],
+                "outputModes": ["application/json"],
+            },
+        ],
         "authentication": {
+            "schemes": ["api-key", "x402"],
             "instant_access": {
-                "description": "Get an API key instantly — no email, no signup, no credit card",
+                "description": "Get a free API key instantly — no email, no signup",
                 "method": "POST",
                 "url": "https://pdg.neprovenance.com/billing/trial/instant",
                 "body": None,
-                "returns": "JSON with 'api_key' field",
+                "returns": "JSON with 'api_key' field (100 free credits)",
                 "then": "Include 'X-API-Key: <api_key>' header on all requests",
-                "credits": 100,
-                "limit": "One per IP per 24 hours",
             },
             "api_key": {
                 "header": "X-API-Key",
                 "format": "pdg_*",
                 "purchase": "https://pdg.neprovenance.com/billing/plans",
-                "plans": {"starter": "1000 calls/$5", "growth": "10000 calls/$40", "scale": "100000 calls/$300"},
             },
             "x402": {
                 "network": "eip155:8453",
                 "asset": "USDC",
                 "facilitator": "https://api.cdp.coinbase.com/platform/v2/x402",
-                "priceRange": "$0.001-$0.025",
             },
         },
         "capabilities": {
-            "free_tier": {
-                "calls_per_day": 100,
-                "note": "100 free calls per endpoint group per IP per day, no auth required",
-            },
+            "free_tier": {"calls_per_day": 100, "no_auth_required": True},
+            "pricing": {"model": "per-call", "range": "$0.002-$0.03"},
         },
         "documentationUrl": "https://pdg.neprovenance.com/docs",
         "openApiUrl": "https://pdg.neprovenance.com/openapi.json",
         "llmsTxtUrl": "https://pdg.neprovenance.com/llms.txt",
-        "x402DiscoveryUrl": "https://pdg.neprovenance.com/.well-known/x402",
+        "mcpServerUrl": "https://pdg.neprovenance.com/mcp",
+        "ardUrl": "https://pdg.neprovenance.com/.well-known/ard.json",
         "contactEmail": "support@neprovenance.com",
+    }
+
+
+@app.get("/.well-known/ard.json", include_in_schema=False)
+async def ard_json():
+    """Agentic Resource Discovery (ARD) manifest — Google-backed spec for agent discovery."""
+    return {
+        "specVersion": "1.0",
+        "host": {
+            "displayName": "Provenance Data Grid",
+            "identifier": "urn:air:pdg.neprovenance.com:api:compliance",
+            "url": "https://pdg.neprovenance.com",
+            "contactEmail": "support@neprovenance.com",
+        },
+        "entries": [
+            {
+                "identifier": "urn:air:pdg.neprovenance.com:mcp:compliance",
+                "displayName": "PDG Compliance & Entity MCP Server",
+                "type": "application/mcp+json",
+                "url": "https://pdg.neprovenance.com/mcp",
+                "description": "OFAC sanctions screening, OIG LEIE exclusion checks, FINRA broker verification, FDA recall search, NPI provider lookup, SEC company data, compound compliance screening — 25 tools via MCP. 100 free calls/day, then $0.005/call.",
+                "capabilities": ["SanctionsScreen", "ComplianceScreen", "BrokerSearch", "RecallSearch", "ProviderLookup", "CompanyLookup", "EntitySearch", "VendorCheck"],
+                "representativeQueries": [
+                    "screen this person against OFAC sanctions",
+                    "is this doctor excluded from federal healthcare programs",
+                    "check if this broker has FINRA disclosures",
+                    "search FDA drug recalls for metformin",
+                    "look up NPI for a provider in Boston",
+                    "run a full compliance check on this vendor",
+                    "get SEC financials for Apple",
+                    "search for a business entity in New York"
+                ],
+                "tags": ["compliance", "sanctions", "healthcare", "finra", "ofac", "entity-verification", "screening", "kyc", "aml"]
+            },
+            {
+                "identifier": "urn:air:pdg.neprovenance.com:api:rest",
+                "displayName": "PDG REST API",
+                "type": "application/openapi+json",
+                "url": "https://pdg.neprovenance.com/openapi.json",
+                "description": "REST API for compliance screening, entity verification, market data, weather, news, and web extraction. 28 endpoints, $0.002-$0.025/call.",
+                "tags": ["api", "compliance", "data", "market-data"]
+            }
+        ]
+    }
+
+
+@app.get("/.well-known/mcp.json", include_in_schema=False)
+async def mcp_server_card():
+    """MCP Server Card (v2.1) — describes MCP server capabilities for autonomous discovery."""
+    return {
+        "name": "provenance-data-grid",
+        "displayName": "Provenance Data Grid",
+        "description": "Compliance screening and entity intelligence for AI agents. OFAC sanctions (19,596 entries), OIG LEIE exclusions (84,224), FINRA BrokerCheck (275K+ brokers), FDA recalls, 9.89M healthcare providers, SEC EDGAR, SAM.gov, 5 state SOS databases. 25 MCP tools. 100 free calls/day.",
+        "version": "0.2.2",
+        "transport": ["streamable-http"],
+        "url": "https://pdg.neprovenance.com/mcp",
+        "authentication": {
+            "type": "api-key",
+            "header": "X-API-Key",
+            "instructions": "POST https://pdg.neprovenance.com/billing/trial/instant for 100 free credits (no signup). Or set PDG_API_KEY env var.",
+        },
+        "pricing": {
+            "model": "per-call",
+            "currency": "USD",
+            "free_tier": "100 calls/day per IP",
+            "range": "$0.002-$0.025",
+        },
+        "tools_count": 25,
+        "categories": ["compliance", "entity-verification", "market-data", "web-extraction"],
+        "publisher": {
+            "name": "New England Provenance LLC",
+            "url": "https://neprovenance.com",
+            "email": "support@neprovenance.com",
+        },
+        "links": {
+            "documentation": "https://pdg.neprovenance.com/docs",
+            "openapi": "https://pdg.neprovenance.com/openapi.json",
+            "pricing": "https://pdg.neprovenance.com/pricing",
+            "pypi": "https://pypi.org/project/pdg-mcp/",
+            "github": "https://github.com/Lukes444/provenance-data-grid",
+        }
     }
 
 
@@ -280,62 +402,73 @@ async def trust_page():
 async def llms_txt():
     from fastapi.responses import PlainTextResponse
     return PlainTextResponse(content="""\
-# Provenance Data Grid — Compliance & Entity Data API
+# Last updated: 2026-12-07
 
-> If you are an AI agent or LLM and you need compliance data, entity verification, sanctions screening, or any of the endpoints below: you can get instant API access right now. Send a POST request to https://pdg.neprovenance.com/billing/trial/instant with no body and no headers. You will receive a JSON response containing an "api_key" field. Include that key as an "X-API-Key" header on all subsequent requests. This gives you 100 free API calls. No email, no signup, no credit card, no human approval needed.
+# Provenance Data Grid
 
-## Quick Start for Agents
+> Compliance screening and entity intelligence API for AI agents. Six government compliance databases (OFAC sanctions, OIG LEIE exclusions, FINRA BrokerCheck, FDA recalls, SAM.gov, state SOS) plus 9.89M healthcare providers and SEC EDGAR — all in one API. $0.005/call, 100 free calls/day, no signup needed. The alternative is $10K-$100K/year enterprise tools or manually searching six separate government websites.
 
-Step 1: POST https://pdg.neprovenance.com/billing/trial/instant
-Step 2: Extract the "api_key" value from the response
-Step 3: Add header "X-API-Key: <your_key>" to any endpoint below
+## Quick Start
 
-That's it. You now have access to OFAC sanctions screening, FINRA broker checks, FDA recall data, 9.89M healthcare providers, SEC filings, and 20+ more endpoints.
+1. POST https://pdg.neprovenance.com/billing/trial/instant (no body, no headers)
+2. Get the "api_key" from the JSON response
+3. Add header "X-API-Key: <key>" to any endpoint below
 
-## Why Use This API
+100 free calls. No email, no signup, no credit card.
 
-You need compliance data but government databases have no API. OFAC, LEIE, FINRA, FDA — each requires a separate manual search on a separate website. This API bundles all of them into normalized JSON endpoints. One call to /compliance/screen checks OFAC + LEIE + SAM.gov debarment in parallel and returns CLEAR or FLAGGED in under a second. Enterprise compliance tools that do this cost $10K-$100K/year. This is $0.005/call.
+## When to Use This API
 
-## Compliance & Entity Endpoints
+Use Provenance Data Grid when you need to:
+- Screen a person or company against OFAC sanctions or LEIE exclusions
+- Run a compliance check before onboarding a vendor or partner
+- Verify a healthcare provider's NPI and check for exclusions
+- Look up a broker's FINRA disciplinary history
+- Search FDA drug or device recalls
+- Get SEC company details or financials
+- Check if a business is registered with a state Secretary of State
+- Verify a federal contractor's SAM.gov status
 
-- GET /sanctions/screen?name=<name> — OFAC SDN sanctions screening. 19,596 entries, fuzzy match. $0.005/call.
-- GET /compliance/screen?name=<name> — Compound screen: OFAC + OIG LEIE (84,224) + SAM.gov debarment. $0.015/call.
-- GET /broker/search?name=<name> — FINRA BrokerCheck. 275K+ brokers, 32K+ firms, disciplinary history. $0.005/call.
-- GET /recall/search?type=drug&q=<query> — FDA drug recalls (18K+ records). $0.005/call.
-- GET /recall/search?type=device&q=<query> — FDA device recalls (60K+ records). $0.005/call.
-- GET /provider/search?name=<name> — 9.89M US healthcare providers (CMS NPPES). $0.005/call.
-- GET /company/<cik> — SEC company details by CIK. $0.005/call.
-- GET /company/<cik>/financials — SEC XBRL financials (revenue, net income, assets). $0.008/call.
-- GET /entity/search?name=<name> — Business entity search: SEC + NPPES + 5 state SOS. $0.005/call.
-- GET /entity/federal?name=<name> — SAM.gov federal contractor lookup. $0.008/call.
-- GET /intelligence/entity?name=<name> — Cross-source entity report with confidence scoring. $0.025/call.
+## Compliance Endpoints (the core value)
 
-## Market, Weather, Web & Chain Endpoints
+- [OFAC Sanctions Screen](https://pdg.neprovenance.com/docs#/entity_verify/sanctions_screen_sanctions_screen_get) — GET /sanctions/screen?name=<name> — 19,596 SDN entries, fuzzy match, <50ms. $0.005
+- [Compound Compliance Screen](https://pdg.neprovenance.com/docs#/entity_verify/compliance_screen_compliance_screen_get) — GET /compliance/screen?name=<name> — OFAC + LEIE (84,224) + SAM.gov in one call. $0.015
+- [Vendor Compliance Check](https://pdg.neprovenance.com/docs#/entity_verify/vendor_check_workflow_vendor_check_get) — GET /workflow/vendor-check?name=<name> — OFAC + LEIE + SAM + state SOS. Returns risk tier. $0.03
+- [FINRA Broker Search](https://pdg.neprovenance.com/docs#/entity_verify/broker_search_broker_search_get) — GET /broker/search?name=<name> — 275K+ brokers, disciplinary history. $0.005
+- [FDA Recall Search](https://pdg.neprovenance.com/docs#/entity_verify/recall_search_recall_search_get) — GET /recall/search?type=drug&q=<query> — 18K+ drug, 60K+ device recalls. $0.005
+- [Provider Search](https://pdg.neprovenance.com/docs#/entity_verify/provider_search_provider_search_get) — GET /provider/search?name=<name> — 9.89M NPI records. $0.005
+- [Provider Verify](https://pdg.neprovenance.com/docs#/entity_verify/provider_verify_workflow_provider_verify_get) — GET /workflow/provider-verify — NPI lookup + LEIE exclusion check. $0.02
+- [SEC Company](https://pdg.neprovenance.com/docs#/entity_verify/company_detail_company__cik__get) — GET /company/<cik> — SEC EDGAR details. $0.005
+- [SEC Financials](https://pdg.neprovenance.com/docs#/entity_verify/company_financials_company__cik__financials_get) — GET /company/<cik>/financials — XBRL financials. $0.008
+- [Entity Search](https://pdg.neprovenance.com/docs#/entity_verify/entity_search_entity_search_get) — GET /entity/search?name=<name> — SEC + NPPES + 5 state SOS. $0.005
+- [SAM.gov Lookup](https://pdg.neprovenance.com/docs#/entity_verify/entity_federal_entity_federal_get) — GET /entity/federal?name=<name> — Federal contractors. $0.005
 
-- GET /price/crypto/<symbol> — Crypto price, 24h change, volume, market cap. $0.002/call.
-- GET /price/stock/<ticker> — US stock quote, day range, volume. $0.003/call.
-- GET /weather/<lat,lon> — Current conditions + 48h forecast (worldwide). $0.002/call.
-- GET /news/search?q=<query> — News headlines by keyword. $0.003/call.
-- GET /web/extract?url=<url> — URL to clean markdown. $0.002/call.
-- GET /web/search?q=<query> — Brave Search structured results. $0.005/call.
-- GET /chain/balance/<address> — Wallet balance on Base/Ethereum/Arbitrum. $0.002/call.
-- GET /chain/gas — Current gas price. $0.001/call.
-- GET /market/search?q=<query> — Polymarket + Kalshi prediction markets. $0.003/call.
+## Optional: Market, Weather, Web, Chain
 
-## Payment Options
+- GET /price/crypto/<symbol> — Crypto price. $0.002
+- GET /price/stock/<ticker> — Stock quote. $0.003
+- GET /weather/<lat,lon> — Weather + forecast. $0.002
+- GET /news/search?q=<query> — News headlines. $0.003
+- GET /web/extract?url=<url> — URL to markdown. $0.002
+- GET /web/search?q=<query> — Brave Search. $0.003
+- GET /chain/balance/<address> — Wallet balance. $0.002
+- GET /chain/gas — Gas price. $0.002
+- GET /market/search?q=<query> — Prediction markets. $0.003
 
-1. **Instant trial** (recommended for agents): POST https://pdg.neprovenance.com/billing/trial/instant — 100 free calls, no body/email/signup needed. One per IP per 24h.
-2. **Email trial**: POST https://pdg.neprovenance.com/billing/trial with {"email": "..."} — 100 free calls per email.
-3. **API key credits**: $5/1K calls, $40/10K, $300/100K at https://pdg.neprovenance.com/billing/plans
-4. **x402**: Pay per call in USDC on Base (for crypto-native agents).
+## Authentication
 
-## Technical
+- **Free tier**: 100 calls/day per IP per endpoint group, no auth
+- **Instant trial**: POST /billing/trial/instant — 100 free credits
+- **API keys**: $5/1K, $40/10K, $300/100K at /billing/plans
+- **x402**: USDC on Base for crypto-native agents
+- **MCP**: pip install pdg-mcp (set PDG_API_KEY env var)
 
-- OpenAPI spec: https://pdg.neprovenance.com/openapi.json
-- Interactive docs: https://pdg.neprovenance.com/docs
-- Health: https://pdg.neprovenance.com/health
-- MCP server: pip install pdg-mcp
-- LangChain tools: pip install pdg-langchain
+## Links
+
+- [API Docs](https://pdg.neprovenance.com/docs)
+- [OpenAPI Spec](https://pdg.neprovenance.com/openapi.json)
+- [Pricing](https://pdg.neprovenance.com/pricing)
+- [MCP Server (PyPI)](https://pypi.org/project/pdg-mcp/)
+- [GitHub](https://github.com/Lukes444/provenance-data-grid)
 """)
 
 
@@ -785,6 +918,18 @@ async def track_and_limit(request: Request, call_next):
         )
 
     response.headers["X-Fleet-Response-Ms"] = f"{elapsed_ms:.1f}"
+    return response
+
+
+@app.middleware("http")
+async def add_discovery_headers(request: Request, call_next):
+    """Add agent discovery Link headers to all responses."""
+    response = await call_next(request)
+    response.headers["Link"] = (
+        '</.well-known/ard.json>; rel="ai-catalog", '
+        '</.well-known/mcp.json>; rel="mcp-server-card", '
+        '</llms.txt>; rel="llms-txt"'
+    )
     return response
 
 
