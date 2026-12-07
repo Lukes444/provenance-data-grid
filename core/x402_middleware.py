@@ -25,7 +25,7 @@ FREE_PATHS = {
     "/signing/public-key", "/dashboard", "/llms.txt",
     "/.well-known/x402", "/.well-known/x402.json",
     "/.well-known/agent-card.json", "/.well-known/ard.json",
-    "/.well-known/mcp.json", "/robots.txt",
+    "/.well-known/mcp.json", "/.well-known/jwks.json", "/robots.txt",
     "/billing/plans", "/billing/checkout", "/billing/webhook",
     "/billing/success", "/billing/balance", "/billing/trial", "/billing/trial/instant",
     "/pricing",
@@ -310,7 +310,7 @@ def _enriched_402_response(request: Request, path: str, original_response=None) 
     return JSONResponse(status_code=402, content=body, headers=headers)
 
 
-def _build_routes_config() -> dict:
+def _build_routes_config(aws_product_id: str = None) -> dict:
     """Build x402 SDK routes config from services.yaml pricing, with Bazaar discovery."""
     from x402.extensions.bazaar import declare_discovery_extension, OutputConfig
 
@@ -504,13 +504,25 @@ def _build_routes_config() -> dict:
 
         extensions = declare_discovery_extension(**ext_kwargs)
 
-        routes[pattern] = {
-            "accepts": {
+        # Build accepts list: always include Base (eip155:8453), optionally AWS Marketplace
+        accepts = [
+            {
                 "scheme": "exact",
                 "payTo": settings.settlement_wallet,
                 "price": f"${price_usd}",
                 "network": "eip155:8453",
             },
+        ]
+        if aws_product_id:
+            accepts.append({
+                "scheme": "exact",
+                "pay_to": aws_product_id,
+                "price": f"${price_usd}",
+                "network": "aws:base",
+            })
+
+        routes[pattern] = {
+            "accepts": accepts,
             "description": description,
             "mimeType": "application/json",
             "extensions": extensions,
@@ -542,7 +554,25 @@ def create_x402_middleware():
             server.register("eip155:*", ExactEvmServerScheme())
             server.register_extension(bazaar_resource_server_extension)
 
-            routes = _build_routes_config()
+            # Register AWS Marketplace Agentic Commerce (aws:base) if configured
+            aws_registered = False
+            if settings.aws_quote_signing_key and settings.aws_marketplace_product_id:
+                try:
+                    from fiat_extension_for_x402 import register_exact_agentic_commerce_server
+                    from fiat_extension_for_x402.signer import LocalQuoteSigner
+
+                    aws_signer = LocalQuoteSigner.from_pem(
+                        pem_data=settings.aws_quote_signing_key,
+                        kid=settings.aws_quote_signing_kid,
+                        service_url="https://pdg.neprovenance.com",
+                    )
+                    register_exact_agentic_commerce_server(server, signer=aws_signer)
+                    aws_registered = True
+                    logger.info(f"AWS Marketplace Agentic Commerce registered, product {settings.aws_marketplace_product_id[:20]}...")
+                except Exception as e:
+                    logger.warning(f"AWS Marketplace setup failed (continuing without): {e}")
+
+            routes = _build_routes_config(aws_product_id=settings.aws_marketplace_product_id if aws_registered else None)
             x402_mw = payment_middleware(routes, server, sync_facilitator_on_start=True)
 
             logger.info(f"x402 LIVE mode: {len(routes)} routes, CDP facilitator + Bazaar discovery, wallet {settings.settlement_wallet[:10]}...")

@@ -83,6 +83,11 @@ class Settings:
     stripe_secret_key: str = os.getenv("STRIPE_SECRET_KEY", "")
     stripe_webhook_secret: str = os.getenv("STRIPE_WEBHOOK_SECRET", "")
 
+    # AWS Marketplace Agentic Commerce
+    aws_quote_signing_key: str = os.getenv("AWS_QUOTE_SIGNING_KEY", "")
+    aws_quote_signing_kid: str = os.getenv("AWS_QUOTE_SIGNING_KID", "pdg-aws-quote-1")
+    aws_marketplace_product_id: str = os.getenv("AWS_MARKETPLACE_PRODUCT_ID", "")
+
     # Dashboard
     dashboard_key: str = os.getenv("DASHBOARD_KEY", "")
 

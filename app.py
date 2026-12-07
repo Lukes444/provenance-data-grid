@@ -350,6 +350,36 @@ async def ard_json():
     }
 
 
+@app.get("/.well-known/jwks.json", include_in_schema=False)
+async def jwks_endpoint():
+    """JWKS endpoint for AWS Marketplace quote verification."""
+    from core.config import settings
+    if not settings.aws_quote_signing_key:
+        return {"keys": []}
+    try:
+        from cryptography.hazmat.primitives.serialization import load_pem_private_key
+        import base64
+        key = load_pem_private_key(settings.aws_quote_signing_key.encode(), password=None)
+        numbers = key.public_key().public_numbers()
+        x_bytes = numbers.x.to_bytes(32, 'big')
+        y_bytes = numbers.y.to_bytes(32, 'big')
+        def b64url(data):
+            return base64.urlsafe_b64encode(data).rstrip(b'=').decode()
+        return {
+            "keys": [{
+                "kty": "EC",
+                "crv": "P-256",
+                "x": b64url(x_bytes),
+                "y": b64url(y_bytes),
+                "kid": settings.aws_quote_signing_kid,
+                "use": "sig",
+                "alg": "ES256",
+            }]
+        }
+    except Exception as e:
+        return {"keys": [], "error": str(e)}
+
+
 @app.get("/.well-known/mcp.json", include_in_schema=False)
 async def mcp_server_card():
     """MCP Server Card (v2.1) — describes MCP server capabilities for autonomous discovery."""
