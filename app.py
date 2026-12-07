@@ -21,9 +21,11 @@ from core.rate_limit import check_rate_limit, get_rate_limit_key
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    # Startup
+    # Startup — also start MCP session manager
     print(f"Fleet starting on {settings.host}:{settings.port}")
-    yield
+    from mcp_server.server import server as _mcp_srv
+    async with _mcp_srv.session_manager.run():
+        yield
     # Shutdown
     await close_client()
     print("Fleet shut down")
@@ -193,6 +195,10 @@ STATIC_DIR = Path(__file__).parent / "static"
 
 # Serve static assets (favicon, og-image, apple-touch-icon)
 app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
+
+# Mount MCP server (streamable_http_path="/" + mount at "/mcp" = /mcp endpoint)
+from mcp_server.server import get_streamable_app as _get_mcp_app
+app.mount("/mcp", _get_mcp_app())
 
 
 @app.get("/favicon.ico", include_in_schema=False)
