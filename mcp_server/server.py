@@ -74,7 +74,7 @@ TOOLS = [
                annotations={"readOnlyHint": True, "destructiveHint": False, "openWorldHint": True}),
     types.Tool(name="news_search", description="Search recent news headlines by keyword. Use for current events or news monitoring. Returns article titles, sources, URLs, and publication dates from Google News. $0.003/call or free tier.",
                inputSchema={"type": "object", "properties": {"query": {"type": "string", "description": "Search query"}}, "required": ["query"]},
-               annotations={"readOnlyHint": True, "destructiveHint": False, "openWorldHint": False}),
+               annotations={"readOnlyHint": True, "destructiveHint": False, "openWorldHint": True}),
     types.Tool(name="entity_search", description="Search US business entities across 5 state SOS databases (NY, PA, CT, CO, OR), SEC EDGAR (7,993 companies), and 9.89M NPPES healthcare providers. Use for business entity lookups, company verification, or finding registrations. Returns entity name, source, status, and registration details. $0.005/call or free tier.",
                inputSchema={"type": "object", "properties": {"name": {"type": "string", "description": "Business or entity name"}, "state": {"type": "string", "description": "Two-letter state code (optional)"}}, "required": ["name"]},
                annotations={"readOnlyHint": True, "destructiveHint": False, "openWorldHint": False}),
