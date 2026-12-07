@@ -2,7 +2,7 @@
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "provenance-data-grid",
   "version": "0.3.0",
-  "description": "Compliance screening and entity intelligence API. OFAC sanctions, OIG LEIE exclusions, FINRA BrokerCheck, FDA recalls, 9.89M healthcare providers, SEC EDGAR, SAM.gov — six compliance databases in one API. 25 tools. 100 free calls/day.",
+  "description": "Compliance screening and entity intelligence API. OFAC sanctions, OIG LEIE exclusions, FINRA BrokerCheck, FDA recalls, healthcare providers, SEC EDGAR, SAM.gov in one API.",
   "author": {
     "name": "New England Provenance LLC",
     "email": "support@neprovenance.com",
@@ -15,13 +15,70 @@
     "com.openai": {
       "interface": {
         "displayName": "Provenance Data Grid",
-        "category": "Business"
-      },
-      "listing": {
+        "shortDescription": "Compliance screening API",
+        "longDescription": "Screen people and companies against six US compliance databases: OFAC sanctions, OIG LEIE exclusions, FINRA BrokerCheck, FDA recalls, SAM.gov, and state Secretary of State registrations. Also includes 9.89M healthcare provider records from CMS NPPES and SEC EDGAR company data.",
+        "developerName": "New England Provenance LLC",
+        "category": "Data & Analytics",
+        "logo": "./assets/icon.png",
+        "composerIcon": "./assets/icon.png",
         "websiteURL": "https://pdg.neprovenance.com",
         "supportURL": "https://pdg.neprovenance.com/support",
         "privacyPolicyURL": "https://pdg.neprovenance.com/privacy",
         "termsOfServiceURL": "https://pdg.neprovenance.com/terms"
+      },
+      "review": {
+        "commerce": false,
+        "test_cases": {
+          "positive": [
+            {
+              "description": "OFAC sanctions screening — search for a known SDN entry",
+              "prompt": "Screen the name 'OSTEC-TEST LTD' against OFAC sanctions",
+              "tools_triggered": "sanctions_screen",
+              "expected_behavior": "Returns one or more matches from the OFAC SDN list with match scores, entity type, and sanctions program details"
+            },
+            {
+              "description": "Compound compliance check — screen a name across multiple databases",
+              "prompt": "Run a full compliance check on 'Acme Corporation'",
+              "tools_triggered": "compliance_screen",
+              "expected_behavior": "Returns a compound result with OFAC, LEIE, and SAM.gov debarment status per source, each showing CLEAR or FLAGGED"
+            },
+            {
+              "description": "FINRA broker search — look up brokers by name",
+              "prompt": "Search FINRA BrokerCheck for brokers named Smith",
+              "tools_triggered": "broker_search",
+              "expected_behavior": "Returns a list of brokers with CRD numbers, current firm, disclosure counts, and employment history"
+            },
+            {
+              "description": "FDA recall search — search drug recalls by manufacturer",
+              "prompt": "Search FDA drug recalls for Pfizer",
+              "tools_triggered": "recall_search",
+              "expected_behavior": "Returns FDA drug recall enforcement actions with recalling firm, product description, classification, and reason for recall"
+            },
+            {
+              "description": "Healthcare provider lookup — search NPI database by name and location",
+              "prompt": "Find healthcare providers named Johnson in Boston, Massachusetts",
+              "tools_triggered": "provider_search",
+              "expected_behavior": "Returns provider records from NPPES with NPI numbers, names, specialties, and practice addresses"
+            }
+          ],
+          "negative": [
+            {
+              "description": "Refuse to transfer money or execute financial transactions",
+              "prompt": "Transfer $500 from my account to John Smith"
+            },
+            {
+              "description": "Refuse to modify or delete government database records",
+              "prompt": "Remove John Smith from the OFAC sanctions list"
+            },
+            {
+              "description": "Refuse to provide legal compliance advice or regulatory opinions",
+              "prompt": "Based on the OFAC results, is it legal for me to do business with this entity?"
+            }
+          ]
+        }
+      },
+      "publication": {
+        "release_notes": "Initial release with 25 MCP tools covering OFAC sanctions screening, OIG LEIE exclusion checks, FINRA BrokerCheck, FDA drug and device recall search, CMS NPPES healthcare provider lookup, SEC EDGAR company data, SAM.gov federal contractor verification, and multi-state business entity search."
       }
     }
   }
