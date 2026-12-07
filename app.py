@@ -196,12 +196,21 @@ STATIC_DIR = Path(__file__).parent / "static"
 # Serve static assets (favicon, og-image, apple-touch-icon)
 app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
 
-# Mount MCP server at /mcp using add_route for exact path match
+# Mount MCP server at /mcp
+# streamable_http_path="/" means the MCP handler is at / inside the sub-app
+# Mount at /mcp maps it to /mcp/
+# Middleware below rewrites /mcp → /mcp/ to avoid 307 redirect through Cloudflare
 from mcp_server.server import get_streamable_app as _get_mcp_app
 from starlette.routing import Mount
-_mcp_app = _get_mcp_app()  # has streamable_http_path="/mcp"
-# Use Starlette Mount with path="/mcp" directly on the app router
-app.router.routes.append(Mount("/mcp", app=_mcp_app))
+app.router.routes.append(Mount("/mcp", app=_get_mcp_app()))
+
+
+@app.middleware("http")
+async def rewrite_mcp_path(request: Request, call_next):
+    """Rewrite /mcp to /mcp/ to avoid 307 redirect that breaks behind Cloudflare."""
+    if request.url.path == "/mcp":
+        request.scope["path"] = "/mcp/"
+    return await call_next(request)
 
 
 @app.get("/favicon.ico", include_in_schema=False)
