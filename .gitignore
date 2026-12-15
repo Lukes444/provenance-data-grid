@@ -34,3 +34,8 @@ data/
 *.log
 logs/
 .fleet_signing_key
+
+# Internal docs (kept local only)
+docs/
+marketing/
+CLAUDE.md
