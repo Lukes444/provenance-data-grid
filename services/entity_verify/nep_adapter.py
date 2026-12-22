@@ -7,7 +7,7 @@ to the local neprovenance database.
 import psycopg2
 from core.config import settings
 
-NEP_AVAILABLE = True
+NEP_AVAILABLE = False
 _conn = None
 
 
