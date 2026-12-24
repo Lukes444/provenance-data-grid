@@ -26,7 +26,7 @@ FREE_PATHS = {
     "/.well-known/x402", "/.well-known/x402.json",
     "/.well-known/agent-card.json", "/.well-known/ard.json",
     "/.well-known/mcp.json", "/.well-known/jwks.json", "/.well-known/openai-apps-challenge",
-    "/robots.txt", "/privacy", "/terms", "/support",
+    "/robots.txt", "/sitemap.xml", "/privacy", "/terms", "/support",
     "/billing/plans", "/billing/checkout", "/billing/webhook",
     "/billing/success", "/billing/balance", "/billing/trial", "/billing/trial/instant",
     "/pricing",

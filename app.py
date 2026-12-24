@@ -232,8 +232,23 @@ Allow: /.well-known/
 Disallow: /metrics
 Disallow: /dashboard
 
-Sitemap: https://pdg.neprovenance.com/openapi.json
+Sitemap: https://pdg.neprovenance.com/sitemap.xml
 """)
+
+
+# Human-facing HTML pages only. Add a page here when one is added to the site.
+SITEMAP_PATHS = ["/", "/docs", "/billing/plans", "/support", "/privacy", "/terms"]
+
+
+@app.get("/sitemap.xml", include_in_schema=False)
+async def sitemap_xml():
+    from fastapi.responses import Response
+    base = "https://pdg.neprovenance.com"
+    urls = "".join(f"  <url><loc>{base}{p}</loc></url>\n" for p in SITEMAP_PATHS)
+    xml = ('<?xml version="1.0" encoding="UTF-8"?>\n'
+           '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+           f"{urls}</urlset>\n")
+    return Response(content=xml, media_type="application/xml")
 
 
 @app.get("/.well-known/agent-card.json", include_in_schema=False)
