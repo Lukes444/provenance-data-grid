@@ -9,7 +9,7 @@ is JavaScript-only and invisible to crawlers; this page is plain HTML.
 import html
 import re
 
-from core.config import get_pricing
+from core.config import get_pricing, credits_for_price
 from core.free_tier import FREE_CALLS_PER_DAY
 
 BASE = "https://pdg.neprovenance.com"
@@ -42,7 +42,10 @@ def _price(path: str) -> float | None:
 
 
 def _fmt_price(p: float | None) -> str:
-    return "" if p is None else f"${p:g}"
+    if p is None:
+        return ""
+    c = credits_for_price(p)
+    return f"${p:g}/call or {c} credit{'s' if c > 1 else ''}"
 
 
 def _example(method: str, path: str, params: list) -> str:
@@ -100,7 +103,7 @@ def build_endpoints_html(spec: dict) -> str:
                 ) for p in params)
             body.append(
                 f'<article id="{sid}"><h3><span class="m">{method.upper()}</span> <code>{html.escape(path)}</code>'
-                + (f' <span class="price">{price}/call</span>' if price else "")
+                + (f' <span class="price">{price}</span>' if price else "")
                 + f'</h3><p class="sum">{html.escape(summary)}</p>'
                 + _paras(op.get("description") or "")
                 + (f'<table><tr><th>Parameter</th><th>In</th><th>Description</th></tr>{rows}</table>' if rows else "")

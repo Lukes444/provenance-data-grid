@@ -153,7 +153,7 @@ async def pricing():
             "no_auth_required": True,
         },
         "instant_trial": {
-            "description": "Get 100 free API calls instantly — no email, no signup",
+            "description": "Get 100 free credits instantly (most calls use 1), no email, no signup",
             "method": "POST",
             "url": "https://pdg.neprovenance.com/billing/trial/instant",
             "body": None,
@@ -482,7 +482,7 @@ async def support_page():
 </ul>
 
 <h2>Quick Start</h2>
-<p>Get 100 free API calls instantly — no signup needed:</p>
+<p>Get 100 free credits instantly (most calls use 1), no signup needed:</p>
 <pre>curl -X POST https://pdg.neprovenance.com/billing/trial/instant</pre>
 <p>Use the returned API key as a header on all requests:</p>
 <pre>curl -H "X-API-Key: pdg_your_key" https://pdg.neprovenance.com/sanctions/screen?name=test</pre>
@@ -633,7 +633,7 @@ async def llms_txt():
 2. Get the "api_key" from the JSON response
 3. Add header "X-API-Key: <key>" to any endpoint below
 
-100 free calls. No email, no signup, no credit card.
+100 free credits (most calls use 1). No email, no signup, no credit card.
 
 ## When to Use This API
 

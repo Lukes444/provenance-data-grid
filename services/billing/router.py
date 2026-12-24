@@ -6,7 +6,7 @@ import stripe
 from fastapi import APIRouter, Request
 from fastapi.responses import HTMLResponse, JSONResponse
 
-from core.config import settings
+from core.config import settings, credits_for_price
 from core.api_keys import provision_key, provision_trial_key, provision_instant_trial, get_key_info, init_api_keys_table, TRIAL_CREDITS
 
 logger = logging.getLogger("fleet.billing")
@@ -27,8 +27,25 @@ async def _startup():
     init_api_keys_table()
 
 
+def _multi_credit_note(app) -> str:
+    """'/compliance/screen 3, /workflow/vendor-check 6, ...' from the live routes and price table."""
+    import re
+    from core.config import get_pricing
+    from core.x402_middleware import _get_service_and_endpoint, FREE_PATHS
+    items = {}
+    for path in app.openapi().get("paths", {}):
+        if path in FREE_PATHS:
+            continue
+        se = _get_service_and_endpoint(re.sub(r"\{[^}]+\}", "x", path))
+        if se:
+            c = credits_for_price(get_pricing(*se))
+            if c > 1:
+                items[path] = c
+    return ", ".join(f"{p} {c}" for p, c in sorted(items.items(), key=lambda x: (x[1], x[0])))
+
+
 @router.get("/plans", response_class=HTMLResponse)
-async def plans_page():
+async def plans_page(request: Request):
     """Credit pack pricing page."""
     plan_cards = ""
     for plan_id, p in PLANS.items():
@@ -38,7 +55,7 @@ async def plans_page():
           {'<div class="pop-badge">Most Popular</div>' if plan_id == 'growth' else ''}
           <h3>{p['name']}</h3>
           <div class="plan-price">{price_display}</div>
-          <div class="plan-credits">{p['credits']:,} API calls</div>
+          <div class="plan-credits">{p['credits']:,} credits</div>
           <div class="plan-per">{p['per_call']} per call</div>
           <form method="POST" action="/billing/checkout">
             <input type="hidden" name="plan" value="{plan_id}">
@@ -86,11 +103,11 @@ async def plans_page():
 <div class="w">
   <h1>API Credit Packs</h1>
   <p class="sub">Purchase credits to access all endpoints via API key. No crypto wallet needed.<br>
-  One credit = one API call to any endpoint. Credits never expire.</p>
+  Most calls use 1 credit. Some calls use more credits: {_multi_credit_note(request.app)}; every endpoint's cost is on the <a href="/endpoints">endpoints page</a>. Credits never expire.</p>
 
   <div id="trial-section" style="background:rgba(45,122,79,0.06);border:1.5px solid rgba(45,122,79,0.3);border-radius:12px;padding:28px 24px;margin-bottom:32px;text-align:center">
     <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.12em;color:#2d7a4f;margin-bottom:4px">Free Trial</div>
-    <h2 style="font-family:'Plus Jakarta Sans';font-size:1.5rem;color:var(--navy);margin-bottom:4px">{TRIAL_CREDITS} free API calls</h2>
+    <h2 style="font-family:'Plus Jakarta Sans';font-size:1.5rem;color:var(--navy);margin-bottom:4px">{TRIAL_CREDITS} free credits</h2>
     <p style="color:#6c718e;font-size:14px;margin-bottom:16px">No card required. One trial per email. Get your API key instantly.</p>
     <div id="trial-form">
       <div style="display:flex;gap:8px;max-width:420px;margin:0 auto">
@@ -141,7 +158,7 @@ async def plans_page():
     <p>2. Complete payment via Stripe (card, Apple Pay, Google Pay).</p>
     <p>3. Receive your API key instantly on the confirmation page.</p>
     <p>4. Include your key in requests: <code>X-API-Key: pdg_your_key_here</code></p>
-    <p>5. Each API call deducts one credit. Check your balance anytime at <code>/billing/balance</code>.</p>
+    <p>5. Each call deducts its credit cost (shown in the X-Credits-Charged header). Check your balance anytime at <code>/billing/balance</code>.</p>
     <p style="margin-top:16px;color:#6c718e">Already have an x402-compatible wallet? You can also pay per call on-chain — no API key needed.
     <a href="/docs">See API docs</a>.</p>
   </div>
@@ -209,7 +226,7 @@ async def create_trial_key(request: Request):
     return {
         "api_key": key,
         "credits": TRIAL_CREDITS,
-        "note": f"Include X-API-Key header in requests. {TRIAL_CREDITS} calls to any endpoint. Buy more at /billing/plans",
+        "note": f"Include X-API-Key header in requests. {TRIAL_CREDITS} credits, usable on any endpoint. Buy more at /billing/plans",
         "usage": f'curl -H "X-API-Key: {key}" https://pdg.neprovenance.com/price/crypto/btc',
         "balance": "GET /billing/balance with your X-API-Key header",
     }
@@ -240,7 +257,7 @@ async def create_checkout(request: Request):
                     "currency": "usd",
                     "product_data": {
                         "name": f"PDG API Credits — {plan['name']}",
-                        "description": f"{plan['credits']:,} API calls to any endpoint",
+                        "description": f"{plan['credits']:,} PDG API credits (most calls use 1)",
                     },
                     "unit_amount": plan["price_cents"],
                 },

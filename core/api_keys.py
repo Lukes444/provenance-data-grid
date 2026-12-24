@@ -101,8 +101,8 @@ def add_credits(stripe_session_id: str, credits: int) -> bool:
         return False
 
 
-def validate_and_debit(api_key: str) -> tuple[bool, str]:
-    """Validate an API key and debit 1 credit. Returns (valid, error_message)."""
+def validate_and_debit(api_key: str, credits: int = 1) -> tuple[bool, str]:
+    """Validate an API key and debit `credits` credits. Returns (valid, error_message)."""
     key_hash = _hash_key(api_key)
 
     try:
@@ -112,10 +112,10 @@ def validate_and_debit(api_key: str) -> tuple[bool, str]:
         # Atomic debit
         cur.execute("""
             UPDATE fleet.api_keys
-            SET credits_remaining = credits_remaining - 1, last_used_at = now()
-            WHERE key_hash = %s AND credits_remaining > 0
+            SET credits_remaining = credits_remaining - %s, last_used_at = now()
+            WHERE key_hash = %s AND credits_remaining >= %s
             RETURNING credits_remaining
-        """, (key_hash,))
+        """, (credits, key_hash, credits))
         row = cur.fetchone()
         conn.commit()
 
@@ -132,7 +132,7 @@ def validate_and_debit(api_key: str) -> tuple[bool, str]:
 
         if check is None:
             return False, "Invalid API key"
-        return False, f"No credits remaining ({check[0]} left). Purchase more at /billing/plans"
+        return False, f"No credits remaining ({check[0]} left, this call needs {credits}). Purchase more at /billing/plans"
 
     except Exception as e:
         logger.error(f"API key validation error: {e}")

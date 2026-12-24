@@ -25,6 +25,16 @@ def get_pricing(service: str, endpoint: str) -> float:
     return cfg.get("pricing", {}).get(service, {}).get(endpoint, 0.01)
 
 
+# One API-key credit is worth $0.005 (the Starter pack rate). A call costs
+# its x402 price in credits, rounded, and never less than 1, so a $0.03
+# vendor check costs 6 credits instead of 1.
+CREDIT_VALUE_USD = 0.005
+
+
+def credits_for_price(price_usd: float) -> int:
+    return max(1, round(price_usd / CREDIT_VALUE_USD))
+
+
 def get_cache_ttl(service: str, endpoint: str) -> int:
     cfg = load_services_config()
     return cfg.get("cache_ttl", {}).get(service, {}).get(endpoint, 60)

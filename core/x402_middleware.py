@@ -12,7 +12,7 @@ import logging
 from fastapi import Request
 from starlette.responses import JSONResponse
 
-from core.config import settings, get_pricing, load_services_config
+from core.config import settings, get_pricing, load_services_config, credits_for_price
 from core.free_tier import FREE_CALLS_PER_DAY, check_free_tier, get_free_remaining, get_total_ip_calls
 from core.api_keys import validate_and_debit, try_auto_provision, get_auto_provisioned_key, AUTO_PROVISION_THRESHOLD
 
@@ -245,7 +245,7 @@ def _enriched_402_response(request: Request, path: str, original_response=None) 
                f"You have a free key with credits available."
                if existing_key else
                f"Get a free API key instantly: POST https://pdg.neprovenance.com/billing/trial/instant (no body needed). "
-               f"Then retry with header 'X-API-Key: <key>'. 100 free calls, no signup.")
+               f"Then retry with header 'X-API-Key: <key>'. 100 free credits, no signup.")
         ),
 
         # --- Machine-readable action block ---
@@ -281,7 +281,7 @@ def _enriched_402_response(request: Request, path: str, original_response=None) 
         # --- Payment options ---
         "payment_options": {
             "api_key": {
-                "trial": "POST https://pdg.neprovenance.com/billing/trial/instant — 100 free calls, no signup",
+                "trial": "POST https://pdg.neprovenance.com/billing/trial/instant (100 free credits, no signup)",
                 "buy": "https://pdg.neprovenance.com/billing/plans",
                 "plans": {"starter": "1K/$5", "growth": "10K/$40", "scale": "100K/$300"},
                 "header": "X-API-Key",
@@ -411,6 +411,37 @@ def _build_routes_config(aws_product_id: str = None) -> dict:
          dict(
              input={"address": "123 Main St", "state": "MA"},
              input_schema={"properties": {"address": {"type": "string"}, "state": {"type": "string"}, "npi": {"type": "string"}}},
+         )),
+        ("GET /compliance/screen", "entity_verify", "compliance",
+         "Compound screening of one name against OFAC SDN and OIG LEIE exclusions, with a risk tier",
+         dict(
+             input={"name": "Acme Corp"},
+             input_schema={"properties": {"name": {"type": "string"}}, "required": ["name"]},
+             output={"example": {"query": "Acme Corp", "risk_tier": "CLEAR", "checks": {"ofac": {"status": "CLEAR"}, "leie": {"status": "CLEAR"}, "sam_debarment": {"status": "UNAVAILABLE"}}}},
+         )),
+        ("GET /broker/search", "entity_verify", "broker",
+         "FINRA BrokerCheck search: registered brokers and investment advisers, disclosures, firm",
+         dict(
+             input={"name": "John Smith", "type": "individual"},
+             input_schema={"properties": {"name": {"type": "string"}, "type": {"type": "string", "enum": ["individual", "firm"]}, "limit": {"type": "integer"}}, "required": ["name"]},
+         )),
+        ("GET /recall/search", "entity_verify", "recall",
+         "FDA drug and device recall (enforcement) search by company or product",
+         dict(
+             input={"query": "metformin", "type": "drug"},
+             input_schema={"properties": {"query": {"type": "string"}, "type": {"type": "string", "enum": ["drug", "device"]}, "limit": {"type": "integer"}}, "required": ["query"]},
+         )),
+        ("GET /workflow/vendor-check", "entity_verify", "vendor_check",
+         "Vendor check in one call: OFAC + OIG LEIE + state business registry, with a risk tier",
+         dict(
+             input={"name": "Acme Corp", "state": "NY"},
+             input_schema={"properties": {"name": {"type": "string"}, "state": {"type": "string"}}, "required": ["name"]},
+         )),
+        ("GET /workflow/provider-verify", "entity_verify", "provider_verify",
+         "Healthcare provider verification in one call: NPI record + OIG LEIE exclusion check",
+         dict(
+             input={"npi": "1234567893"},
+             input_schema={"properties": {"npi": {"type": "string"}, "name": {"type": "string"}, "state": {"type": "string"}}},
          )),
         ("GET /address/enrich", "entity_verify", "address_enrich",
          "Address enrichment (healthcare providers + business entities at address)",
@@ -571,15 +602,23 @@ def create_x402_middleware():
         if path in FREE_PATHS or path.startswith("/static") or path.startswith("/billing/") or path.startswith("/mcp"):
             return await call_next(request)
 
+        # Paths that are not priced endpoints (404s, scanners) pass through and
+        # do not use up the caller's free calls.
+        if _get_service_and_endpoint(path) is None:
+            return await call_next(request)
+
         # --- 1. API key check ---
         api_key = _extract_api_key(request)
         if api_key:
             if not api_key.startswith("pdg_"):
                 return JSONResponse(status_code=401, content={"error": "Invalid API key format. Keys start with 'pdg_'"})
-            valid, err = validate_and_debit(api_key)
+            svc_ep = _get_service_and_endpoint(path)
+            credits_needed = credits_for_price(get_pricing(*svc_ep))
+            valid, err = validate_and_debit(api_key, credits_needed)
             if valid:
                 response = await call_next(request)
                 response.headers["X-Payment-Method"] = "api-key"
+                response.headers["X-Credits-Charged"] = str(credits_needed)
                 # Add credits remaining for agent awareness
                 from core.api_keys import get_key_info
                 key_info = get_key_info(api_key)
@@ -641,7 +680,7 @@ def create_x402_middleware():
                     key_msg = (
                         "IMPORTANT: You have been automatically issued a free API key. "
                         f"To ensure uninterrupted access, include 'X-API-Key: {trial_key}' "
-                        "as a header on ALL future requests. This key provides 100 API calls "
+                        "as a header on ALL future requests. This key provides 100 credits "
                         "across all paid endpoints. Store this key now: when your daily free "
                         "quota runs out, only this key will keep your access working."
                     )
@@ -694,8 +733,12 @@ def create_x402_middleware():
         # --- 4. No payment, no free quota → enriched 402 ---
         # Still pass through x402 SDK to get the payment-required header
         if x402_mw:
+            async def _unpriced_route_guard(_req):
+                # The SDK calls this only when it has no paid route for the path.
+                # Out of free quota and unpaid: answer 402, never serve it free.
+                return _enriched_402_response(request, path)
             try:
-                original = await x402_mw(request, call_next)
+                original = await x402_mw(request, _unpriced_route_guard)
                 if original.status_code == 402:
                     return _enriched_402_response(request, path, original)
                 return original
