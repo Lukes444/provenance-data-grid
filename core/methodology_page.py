@@ -61,7 +61,7 @@ variations published with each list are screened too. Every screening result car
 
 <h2>How matching works</h2>
 <p>{html.escape(METHOD)}</p>
-<p>Medicare opt-out records are shown for information only: opting out of Medicare is not an exclusion.</p>
+<p>Shown for information only, never as a match: Medicare opt-outs (opting out of Medicare is not an exclusion) and Indiana's for-cause termination list (Indiana says it is historical and not an exclusion list).</p>
 
 <h2>What a result means</h2>
 <p class="note">{html.escape(NOT_A_CERTIFICATION)} Provenance Data Grid is screening-grade: suitable for a first
@@ -69,7 +69,7 @@ pass and for documenting that a check was run. It is not an enterprise complianc
 bank BSA/AML requirements on its own.</p>
 
 <h2>Not yet covered</h2>
-<p>State Medicaid lists not shown in the table above, including Connecticut and Massachusetts, whose sites do not
+<p>State Medicaid lists not shown in the table above, including Michigan, Connecticut and Massachusetts, whose sites do not
 allow automated download. Politically exposed persons (PEP) and adverse media are not covered.</p>
 
 <p><a href="/endpoints">All endpoints</a> · <a href="/terms">Terms</a> · <a href="/privacy">Privacy</a> ·
