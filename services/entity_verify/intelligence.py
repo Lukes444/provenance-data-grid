@@ -10,8 +10,7 @@ cross-references:
 - SEC EDGAR (public company filings, financials)
 - NPPES (healthcare provider registration)
 - OFAC SDN (sanctions screening)
-- NE Provenance (property data for NE addresses)
-- SAM.gov (federal contractor status, certifications)
+- NE Provenance property data (disabled Dec 21, 2026: NEP_AVAILABLE = False)
 
 The value: an agent making a decision about a business entity gets ONE
 response with everything we know, scored by confidence, signed with

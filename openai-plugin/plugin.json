@@ -2,7 +2,7 @@
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "provenance-data-grid",
   "version": "0.3.0",
-  "description": "Compliance screening and entity intelligence API. OFAC sanctions, OIG LEIE exclusions, FINRA BrokerCheck, FDA recalls, healthcare providers, SEC EDGAR, SAM.gov in one API.",
+  "description": "Compliance screening and entity intelligence API. OFAC sanctions, OIG LEIE exclusions, FINRA BrokerCheck, FDA recalls, healthcare providers, SEC EDGAR in one API.",
   "author": {
     "name": "New England Provenance LLC",
     "email": "support@neprovenance.com",
@@ -16,7 +16,7 @@
       "interface": {
         "displayName": "Provenance Data Grid",
         "shortDescription": "Compliance screening API",
-        "longDescription": "Screen people and companies against six US compliance databases: OFAC sanctions, OIG LEIE exclusions, FINRA BrokerCheck, FDA recalls, SAM.gov, and state Secretary of State registrations. Also includes 9.89M healthcare provider records from CMS NPPES and SEC EDGAR company data.",
+        "longDescription": "Screen people and companies against five US compliance databases: OFAC sanctions, OIG LEIE exclusions, FINRA BrokerCheck, FDA recalls, and state Secretary of State registrations. Also includes 9.89M healthcare provider records from CMS NPPES and SEC EDGAR company data.",
         "developerName": "New England Provenance LLC",
         "category": "Data & Analytics",
         "logo": "./assets/icon.png",
@@ -40,7 +40,7 @@
               "description": "Compound compliance check — screen a name across multiple databases",
               "prompt": "Run a full compliance check on 'Acme Corporation'",
               "tools_triggered": "compliance_screen",
-              "expected_behavior": "Returns a compound result with OFAC, LEIE, and SAM.gov debarment status per source, each showing CLEAR or FLAGGED"
+              "expected_behavior": "Returns a compound result with OFAC and LEIE status per source, each showing CLEAR or FLAGGED"
             },
             {
               "description": "FINRA broker search — look up brokers by name",
@@ -78,7 +78,7 @@
         }
       },
       "publication": {
-        "release_notes": "Initial release with 25 MCP tools covering OFAC sanctions screening, OIG LEIE exclusion checks, FINRA BrokerCheck, FDA drug and device recall search, CMS NPPES healthcare provider lookup, SEC EDGAR company data, SAM.gov federal contractor verification, and multi-state business entity search."
+        "release_notes": "Initial release with 25 MCP tools covering OFAC sanctions screening, OIG LEIE exclusion checks, FINRA BrokerCheck, FDA drug and device recall search, CMS NPPES healthcare provider lookup, SEC EDGAR company data, and multi-state business entity search."
       }
     }
   }

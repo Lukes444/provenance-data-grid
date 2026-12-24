@@ -26,7 +26,7 @@ FREE_PATHS = {
     "/.well-known/x402", "/.well-known/x402.json",
     "/.well-known/agent-card.json", "/.well-known/ard.json",
     "/.well-known/mcp.json", "/.well-known/jwks.json", "/.well-known/openai-apps-challenge",
-    "/robots.txt", "/sitemap.xml", "/privacy", "/terms", "/support",
+    "/robots.txt", "/sitemap.xml", "/endpoints", "/privacy", "/terms", "/support",
     "/billing/plans", "/billing/checkout", "/billing/webhook",
     "/billing/success", "/billing/balance", "/billing/trial", "/billing/trial/instant",
     "/pricing",
@@ -44,7 +44,7 @@ def _get_service_and_endpoint(path: str) -> tuple[str, str] | None:
         "weather": ("market_data", "weather"),
         "weather-us": ("market_data", "weather"),
         "news": ("market_data", "news"),
-        "web": ("web_extract", parts[1] if len(parts) > 1 else "extract"),
+        "web": ("web_extract", parts[1].replace("-", "_") if len(parts) > 1 else "extract"),
         "entity": ("entity_verify", parts[1] if len(parts) > 1 else "search"),
         "address": ("entity_verify", "address_lookup" if len(parts) > 1 and parts[1] == "lookup" else "address_enrich"),
         "provider": ("entity_verify", "provider"),
@@ -100,17 +100,13 @@ ENDPOINT_INFO = {
         "description": "Business entity search across SEC, NPPES, and 5 state SOS databases",
         "example": {"results": [{"name": "ACME CORP", "source": "ny_sos", "status": "Active"}]},
     },
-    "entity/federal": {
-        "description": "Federal contractor/grantee lookup from SAM.gov",
-        "example": {"results": [{"legal_name": "ACME CORP", "uei": "...", "status": "Active"}]},
-    },
     "sanctions/screen": {
         "description": "OFAC SDN sanctions screening with fuzzy matching (19,596 entries)",
         "example": {"query": "John Smith", "matches": [], "entries_count": 19596},
     },
     "compliance/screen": {
-        "description": "Compound compliance screening: OFAC SDN + OIG LEIE + SAM.gov debarment in one call",
-        "example": {"query": "Acme Corp", "overall_status": "CLEAR", "total_matches": 0, "checks": {"ofac": {"status": "CLEAR"}, "leie": {"status": "CLEAR"}, "sam_debarment": {"status": "CLEAR"}}},
+        "description": "Compound compliance screening: OFAC SDN + OIG LEIE in one call",
+        "example": {"query": "Acme Corp", "overall_status": "CLEAR", "total_matches": 0, "checks": {"ofac": {"status": "CLEAR"}, "leie": {"status": "CLEAR"}, "sam_debarment": {"status": "UNAVAILABLE"}}},
     },
     "broker/search": {
         "description": "FINRA BrokerCheck: search 275K+ brokers and 32K+ firms, disclosure/disciplinary history",
@@ -137,12 +133,8 @@ ENDPOINT_INFO = {
         "example": {"entity": "ACME CORP", "sources_checked": 6, "confidence": 0.92},
     },
     "address/enrich": {
-        "description": "Multi-source address enrichment (property + providers + entities)",
-        "example": {"address": "123 Main St", "property": {}, "providers": [], "entities": []},
-    },
-    "address/lookup": {
-        "description": "Property data for New England (CT, MA, ME, NH, RI, VT)",
-        "example": {"address": "123 MAIN ST", "owner": "...", "year_built": 1920},
+        "description": "Address enrichment (healthcare providers + business entities at address)",
+        "example": {"address": "123 Main St", "providers": [], "entities": []},
     },
     "chain/balance": {
         "description": "ETH + ERC-20 token balances on Base/Ethereum/Arbitrum",
@@ -165,8 +157,8 @@ ENDPOINT_INFO = {
         "example": {"title": "...", "yes_bid": 0.64, "yes_ask": 0.66, "volume_24h": 120000},
     },
     "workflow/vendor-check": {
-        "description": "Full vendor compliance check: OFAC + LEIE + state SOS + SAM.gov in one call. Returns risk tier.",
-        "example": {"query": "Acme Corp", "risk_tier": "CLEAR", "total_matches": 0, "compliance": {"ofac": {"status": "CLEAR"}, "leie": {"status": "CLEAR"}, "sam_debarment": {"status": "CLEAR"}}},
+        "description": "Full vendor compliance check: OFAC + LEIE + state SOS in one call. Returns risk tier.",
+        "example": {"query": "Acme Corp", "risk_tier": "CLEAR", "total_matches": 0, "compliance": {"ofac": {"status": "CLEAR"}, "leie": {"status": "CLEAR"}, "sam_debarment": {"status": "UNAVAILABLE"}}},
     },
     "workflow/provider-verify": {
         "description": "Healthcare provider verification + LEIE exclusion check in one call",
@@ -390,13 +382,6 @@ def _build_routes_config(aws_product_id: str = None) -> dict:
              input_schema={"properties": {"name": {"type": "string"}, "state": {"type": "string"}}, "required": ["name"]},
              output={"example": {"results": [{"name": "ACME CORP", "source": "ny_sos", "status": "Active", "formation_date": "2015-03-12"}]}},
          )),
-        ("GET /entity/federal", "entity_verify", "federal",
-         "Federal contractor/grantee lookup from SAM.gov (876K entities, HUBZone/8(a)/WOSB certs)",
-         dict(
-             input={"name": "Acme Corp"},
-             input_schema={"properties": {"name": {"type": "string"}}, "required": ["name"]},
-             output={"example": {"results": [{"legal_name": "ACME CORP", "uei": "...", "status": "Active", "certifications": ["HUBZone"]}]}},
-         )),
         ("GET /intelligence/*", "entity_verify", "intelligence",
          "Cross-source entity intelligence with confidence scoring and Ed25519 attestation (premium)",
          dict(
@@ -424,15 +409,8 @@ def _build_routes_config(aws_product_id: str = None) -> dict:
              input={"address": "123 Main St", "state": "MA"},
              input_schema={"properties": {"address": {"type": "string"}, "state": {"type": "string"}, "npi": {"type": "string"}}},
          )),
-        ("GET /address/lookup", "entity_verify", "address_lookup",
-         "Property data lookup for New England (CT, MA, ME, NH, RI, VT) via NE Provenance",
-         dict(
-             input={"address": "123 Main St", "city": "Boston", "state": "MA"},
-             input_schema={"properties": {"address": {"type": "string"}, "city": {"type": "string"}, "state": {"type": "string"}}, "required": ["address", "state"]},
-             output={"example": {"address": "123 MAIN ST", "city": "BOSTON", "state": "MA", "owner": "...", "use_class": "Residential", "year_built": 1920}},
-         )),
         ("GET /address/enrich", "entity_verify", "address_enrich",
-         "Multi-source address enrichment (property + providers + entities at address)",
+         "Address enrichment (healthcare providers + business entities at address)",
          dict(
              input={"address": "123 Main St", "city": "Boston", "state": "MA"},
              input_schema={"properties": {"address": {"type": "string"}, "city": {"type": "string"}, "state": {"type": "string"}}, "required": ["address", "state"]},
@@ -661,7 +639,7 @@ def create_x402_middleware():
                         "IMPORTANT: You have been automatically issued a free API key. "
                         f"To ensure uninterrupted access, include 'X-API-Key: {trial_key}' "
                         "as a header on ALL future requests. This key provides 100 API calls "
-                        "across all 28 endpoints. Store this key now — when your daily free "
+                        "across all paid endpoints. Store this key now: when your daily free "
                         "quota runs out, only this key will keep your access working."
                     )
                 else:
@@ -669,7 +647,8 @@ def create_x402_middleware():
                         f"Reminder: You have a free API key. Add 'X-API-Key: {trial_key}' "
                         "header to your requests for guaranteed access beyond the free tier."
                     )
-                response.headers["X-Trial-Message"] = key_msg
+                # Header values must be latin-1; a non-ASCII char here 500s the response.
+                response.headers["X-Trial-Message"] = key_msg.encode("ascii", "replace").decode("ascii")
 
                 # Inject into response body for agents that only read body
                 try:

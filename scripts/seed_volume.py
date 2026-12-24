@@ -63,7 +63,6 @@ DAILY_CALLS = [
     ("/market/search?q=bitcoin", "BTC prediction markets"),
 
     # Property (NE Provenance)
-    ("/address/lookup?address=1+FEDERAL+ST&state=MA", "Boston property"),
 
     # Cross-source enrichment
     ("/address/enrich?address=1+Federal+St&city=Boston&state=MA", "Boston enrichment"),

@@ -1,4 +1,4 @@
-"""Entity verification service: US business lookups, federal data, property data."""
+"""Entity verification service: US business lookups, federal data. (Property data disabled Dec 21, 2026.)"""
 
 from fastapi import APIRouter, HTTPException, Query
 
@@ -92,11 +92,12 @@ async def entity_search(
     return fleet_response(data, source="multi", endpoint="/entity/search")
 
 
-@router.get("/entity/federal", summary="Federal entity lookup — SAM.gov contractors with HUBZone/8(a)/WOSB certs")
+@router.get("/entity/federal", include_in_schema=False)
 async def entity_federal(
     name: str = Query(..., description="Business name"),
 ):
-    """Look up federal registrations: SAM.gov, set-aside certifications."""
+    """DISABLED: SAM.gov is not connected yet (lookup_sam_entity is a stub). Hidden from docs."""
+    raise HTTPException(status_code=503, detail="SAM.gov lookup is not available yet.")
     ttl = get_cache_ttl("entity_verify", "federal")
     cache_key = name.lower()
 
@@ -147,17 +148,16 @@ async def address_lookup(
     return fleet_response(data, source="nep", endpoint="/address/lookup")
 
 
-@router.get("/address/enrich", summary="Address enrichment — property data + providers + business filings at address")
+@router.get("/address/enrich", summary="Address enrichment — healthcare providers + business filings at address")
 async def address_enrich(
     address: str = Query(..., description="Street address"),
     city: str = Query(..., description="City name"),
     state: str = Query(..., description="Two-letter state code"),
     zip: str = Query("", description="ZIP code (optional)"),
 ):
-    """Full address enrichment: property data + nearby healthcare providers + business filings.
+    """Address enrichment: healthcare providers + business filings at an address.
 
     Queries all available sources in parallel and returns a combined result.
-    Property data available for NE states (CT, MA, ME, NH, RI, VT).
     Business filings available for NY, PA, CT, CO, OR.
     Healthcare providers available for all 50 states.
     SEC EDGAR available for public companies nationwide.
@@ -405,11 +405,12 @@ async def recall_search(
     return fleet_response(data, source="fda_openfda", endpoint="/recall/search")
 
 
-@router.get("/compliance/screen", tags=["entity_verify"], summary="Compound compliance screening — OFAC + LEIE + SAM.gov debarment in one call")
+@router.get("/compliance/screen", tags=["entity_verify"], summary="Compound compliance screening — OFAC + LEIE exclusions in one call")
 async def compliance_screen(
     name: str = Query(..., description="Name to screen (person or entity)"),
 ):
-    """Run OFAC SDN, OIG LEIE exclusion list, and SAM.gov debarment checks in parallel.
+    """Run OFAC SDN and OIG LEIE exclusion list checks in parallel.
+    (SAM.gov debarment is reported as UNAVAILABLE until SAM.gov is connected.)
 
     Returns a unified compliance report with per-source results and overall risk status.
     - CLEAR: no matches across all databases
@@ -451,14 +452,12 @@ async def entity_intelligence(
     - SEC EDGAR (public company match, filings)
     - NPPES (healthcare provider match, 9.89M records)
     - OFAC SDN sanctions screening (19,596 entries)
-    - NE Provenance property data (if address in NE states)
     - Healthcare providers at address (if address provided)
 
     Response includes:
     - All identifiers found (SOS IDs, CIK, NPI, ticker)
     - Registration details from every matching source
     - Sanctions screening result (clean/flagged)
-    - Property data (if address in coverage area)
     - Confidence score (0.0-1.0) based on source authority, coverage, freshness
     - Ed25519 cryptographic attestation
 
@@ -492,7 +491,7 @@ async def entity_intelligence(
 # --- Workflow Endpoints (compound, higher-value) ---
 
 
-@router.get("/workflow/vendor-check", tags=["workflow"], summary="Vendor compliance check — OFAC + LEIE + state SOS + SAM.gov in one call")
+@router.get("/workflow/vendor-check", tags=["workflow"], summary="Vendor compliance check — OFAC + LEIE + state SOS in one call")
 async def workflow_vendor_check(
     name: str = Query(..., description="Vendor or entity name to screen"),
     state: str = Query(None, description="Two-letter state code for SOS lookup"),
@@ -500,7 +499,7 @@ async def workflow_vendor_check(
     """Full vendor compliance check in one call. Runs in parallel:
     - OFAC SDN sanctions screening (19,596 entries)
     - OIG LEIE exclusion list (84,224 entries)
-    - SAM.gov debarment check
+    - SAM.gov debarment check (reported UNAVAILABLE until SAM.gov is connected)
     - State SOS business registration (if state provided)
 
     Returns a risk tier: CLEAR / REVIEW / FLAGGED with per-source results.
@@ -543,6 +542,7 @@ async def workflow_vendor_check(
         "risk_tier": risk_tier,
         "summary": compliance_data["summary"],
         "total_matches": compliance_data["total_matches"],
+        "sources_not_checked": compliance_data.get("sources_not_checked", []),
         "compliance": compliance_data["checks"],
     }
 

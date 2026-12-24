@@ -1,4 +1,4 @@
-"""Compound compliance screening: OFAC + LEIE + SAM.gov debarment in one call.
+"""Compound compliance screening: OFAC + LEIE in one call. (SAM.gov debarment check returns UNAVAILABLE until SAM.gov is connected.)
 
 Runs all three checks in parallel and returns a unified compliance report
 with an overall risk assessment.
@@ -57,6 +57,15 @@ def _sam_debarment_check(name: str) -> dict:
         result = loop.run_until_complete(lookup_sam_entity(name))
         loop.close()
 
+        if result.get("available") is False:
+            return {
+                "source": "SAM.gov",
+                "match_count": 0,
+                "matches": [],
+                "status": "UNAVAILABLE",
+                "note": "SAM.gov is not connected yet. This name was NOT checked against SAM.gov exclusions.",
+            }
+
         if not result or not result.get("results"):
             return {
                 "source": "SAM.gov",
@@ -113,10 +122,15 @@ async def run_compliance_screen(name: str) -> dict:
     elif error_sources:
         overall = "INCOMPLETE"
         summary = f"Some checks failed: {', '.join(error_sources)}. Clear on completed checks."
+        if unavailable_sources:
+            summary += f" Not checked: {', '.join(unavailable_sources)}."
     else:
         available_checks = [c for c in checks if c.get("status") not in ("ERROR", "UNAVAILABLE")]
         overall = "CLEAR"
-        summary = f"No matches found across {len(available_checks)} screening database(s)."
+        summary = (f"No matches found in {len(available_checks)} screening database(s): "
+                   f"{', '.join(c['source'] for c in available_checks)}.")
+        if unavailable_sources:
+            summary += f" Not checked: {', '.join(unavailable_sources)}."
 
     total_matches = sum(c.get("match_count", 0) for c in checks)
 
@@ -125,6 +139,7 @@ async def run_compliance_screen(name: str) -> dict:
         "overall_status": overall,
         "summary": summary,
         "total_matches": total_matches,
+        "sources_not_checked": unavailable_sources,
         "checks": {
             "ofac": ofac,
             "leie": leie,

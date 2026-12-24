@@ -44,7 +44,6 @@ ENDPOINTS = [
     # Entity verification
     (f"{BASE}/entity/search?name=Apple&state=NY", "$0.005"),
     (f"{BASE}/entity/search?name=Google&state=CA", "$0.005"),
-    (f"{BASE}/entity/federal?name=Lockheed+Martin", "$0.008"),
     (f"{BASE}/sanctions/screen?name=John+Smith", "$0.005"),
     (f"{BASE}/sanctions/screen?name=test", "$0.005"),
     # Healthcare providers

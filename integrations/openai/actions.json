@@ -379,7 +379,7 @@
       "get": {
         "operationId": "complianceScreen",
         "summary": "Compound compliance screening",
-        "description": "Run OFAC SDN, OIG LEIE, and SAM.gov debarment checks in parallel. Returns CLEAR/FLAGGED/INCOMPLETE status with per-source results.",
+        "description": "Run OFAC SDN and OIG LEIE exclusion checks in parallel (SAM.gov not yet connected). Returns CLEAR/FLAGGED/INCOMPLETE status with per-source results.",
         "parameters": [
           {
             "name": "name",

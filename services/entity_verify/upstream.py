@@ -163,6 +163,7 @@ async def lookup_sam_entity(name: str) -> dict:
 
     return {
         "query": name,
-        "note": "SAM.gov bulk data not yet loaded. Load with: python scripts/load_sam_data.py",
+        "available": False,
+        "note": "SAM.gov lookup is not connected yet. No SAM.gov check was performed.",
         "results": [],
     }

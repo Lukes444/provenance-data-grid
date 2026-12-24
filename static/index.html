@@ -125,6 +125,7 @@
     <p>No sales call, no contract, no minimum spend. <strong>100 free calls per day</strong> to try every endpoint. Pay as you go from $0.005/call. The only compliance data accessible via MCP — works natively with Claude, Cursor, and any AI agent framework.</p>
     <div class="hero-btns">
       <a href="/billing/plans#trial-section" class="btn-terra">Get Free Trial Key &rsaquo;</a>
+      <a href="/endpoints" class="btn-outline">All Endpoints &rsaquo;</a>
       <a href="/docs" class="btn-outline">API Documentation &rsaquo;</a>
     </div>
   </div>
@@ -181,12 +182,12 @@
 <div class="section">
   <div class="w">
     <div class="eyebrow">Endpoints</div>
-    <h2>28 endpoints across two pricing tiers</h2>
+    <h2>29 endpoints across two pricing tiers</h2>
     <p class="lead">Standard endpoints return data from individual sources at $0.001 to $0.008 per call. Premium endpoints perform cross-source verification, consensus checking, and return cryptographically signed attestations at $0.01 to $0.025 per call. All endpoints accept payment via the x402 protocol.</p>
     <div class="ep-cat"><div class="ep-cat-header"><h3>Entity Intelligence</h3><span class="badge-premium">Premium &middot; Signed</span></div><div class="ep-grid"><div class="ep premium"><div><code>/intelligence/entity</code><div class="desc">Cross-references 6+ authoritative sources with confidence scoring and attestation</div></div><div class="price">$0.025</div></div></div></div>
     <div class="ep-cat"><div class="ep-cat-header"><h3>Verified Prices</h3><span class="badge-premium">Premium &middot; Signed</span></div><div class="ep-grid"><div class="ep premium"><div><code>/price/verified/crypto/{symbol}</code><div class="desc">Three-source consensus verification with signed attestation</div></div><div class="price">$0.010</div></div></div></div>
     <div class="ep-cat"><div class="ep-cat-header"><h3>Entity &amp; Compliance</h3></div><div class="ep-grid">
-      <div class="ep"><div><code>/compliance/screen</code><div class="desc">Compound screening: OFAC SDN + OIG LEIE + SAM.gov debarment in one call</div></div><div class="price">$0.015</div></div>
+      <div class="ep"><div><code>/compliance/screen</code><div class="desc">Compound screening: OFAC SDN + OIG LEIE exclusions in one call</div></div><div class="price">$0.015</div></div>
       <div class="ep"><div><code>/sanctions/screen</code><div class="desc">OFAC SDN screening with exact and fuzzy matching (19,596 entries)</div></div><div class="price">$0.005</div></div>
       <div class="ep"><div><code>/broker/search</code><div class="desc">FINRA BrokerCheck: 275K+ brokers, 32K+ firms, disciplinary history</div></div><div class="price">$0.005</div></div>
       <div class="ep"><div><code>/recall/search</code><div class="desc">FDA drug and device recalls with severity classification (78K+ records)</div></div><div class="price">$0.005</div></div>
@@ -194,7 +195,7 @@
       <div class="ep"><div><code>/entity/search</code><div class="desc">Search across SEC, NPPES, and five state SOS databases simultaneously</div></div><div class="price">$0.005</div></div>
       <div class="ep"><div><code>/company/{cik}</code><div class="desc">SEC-registered company detail including tickers, SIC codes, and filing history</div></div><div class="price">$0.005</div></div>
       <div class="ep"><div><code>/company/{cik}/financials</code><div class="desc">Pre-parsed XBRL financial data: revenue, net income, assets, equity, EPS</div></div><div class="price">$0.008</div></div>
-      <div class="ep"><div><code>/address/enrich</code><div class="desc">Multi-source address enrichment combining available property, provider, and entity data</div></div><div class="price">$0.008</div></div>
+      <div class="ep"><div><code>/address/enrich</code><div class="desc">Address enrichment combining healthcare provider and business entity data at an address</div></div><div class="price">$0.008</div></div>
     </div></div>
     <div class="ep-cat"><div class="ep-cat-header"><h3>Market Data</h3></div><div class="ep-grid">
       <div class="ep"><div><code>/price/crypto/{symbol}</code><div class="desc">Current price, 24-hour change, volume, and market capitalization</div></div><div class="price">$0.002</div></div>
@@ -295,7 +296,8 @@
   </div>
 </div>
 
-<footer><div class="w"><p>Provenance Data Grid is operated by New England Provenance LLC &middot; New Hampshire, United States</p></div></footer>
+<footer><div class="w"><p>Provenance Data Grid is operated by <a href="https://neprovenance.com" style="color:inherit">New England Provenance LLC</a> &middot; New Hampshire, United States</p>
+<p><a href="/endpoints" style="color:inherit">Endpoints</a> &middot; <a href="/docs" style="color:inherit">API docs</a> &middot; <a href="/llms.txt" style="color:inherit">llms.txt</a> &middot; <a href="/billing/plans" style="color:inherit">Pricing</a> &middot; <a href="/support" style="color:inherit">Support</a> &middot; <a href="/privacy" style="color:inherit">Privacy</a> &middot; <a href="/terms" style="color:inherit">Terms</a></p></div></footer>
 
 <script>
 (function(){

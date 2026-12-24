@@ -43,9 +43,9 @@ pip install pdg-mcp
 
 | Tool | Description | Price |
 |------|-------------|-------|
-| `vendor_check` | Full vendor compliance: OFAC + LEIE + SOS + SAM.gov → risk tier | $0.03 |
+| `vendor_check` | Full vendor compliance: OFAC + LEIE + SOS → risk tier | $0.03 |
 | `provider_verify` | Healthcare provider lookup + LEIE exclusion check | $0.02 |
-| `compliance_screen` | OFAC + LEIE + SAM.gov debarment in one call | $0.015 |
+| `compliance_screen` | OFAC + LEIE exclusions in one call | $0.015 |
 
 ### Entity & Compliance (individual)
 
@@ -58,7 +58,7 @@ pip install pdg-mcp
 | `company_detail` | SEC company details + filings | $0.005 |
 | `company_financials` | SEC XBRL financials (revenue, assets, EPS) | $0.008 |
 | `entity_search` | Business entity search (SEC + 5 state SOS + NPPES) | $0.005 |
-| `entity_federal` | SAM.gov federal contractor lookup | $0.008 |
+| `entity_federal` | SAM.gov federal contractor lookup (not yet available) | — |
 | `address_enrich` | Multi-source address enrichment | $0.008 |
 
 ### Market Data, Weather & Web
