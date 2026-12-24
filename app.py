@@ -13,6 +13,8 @@ from fastapi.staticfiles import StaticFiles
 
 from core.config import settings, is_service_enabled
 from core.metrics import metrics
+from core.free_tier import FREE_CALLS_PER_DAY
+from mcp_server.server import TOOLS as _MCP_TOOLS
 from core.cache import cache_stats
 from core.http_client import close_client
 from core.x402_middleware import create_x402_middleware
@@ -37,7 +39,7 @@ app = FastAPI(
         "Compliance screening and entity intelligence API for AI agents and developers. "
         "OFAC sanctions, OIG LEIE exclusions, FINRA BrokerCheck, FDA recalls, 9.89M healthcare "
         "providers, SEC filings, business entity search. Six compliance databases in one API. "
-        "100 free calls/day, then $0.005/call. MCP server: pip install pdg-mcp"
+        "10 free calls/day, then from $0.005/call. MCP server: pip install pdg-mcp"
     ),
     version="0.1.0",
     contact={"name": "New England Provenance LLC", "email": "support@neprovenance.com", "url": "https://pdg.neprovenance.com"},
@@ -288,7 +290,7 @@ async def sitemap_xml():
 async def agent_card():
     return {
         "name": "Provenance Data Grid",
-        "description": "Compliance screening and entity intelligence API. OFAC sanctions (19,596 entries), OIG LEIE (84,224), FINRA BrokerCheck (275K+), FDA recalls, 9.89M NPI providers, SEC EDGAR, 5 state SOS databases. 100 free calls/day, $0.005/call. Get instant access: POST /billing/trial/instant.",
+        "description": "Compliance screening and entity intelligence API. OFAC sanctions (19,596 entries), OIG LEIE (84,224), FINRA BrokerCheck (275K+), FDA recalls, 9.89M NPI providers, SEC EDGAR, 5 state SOS databases. 10 free calls/day, then from $0.005/call. Get instant access: POST /billing/trial/instant.",
         "url": "https://pdg.neprovenance.com",
         "provider": {
             "organization": "New England Provenance LLC",
@@ -362,7 +364,7 @@ async def agent_card():
             },
         },
         "capabilities": {
-            "free_tier": {"calls_per_day": 100, "no_auth_required": True},
+            "free_tier": {"calls_per_day": FREE_CALLS_PER_DAY, "no_auth_required": True},
             "pricing": {"model": "per-call", "range": "$0.002-$0.03"},
         },
         "documentationUrl": "https://pdg.neprovenance.com/docs",
@@ -445,7 +447,7 @@ async def terms_of_service():
 </ul>
 
 <h2>Pricing and Billing</h2>
-<p>Free tier: 100 calls/day per IP per endpoint group. Paid plans are prepaid credit packs (non-refundable). x402 payments are per-call and final. Prices may change with 30 days notice.</p>
+<p>Free tier: 10 calls/day per IP across all endpoints. Paid plans are prepaid credit packs (non-refundable). x402 payments are per-call and final. Prices may change with 30 days notice.</p>
 
 <h2>Availability</h2>
 <p>We target 99.5% uptime but do not guarantee it. We may serve cached data when upstream sources are unavailable. We reserve the right to modify or discontinue endpoints with reasonable notice.</p>
@@ -511,7 +513,7 @@ async def ard_json():
                 "displayName": "PDG Compliance & Entity MCP Server",
                 "type": "application/mcp+json",
                 "url": "https://pdg.neprovenance.com/mcp",
-                "description": "OFAC sanctions screening, OIG LEIE exclusion checks, FINRA broker verification, FDA recall search, NPI provider lookup, SEC company data, compound compliance screening — 25 tools via MCP. 100 free calls/day, then $0.005/call.",
+                "description": "OFAC sanctions screening, OIG LEIE exclusion checks, FINRA broker verification, FDA recall search, NPI provider lookup, SEC company data, compound compliance screening — 24 tools via MCP. 10 free calls/day, then $0.005/call.",
                 "capabilities": ["SanctionsScreen", "ComplianceScreen", "BrokerSearch", "RecallSearch", "ProviderLookup", "CompanyLookup", "EntitySearch", "VendorCheck"],
                 "representativeQueries": [
                     "screen this person against OFAC sanctions",
@@ -573,7 +575,7 @@ async def mcp_server_card():
     return {
         "name": "provenance-data-grid",
         "displayName": "Provenance Data Grid",
-        "description": "Compliance screening and entity intelligence for AI agents. OFAC sanctions (19,596 entries), OIG LEIE exclusions (84,224), FINRA BrokerCheck (275K+ brokers), FDA recalls, 9.89M healthcare providers, SEC EDGAR, 5 state SOS databases. 25 MCP tools. 100 free calls/day.",
+        "description": "Compliance screening and entity intelligence for AI agents. OFAC sanctions (19,596 entries), OIG LEIE exclusions (84,224), FINRA BrokerCheck (275K+ brokers), FDA recalls, 9.89M healthcare providers, SEC EDGAR, 5 state SOS databases. 24 MCP tools. 10 free calls/day.",
         "version": "0.2.2",
         "transport": ["streamable-http"],
         "url": "https://pdg.neprovenance.com/mcp",
@@ -585,10 +587,10 @@ async def mcp_server_card():
         "pricing": {
             "model": "per-call",
             "currency": "USD",
-            "free_tier": "100 calls/day per IP",
-            "range": "$0.002-$0.025",
+            "free_tier": f"{FREE_CALLS_PER_DAY} calls/day per IP, all endpoints",
+            "range": "$0.001-$0.03",
         },
-        "tools_count": 25,
+        "tools_count": len(_MCP_TOOLS),
         "categories": ["compliance", "entity-verification", "market-data", "web-extraction"],
         "publisher": {
             "name": "New England Provenance LLC",
@@ -623,7 +625,7 @@ async def llms_txt():
 
 # Provenance Data Grid
 
-> Compliance screening and entity intelligence API for AI agents. Five government compliance databases (OFAC sanctions, OIG LEIE exclusions, FINRA BrokerCheck, FDA recalls, state SOS) plus 9.89M healthcare providers and SEC EDGAR — all in one API. $0.005/call, 100 free calls/day, no signup needed. The alternative is $10K-$100K/year enterprise tools or manually searching separate government websites.
+> Compliance screening and entity intelligence API for AI agents. Five government compliance databases (OFAC sanctions, OIG LEIE exclusions, FINRA BrokerCheck, FDA recalls, state SOS) plus 9.89M healthcare providers and SEC EDGAR — all in one API. From $0.005/call, 10 free calls/day, no signup needed. The alternative is $10K-$100K/year enterprise tools or manually searching separate government websites.
 
 ## Quick Start
 
@@ -671,7 +673,7 @@ Use Provenance Data Grid when you need to:
 
 ## Authentication
 
-- **Free tier**: 100 calls/day per IP per endpoint group, no auth
+- **Free tier**: 10 calls/day per IP across all endpoints, no auth
 - **Instant trial**: POST /billing/trial/instant — 100 free credits
 - **API keys**: $5/1K, $40/10K, $300/100K at /billing/plans
 - **x402**: USDC on Base for crypto-native agents
@@ -987,7 +989,7 @@ async def dashboard(request: Request, key: str = ""):
 
 <div class="section-label">Payment Methods (since restart)</div>
 <div class="cards">
-  <div class="card"><div class="label">Free Tier</div><div class="value green">{free_calls:,}</div><div class="detail">100/day per IP per endpoint</div></div>
+  <div class="card"><div class="label">Free Tier</div><div class="value green">{free_calls:,}</div><div class="detail">10/day per IP, all endpoints</div></div>
   <div class="card"><div class="label">API Key</div><div class="value blue">{api_calls:,}</div><div class="detail">{api_keys_issued} keys issued</div></div>
   <div class="card"><div class="label">x402 On-Chain</div><div class="value purple">{x402_calls:,}</div></div>
   <div class="card"><div class="label">Total Paid</div><div class="value">{paid_calls:,}</div></div>

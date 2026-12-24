@@ -2,7 +2,7 @@
 
 mcp-name: io.github.Lukes444/provenance-data-grid
 
-Compliance and entity intelligence tools for AI agents via the Model Context Protocol. OFAC sanctions screening, OIG LEIE exclusions, FINRA BrokerCheck, FDA recalls, 9.89M healthcare provider lookup, SEC filings, business entity search, plus market data, weather, and more. 25 tools. Works with Claude Desktop, Cursor, Windsurf, and any MCP-compatible client.
+Compliance and entity intelligence tools for AI agents via the Model Context Protocol. OFAC sanctions screening, OIG LEIE exclusions, FINRA BrokerCheck, FDA recalls, 9.89M healthcare provider lookup, SEC filings, business entity search, plus market data, weather, and more. 24 tools. Works with Claude Desktop, Cursor, Windsurf, and any MCP-compatible client.
 
 ## Install
 
@@ -23,7 +23,7 @@ pip install pdg-mcp
 }
 ```
 
-**With API key** (for more than 100 free calls/day):
+**With API key** (for more than 10 free calls/day):
 ```json
 {
   "mcpServers": {
@@ -58,7 +58,6 @@ pip install pdg-mcp
 | `company_detail` | SEC company details + filings | $0.005 |
 | `company_financials` | SEC XBRL financials (revenue, assets, EPS) | $0.008 |
 | `entity_search` | Business entity search (SEC + 5 state SOS + NPPES) | $0.005 |
-| `entity_federal` | SAM.gov federal contractor lookup (not yet available) | — |
 | `address_enrich` | Multi-source address enrichment | $0.008 |
 
 ### Market Data, Weather & Web
@@ -80,7 +79,7 @@ pip install pdg-mcp
 
 ## Pricing
 
-- **Free:** 100 calls/day per tool, no API key needed
+- **Free:** 10 calls/day per IP across all tools, no API key needed
 - **API Key:** Credit packs from $5 at https://pdg.neprovenance.com/billing/plans
 - **x402:** Pay per call in USDC on Base
 

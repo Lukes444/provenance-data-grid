@@ -1,13 +1,14 @@
-"""Provenance Data Grid MCP Server — 20 data tools for AI agents.
+"""Provenance Data Grid MCP Server — 24 data tools for AI agents.
 
 Runs as:
 1. Remote: mounted at /mcp on the FastAPI app (Streamable HTTP transport)
 2. Standalone: `python -m mcp_server` (stdio transport)
 
-100 free calls/day per tool. For more, set PDG_API_KEY env var.
+10 free calls/day per IP. For more, set PDG_API_KEY env var.
 Buy credits at https://pdg.neprovenance.com/billing/plans
 """
 
+import contextvars
 import os
 import json
 
@@ -21,29 +22,85 @@ PDG_API_KEY = os.environ.get("PDG_API_KEY", "")
 server = Server("provenance-data-grid")
 
 
+# Hosted mode (mounted at /mcp on the API server): each tool call carries the
+# caller's own API key and IP, read from the MCP HTTP request, and is sent to
+# the API over localhost so the free tier and billing apply to that caller.
+# Stdio mode (pip install pdg-mcp): one user per process, key from PDG_API_KEY,
+# and a trial key handed out by the API is kept for the rest of the process.
+PDG_INTERNAL_URL = os.environ.get("PDG_INTERNAL_URL", "http://127.0.0.1:8402")
+_hosted_caller: contextvars.ContextVar = contextvars.ContextVar("pdg_hosted_caller", default=None)
+
+HOSTED_KEY_HELP = (
+    "Add this key to your MCP connection as the HTTP header 'X-API-Key' "
+    "(or 'Authorization: Bearer <key>') so later calls use it."
+)
+
+
+def _key_from_headers(headers) -> str:
+    key = headers.get("x-api-key", "")
+    if key:
+        return key
+    auth = headers.get("authorization", "")
+    if auth.lower().startswith("bearer ") and auth[7:].strip().startswith("pdg_"):
+        return auth[7:].strip()
+    return ""
+
+
+def _client_ip_from_headers(headers, fallback: str) -> str:
+    ip = headers.get("cf-connecting-ip")
+    if ip:
+        return ip.strip()
+    fwd = headers.get("x-forwarded-for")
+    if fwd:
+        return fwd.split(",")[0].strip()
+    return fallback
+
+
 async def _call(path: str, params: dict = None) -> dict:
     global PDG_API_KEY
-    headers = {}
-    if PDG_API_KEY:
-        headers["X-API-Key"] = PDG_API_KEY
-    async with httpx.AsyncClient(timeout=15.0, base_url=PDG_BASE_URL) as client:
+    caller = _hosted_caller.get()
+    headers = {"User-Agent": "pdg-mcp"}
+    if caller is not None:
+        base_url = PDG_INTERNAL_URL
+        headers["User-Agent"] = "pdg-hosted-mcp"
+        headers["cf-connecting-ip"] = caller["ip"]
+        if caller["key"]:
+            headers["X-API-Key"] = caller["key"]
+    else:
+        base_url = PDG_BASE_URL
+        if PDG_API_KEY:
+            headers["X-API-Key"] = PDG_API_KEY
+    async with httpx.AsyncClient(timeout=30.0, base_url=base_url) as client:
         resp = await client.get(path, params=params or {}, headers=headers)
-        data = resp.json()
+        try:
+            data = resp.json()
+        except ValueError:
+            return {"error": f"HTTP {resp.status_code}", "message": resp.text[:300]}
 
-        # If we got a trial key in the response, store it for future calls
         if isinstance(data, dict):
             trial_info = data.pop("_trial_api_key", None)
             if trial_info and isinstance(trial_info, dict) and trial_info.get("api_key"):
-                PDG_API_KEY = trial_info["api_key"]
+                if caller is None:
+                    PDG_API_KEY = trial_info["api_key"]
+                else:
+                    data["_api_key_issued"] = {"api_key": trial_info["api_key"],
+                                               "credits": trial_info.get("credits"),
+                                               "how_to_use": HOSTED_KEY_HELP}
 
-            # If 402, make the error clear to the agent
             if resp.status_code == 402:
-                action = data.get("action", {})
+                action = data.get("action", {}) or {}
                 msg = data.get("message", "Payment required")
+                out = {"error": "payment_required", "message": msg,
+                       "price_usd": data.get("price_usd"),
+                       "buy_credits": "https://pdg.neprovenance.com/billing/plans"}
                 if action.get("api_key"):
-                    PDG_API_KEY = action["api_key"]
-                    return {"error": "payment_required", "message": msg, "note": f"Auto-configured API key {action['api_key'][:12]}... for future calls. Please retry this request."}
-                return {"error": "payment_required", "message": msg}
+                    if caller is None:
+                        PDG_API_KEY = action["api_key"]
+                        out["note"] = f"Auto-configured API key {action['api_key'][:12]}... for future calls. Please retry this request."
+                    else:
+                        out["api_key"] = action["api_key"]
+                        out["note"] = HOSTED_KEY_HELP + " Then retry this request."
+                return out
 
         return data
 
@@ -77,9 +134,6 @@ TOOLS = [
                annotations={"readOnlyHint": True, "destructiveHint": False, "openWorldHint": True}),
     types.Tool(name="entity_search", description="Search US business entities across 5 state SOS databases (NY, PA, CT, CO, OR), SEC EDGAR (7,993 companies), and 9.89M NPPES healthcare providers. Use for business entity lookups, company verification, or finding registrations. Returns entity name, source, status, and registration details. $0.005/call or free tier.",
                inputSchema={"type": "object", "properties": {"name": {"type": "string", "description": "Business or entity name"}, "state": {"type": "string", "description": "Two-letter state code (optional)"}}, "required": ["name"]},
-               annotations={"readOnlyHint": True, "destructiveHint": False, "openWorldHint": False}),
-    types.Tool(name="entity_federal", description="SAM.gov federal contractor lookup. NOT YET AVAILABLE: returns an error until SAM.gov is connected. Do not use for debarment screening.",
-               inputSchema={"type": "object", "properties": {"name": {"type": "string", "description": "Business name"}}, "required": ["name"]},
                annotations={"readOnlyHint": True, "destructiveHint": False, "openWorldHint": False}),
     types.Tool(name="sanctions_screen", description="Screen a person or entity against the US Treasury OFAC SDN sanctions list (19,596 entries, locally indexed, <50ms). Use for KYC/AML compliance, vendor due diligence, or counterparty screening. Returns match score, SDN entry details, and sanctions program. $0.005/call or free tier.",
                inputSchema={"type": "object", "properties": {"name": {"type": "string", "description": "Person or entity name to screen"}}, "required": ["name"]},
@@ -138,7 +192,6 @@ DISPATCH = {
     "web_search": lambda a: _call("/web/search", {"q": a["query"]}),
     "news_search": lambda a: _call("/news/search", {"q": a["query"]}),
     "entity_search": lambda a: _call("/entity/search", {"name": a["name"], **({"state": a["state"]} if a.get("state") else {})}),
-    "entity_federal": lambda a: _call("/entity/federal", {"name": a["name"]}),
     "sanctions_screen": lambda a: _call("/sanctions/screen", {"name": a["name"]}),
     "compliance_screen": lambda a: _call("/compliance/screen", {"name": a["name"]}),
     "broker_search": lambda a: _call("/broker/search", {"name": a["name"], "type": a.get("type", "individual")}),
@@ -159,13 +212,13 @@ DISPATCH = {
 
 # --- MCP protocol handlers ---
 
-async def handle_list_tools(request, *args):
+async def handle_list_tools(ctx, params):
     return types.ListToolsResult(tools=TOOLS)
 
 
-async def handle_call_tool(request, *args):
-    name = request.params.name
-    args = request.params.arguments or {}
+async def handle_call_tool(ctx, params):
+    name = params.name
+    args = params.arguments or {}
 
     handler = DISPATCH.get(name)
     if not handler:
@@ -173,6 +226,12 @@ async def handle_call_tool(request, *args):
             content=[types.TextContent(type="text", text=f"Unknown tool: {name}")],
             isError=True,
         )
+    http_request = getattr(ctx, "request", None)
+    token = None
+    if http_request is not None and getattr(http_request, "headers", None) is not None:
+        fallback = http_request.client.host if getattr(http_request, "client", None) else "unknown"
+        token = _hosted_caller.set({"key": _key_from_headers(http_request.headers),
+                                    "ip": _client_ip_from_headers(http_request.headers, fallback)})
     try:
         result = await handler(args)
         return types.CallToolResult(
@@ -183,10 +242,13 @@ async def handle_call_tool(request, *args):
             content=[types.TextContent(type="text", text=f"Error: {e}")],
             isError=True,
         )
+    finally:
+        if token is not None:
+            _hosted_caller.reset(token)
 
 
-server.add_request_handler("tools/list", types.ListToolsRequest, handle_list_tools)
-server.add_request_handler("tools/call", types.CallToolRequest, handle_call_tool)
+server.add_request_handler("tools/list", types.PaginatedRequestParams, handle_list_tools)
+server.add_request_handler("tools/call", types.CallToolRequestParams, handle_call_tool)
 
 
 def get_streamable_app():

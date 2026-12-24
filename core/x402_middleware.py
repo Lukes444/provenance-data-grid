@@ -3,7 +3,7 @@
 Payment priority:
 1. API key (X-API-Key header) → validate, debit credit, serve data
 2. x402 payment header → SDK verifies on-chain payment, serve data
-3. Free tier (100 calls/day per IP per endpoint group) → serve data with headers
+3. Free tier (10 calls/day per IP, all endpoints) → serve data with headers
 4. Enriched 402 → description, sample, price, payment instructions
 """
 
@@ -13,7 +13,7 @@ from fastapi import Request
 from starlette.responses import JSONResponse
 
 from core.config import settings, get_pricing, load_services_config
-from core.free_tier import check_free_tier, get_free_remaining, get_total_ip_calls
+from core.free_tier import FREE_CALLS_PER_DAY, check_free_tier, get_free_remaining, get_total_ip_calls
 from core.api_keys import validate_and_debit, try_auto_provision, get_auto_provisioned_key, AUTO_PROVISION_THRESHOLD
 
 logger = logging.getLogger("fleet.x402")
@@ -274,7 +274,7 @@ def _enriched_402_response(request: Request, path: str, original_response=None) 
         "sample_response": info.get("example", {}),
         "free_tier": {
             "remaining_today": free_left,
-            "limit_per_day": 100,
+            "limit_per_day": FREE_CALLS_PER_DAY,
             "resets": "midnight UTC",
         },
 

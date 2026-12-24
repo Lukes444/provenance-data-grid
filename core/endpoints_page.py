@@ -149,7 +149,7 @@ footer a{{color:var(--muted)}}
 <a href="/billing/plans">Pricing</a><a href="/support">Support</a></div></header>
 <main class="w">
 <h1>API endpoints</h1>
-<p>{count} endpoints. The first {FREE_CALLS_PER_DAY} calls a day per IP per endpoint group are free, with no signup. After that, pay per call
+<p>{count} endpoints. The first {FREE_CALLS_PER_DAY} calls a day per IP, across all endpoints, are free, with no signup. After that, pay per call
 with an API key (<a href="/billing/plans">credit packs</a>) or with USDC on Base via x402. Get a trial key with
 <code>curl -X POST {BASE}/billing/trial/instant</code>. The same tools are available as an MCP server at
 <code>{BASE}/mcp</code>. Data is screening-grade, not enterprise compliance-grade

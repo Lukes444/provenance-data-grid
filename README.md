@@ -21,7 +21,7 @@ pip install pdg-mcp
 }
 ```
 
-**With API key** (for more than 100 free calls/day):
+**With API key** (for more than 10 free calls/day):
 ```json
 {
   "mcpServers": {
@@ -46,7 +46,6 @@ pip install pdg-mcp
 | `company_detail` | SEC company details + filings |
 | `company_financials` | SEC XBRL financials (revenue, assets, EPS) |
 | `entity_search` | Business entity search (SEC + 5 state SOS + NPPES) |
-| `entity_federal` | SAM.gov federal contractor lookup (not yet available) |
 | `address_enrich` | Multi-source address enrichment |
 
 ### Market Data, Weather & Web
@@ -68,7 +67,7 @@ pip install pdg-mcp
 
 ## Pricing
 
-- **Free:** 100 calls/day per IP per endpoint group, no API key needed
+- **Free:** 10 calls/day per IP across all endpoints, no API key needed
 - **API Key:** Credit packs from $5 at https://pdg.neprovenance.com/billing/plans
 - **x402:** Pay per call in USDC on Base
 
