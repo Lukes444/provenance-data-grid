@@ -33,6 +33,12 @@ FREE_PATHS = {
 }
 
 
+# Served without charge and without using free calls. FINRA's BrokerCheck terms
+# may bar deriving income from its data (DECISIONS item 9.3, Dec 24, 2026), so
+# PDG does not charge for it until the terms are confirmed.
+NO_CHARGE_PATHS = {"/broker/search"}
+
+
 # Map URL path prefixes to (service, endpoint) for pricing lookup
 def _get_service_and_endpoint(path: str) -> tuple[str, str] | None:
     parts = path.strip("/").split("/")
@@ -109,11 +115,11 @@ ENDPOINT_INFO = {
         "example": {"query": "Acme Corp", "overall_status": "CLEAR", "total_matches": 0, "checks": {"ofac": {"status": "CLEAR"}, "leie": {"status": "CLEAR"}, "sam_debarment": {"status": "UNAVAILABLE"}}},
     },
     "broker/search": {
-        "description": "FINRA BrokerCheck: search 275K+ brokers and 32K+ firms, disclosure/disciplinary history",
+        "description": "FINRA BrokerCheck: search brokers and firms, disclosure/disciplinary history",
         "example": {"results": [{"crd_number": "1234567", "last_name": "SMITH", "first_name": "JOHN", "disclosures": 0, "current_firm": "Morgan Stanley"}]},
     },
     "recall/search": {
-        "description": "FDA drug and device recall search (18K+ drug, 60K+ device records)",
+        "description": "FDA drug and device recall search",
         "example": {"results": [{"recalling_firm": "Pfizer", "product_description": "...", "classification": "Class II", "reason_for_recall": "..."}]},
     },
     "provider/search": {
@@ -419,12 +425,6 @@ def _build_routes_config(aws_product_id: str = None) -> dict:
              input_schema={"properties": {"name": {"type": "string"}}, "required": ["name"]},
              output={"example": {"query": "Acme Corp", "risk_tier": "CLEAR", "checks": {"ofac": {"status": "CLEAR"}, "leie": {"status": "CLEAR"}, "sam_debarment": {"status": "UNAVAILABLE"}}}},
          )),
-        ("GET /broker/search", "entity_verify", "broker",
-         "FINRA BrokerCheck search: registered brokers and investment advisers, disclosures, firm",
-         dict(
-             input={"name": "John Smith", "type": "individual"},
-             input_schema={"properties": {"name": {"type": "string"}, "type": {"type": "string", "enum": ["individual", "firm"]}, "limit": {"type": "integer"}}, "required": ["name"]},
-         )),
         ("GET /recall/search", "entity_verify", "recall",
          "FDA drug and device recall (enforcement) search by company or product",
          dict(
@@ -599,7 +599,7 @@ def create_x402_middleware():
         path = request.url.path
 
         # Skip free paths
-        if path in FREE_PATHS or path.startswith("/static") or path.startswith("/billing/") or path.startswith("/mcp"):
+        if path in FREE_PATHS or path in NO_CHARGE_PATHS or path.startswith("/static") or path.startswith("/billing/") or path.startswith("/mcp"):
             return await call_next(request)
 
         # Paths that are not priced endpoints (404s, scanners) pass through and

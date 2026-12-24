@@ -33,11 +33,13 @@ def _entry_counts(cur) -> dict:
             SELECT count(*) FILTER (WHERE ent_num NOT LIKE '%:%'),
                    count(*) FILTER (WHERE ent_num LIKE 'cons:%' AND ent_num NOT LIKE '%:aka:%'),
                    count(*) FILTER (WHERE ent_num LIKE 'csl:%' AND ent_num NOT LIKE '%:aka:%'),
+                   count(*) FILTER (WHERE ent_num LIKE 'uk:%' AND ent_num NOT LIKE '%:aka:%'),
                    count(*) FILTER (WHERE ent_num LIKE '%:aka:%')
             FROM fleet.ofac_sdn""")
-        sdn, cons, csl, aka = cur.fetchone()
+        sdn, cons, csl, uk, aka = cur.fetchone()
         _counts.update(at=time.time(), data={"sdn_entries": sdn, "non_sdn_entries": cons,
-                                             "export_and_state_list_entries": csl, "aliases": aka})
+                                             "export_and_state_list_entries": csl, "uk_entries": uk,
+                                             "aliases": aka})
     return _counts["data"]
 
 
@@ -87,8 +89,8 @@ def screen_name(name: str, limit: int = 10) -> dict:
         primary = r[1]
         exact = is_exact(q, matched)
         matches.append({
-            "ent_num": key.replace("cons:", "").replace("csl:", ""),
-            "list": (r[4] if key.startswith("csl:") else
+            "ent_num": key.replace("cons:", "").replace("csl:", "").replace("uk:", ""),
+            "list": (r[4] if key.startswith(("csl:", "uk:")) else
                      "OFAC Consolidated (non-SDN)" if key.startswith("cons:") else "OFAC SDN"),
             "name": primary,
             "matched_name": matched,
@@ -96,7 +98,7 @@ def screen_name(name: str, limit: int = 10) -> dict:
             "similarity": sc,
             "type": (r[2] or "entity").strip().lower() or "entity",
             "program": r[3] or None,
-            "title": None if key.startswith("csl:") else (r[4] or None),
+            "title": None if key.startswith(("csl:", "uk:")) else (r[4] or None),
             "remarks": r[5] or None,
         })
     weak = [m for m in matches if m["similarity"] < POTENTIAL_MATCH]
@@ -107,11 +109,12 @@ def screen_name(name: str, limit: int = 10) -> dict:
         "query": name,
         "screened_against": ("OFAC SDN and Consolidated (non-SDN) lists; BIS Entity List, Denied Persons, "
                              "Unverified and Military End User lists; State ITAR debarred and nonproliferation "
-                             "sanctions; aliases included"),
+                             "sanctions; UK Sanctions List; aliases included"),
         "total_sdn_entries": counts["sdn_entries"],
         "entries_screened": counts,
         "list_as_of": fresh.get("source_last_modified"),
         "export_lists_as_of": freshness.get("csl").get("source_last_updated"),
+        "uk_list_as_of": freshness.get("uk").get("report_date"),
         "list_loaded_at": fresh.get("loaded_at"),
         "match_threshold": POTENTIAL_MATCH,
         "match_count": total,

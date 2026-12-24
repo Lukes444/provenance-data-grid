@@ -405,7 +405,7 @@
       "get": {
         "operationId": "searchBroker",
         "summary": "FINRA BrokerCheck search",
-        "description": "Search 275K+ brokers and 32K+ firms. Returns CRD numbers, disciplinary disclosures, current firm, registration status.",
+        "description": "Search brokers and firms. Returns CRD numbers, disciplinary disclosures, current firm, registration status.",
         "parameters": [
           {
             "name": "name",
@@ -441,7 +441,7 @@
       "get": {
         "operationId": "searchRecalls",
         "summary": "FDA recall search",
-        "description": "Search FDA drug and device enforcement actions. 18K+ drug recalls, 60K+ device recalls. Returns recalling firm, product, reason, severity classification (I/II/III).",
+        "description": "Search FDA drug and device enforcement actions. drug recalls, device recalls. Returns recalling firm, product, reason, severity classification (I/II/III).",
         "parameters": [
           {
             "name": "query",

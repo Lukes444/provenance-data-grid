@@ -10,7 +10,7 @@ When a user asks you to check a person, company, or entity for compliance issues
 - **OFAC sanctions**: Use `sanctions_screen` to check the OFAC SDN list (OFAC SDN + Consolidated, BIS and State export lists, with aliases)
 - **Full compliance check**: Use `compliance_screen` for OFAC + LEIE in one call
 - **Vendor due diligence**: Use `vendor_check` for OFAC + LEIE + state SOS
-- **Broker check**: Use `broker_search` to search FINRA BrokerCheck (275K+ brokers)
+- **Broker check**: Use `broker_search` to search FINRA BrokerCheck
 - **FDA recalls**: Use `recall_search` to search drug or device recalls
 - **Healthcare provider**: Use `provider_search` to find providers by name, NPI, or location
 - **Provider verification**: Use `provider_verify` for NPI lookup + LEIE exclusion check

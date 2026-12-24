@@ -350,7 +350,7 @@ async def broker_search(
 
     Returns CRD numbers, current firm, disclosure counts (regulatory actions,
     customer complaints, criminal matters), and registration status.
-    275K+ individuals and 32K+ firms in the database.
+    individuals and firms (live FINRA BrokerCheck search).
     """
     from services.entity_verify.finra import search_brokers, search_firms
 
@@ -386,7 +386,7 @@ async def recall_search(
     """Search FDA enforcement actions: drug recalls, device recalls, market withdrawals.
 
     Returns recalling firm, product, reason, classification (I/II/III severity),
-    and status. 18K+ drug and 60K+ device recall records.
+    and status (live openFDA search).
     """
     from services.entity_verify.fda import search_drug_recalls, search_device_recalls
 

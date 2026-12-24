@@ -14,6 +14,9 @@
           "csl:<id>"              entry (title = the list's full name)
           "csl:<id>:aka:<n>"      alias
         Treasury lists in the CSL are skipped: they come from OFAC directly.
+  UK    the UK Sanctions List (FCDO, Open Government Licence v3.0):
+          "uk:<Unique ID>"        entry (title = "UK Sanctions List")
+          "uk:<Unique ID>:aka:<n>" alias or name variation
   LEIE  UPDATED.csv from oig.hhs.gov into fleet.leie_exclusions.
 
 Each list is swapped in one transaction (readers see the old rows until the
@@ -21,7 +24,7 @@ commit), only after sanity checks pass, and only if the source file changed
 since the last load (HTTP Last-Modified), unless --force.
 Writes data/source_freshness.json, which the API reports as list_as_of.
 
-Usage (from /main/fleet): .venv/bin/python scripts/refresh_lists.py [--force] [ofac] [csl] [leie]
+Usage (from /main/fleet): .venv/bin/python scripts/refresh_lists.py [--force] [ofac] [csl] [uk] [leie]
 """
 
 import csv
@@ -46,6 +49,7 @@ OFAC_FILES = {"sdn": f"{OFAC}/sdn.csv", "alt": f"{OFAC}/alt.csv",
               "cons_prim": f"{OFAC}/consolidated/cons_prim.csv",
               "cons_alt": f"{OFAC}/consolidated/cons_alt.csv"}
 LEIE_URL = "https://oig.hhs.gov/exclusions/downloadables/UPDATED.csv"
+UK_URL = "https://sanctionslist.fcdo.gov.uk/docs/UK-Sanctions-List.csv"
 CSL_URL = "https://data.trade.gov/downloadable_consolidated_screening_list/v1/consolidated.json"
 CSL_PROGRAM = {"Entity List": "BIS-EL", "Denied Persons": "BIS-DPL", "Unverified List": "BIS-UVL",
                "Military End User": "BIS-MEU", "ITAR Debarred": "DDTC-ITAR", "Nonproliferation": "ISN-ACN"}
@@ -129,7 +133,7 @@ def refresh_ofac(force: bool, fresh: dict) -> str:
     if n_sdn < 15000 or n_sdn < 0.97 * current_sdn:
         conn.close()
         raise SystemExit(f"ofac: refusing to load {n_sdn} SDN entries (now {current_sdn})")
-    cur.execute("DELETE FROM fleet.ofac_sdn WHERE ent_num NOT LIKE 'csl:%'")
+    cur.execute("DELETE FROM fleet.ofac_sdn WHERE ent_num NOT LIKE 'csl:%' AND ent_num NOT LIKE 'uk:%'")
     execute_values(cur, """INSERT INTO fleet.ofac_sdn (ent_num, sdn_name, sdn_type, program, title,
         call_sign, vessel_type, tonnage, grt, vessel_flag, vessel_owner, remarks) VALUES %s""",
         out, page_size=2000)
@@ -189,6 +193,55 @@ def refresh_csl(force: bool, fresh: dict) -> str:
     return f"csl: loaded {n} entries from {len(per_list)} lists, {len(out) - n} aliases (was {current})"
 
 
+def refresh_uk(force: bool, fresh: dict) -> str:
+    text, mod = _get(UK_URL)
+    first, _, body = text.partition("\n")
+    report_date = first.replace("Report Date:", "").strip().strip(",")
+    if not force and fresh.get("uk", {}).get("report_date") == report_date:
+        return "uk: unchanged"
+    entries = {}
+    for row in csv.DictReader(io.StringIO(body)):
+        uid = (row.get("Unique ID") or "").strip()
+        name = " ".join(x.strip() for x in [row.get(f"Name {i}") or "" for i in (1, 2, 3, 4, 5, 6)] if x.strip())
+        if not uid or not name:
+            continue
+        e = entries.setdefault(uid, {"primary": None, "names": [], "type": "", "regime": "", "designated": ""})
+        e["type"] = e["type"] or (row.get("Designation Type") or "").strip().lower()
+        e["regime"] = e["regime"] or (row.get("Regime Name") or "").strip()
+        e["designated"] = e["designated"] or (row.get("Date Designated") or "").strip()
+        if (row.get("Name type") or "").strip().lower() == "primary name" and not e["primary"]:
+            e["primary"] = name
+        if name not in e["names"]:
+            e["names"].append(name)
+    out = []
+    for uid, e in entries.items():
+        primary = e["primary"] or e["names"][0]
+        remarks = "; ".join(x for x in [e["regime"], f"designated {e['designated']}" if e["designated"] else ""] if x)
+        out.append((f"uk:{uid}", primary, e["type"], e["regime"][:200], "UK Sanctions List", "", "", "", "", "", "", remarks))
+        for i, n in enumerate(x for x in e["names"] if x != primary):
+            out.append((f"uk:{uid}:aka:{i}", n, e["type"], e["regime"][:200], "UK Sanctions List", "", "", "", "", "",
+                        "", f"name variation of {primary}"))
+    n = len(entries)
+    conn = _db()
+    cur = conn.cursor()
+    cur.execute("SELECT count(*) FROM fleet.ofac_sdn WHERE ent_num LIKE 'uk:%' AND ent_num NOT LIKE '%:aka:%'")
+    current = cur.fetchone()[0]
+    if n < 4000 or n < 0.9 * current:
+        conn.close()
+        raise SystemExit(f"uk: refusing to load {n} entries (now {current})")
+    cur.execute("DELETE FROM fleet.ofac_sdn WHERE ent_num LIKE 'uk:%'")
+    execute_values(cur, """INSERT INTO fleet.ofac_sdn (ent_num, sdn_name, sdn_type, program, title,
+        call_sign, vessel_type, tonnage, grt, vessel_flag, vessel_owner, remarks) VALUES %s""",
+        out, page_size=2000)
+    conn.commit()
+    conn.close()
+    fresh["uk"] = {"source": "UK Sanctions List (FCDO), Open Government Licence v3.0",
+                   "report_date": report_date, "source_last_modified": mod,
+                   "loaded_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+                   "entries": n, "aliases": len(out) - n}
+    return f"uk: loaded {n} entries, {len(out) - n} name variations (was {current})"
+
+
 def refresh_leie(force: bool, fresh: dict) -> str:
     text, mod = _get(LEIE_URL)
     if not force and fresh.get("leie", {}).get("source_last_modified") == mod:
@@ -222,12 +275,12 @@ def refresh_leie(force: bool, fresh: dict) -> str:
 def main() -> int:
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     force = "--force" in sys.argv
-    which = args or ["ofac", "csl", "leie"]
+    which = args or ["ofac", "csl", "uk", "leie"]
     fresh = _load_freshness()
     status = 0
     for name in which:
         try:
-            msg = {"ofac": refresh_ofac, "csl": refresh_csl, "leie": refresh_leie}[name](force, fresh)
+            msg = {"ofac": refresh_ofac, "csl": refresh_csl, "uk": refresh_uk, "leie": refresh_leie}[name](force, fresh)
             _save_freshness(fresh)
         except SystemExit as e:
             msg, status = str(e), 1

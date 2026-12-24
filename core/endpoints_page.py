@@ -36,7 +36,9 @@ def _slug(method: str, path: str) -> str:
 
 
 def _price(path: str) -> float | None:
-    from core.x402_middleware import _get_service_and_endpoint
+    from core.x402_middleware import _get_service_and_endpoint, NO_CHARGE_PATHS
+    if path in NO_CHARGE_PATHS:
+        return 0.0
     se = _get_service_and_endpoint(re.sub(r"\{[^}]+\}", "x", path))
     return get_pricing(*se) if se else None
 
@@ -44,6 +46,8 @@ def _price(path: str) -> float | None:
 def _fmt_price(p: float | None) -> str:
     if p is None:
         return ""
+    if p == 0:
+        return "no charge"
     c = credits_for_price(p)
     return f"${p:g}/call or {c} credit{'s' if c > 1 else ''}"
 
