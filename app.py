@@ -1081,7 +1081,8 @@ async def track_and_limit(request: Request, call_next):
 
     # Rate limit (skip free paths)
     if path not in ("/health", "/metrics", "/docs", "/openapi.json", "/docs/oauth2-redirect", "/redoc"):
-        client_ip = request.client.host if request.client else "unknown"
+        from core.x402_middleware import _get_client_ip
+        client_ip = _get_client_ip(request)  # real client, not the Cloudflare edge IP
         key = get_rate_limit_key(client_ip, path.split("/")[1] if "/" in path else path)
         allowed, remaining = check_rate_limit(key, per_minute=60)
         if not allowed:
@@ -1110,6 +1111,26 @@ async def track_and_limit(request: Request, call_next):
             status_code=response.status_code,
             client_ip=client_ip,
         )
+
+    if path not in ("/health", "/metrics"):
+        try:
+            from core.call_log import record, ip_hash
+            from core.x402_middleware import _get_client_ip
+            record(
+                m=request.method,
+                path=path[:200],
+                status=response.status_code,
+                ms=round(elapsed_ms, 1),
+                pay=response.headers.get("X-Payment-Method", ""),
+                key=bool(request.headers.get("x-api-key")),
+                x402=bool(request.headers.get("payment-signature") or request.headers.get("x-payment")),
+                trial_issued=bool(response.headers.get("X-Trial-Credits")),
+                ip=ip_hash(_get_client_ip(request)),
+                ua=(request.headers.get("user-agent") or "")[:200],
+                ref=(request.headers.get("referer") or "")[:200],
+            )
+        except Exception:
+            pass
 
     response.headers["X-Fleet-Response-Ms"] = f"{elapsed_ms:.1f}"
     return response

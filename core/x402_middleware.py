@@ -204,7 +204,10 @@ def _extract_api_key(request: Request) -> str:
 
 def _has_x402_payment(request: Request) -> bool:
     """Check if request includes an x402 payment header."""
-    return bool(request.headers.get("x-402-payment") or request.headers.get("x402-payment"))
+    # x402 v1 sends X-PAYMENT, v2 sends PAYMENT-SIGNATURE. The legacy names are kept.
+    h = request.headers
+    return bool(h.get("payment-signature") or h.get("x-payment")
+                or h.get("x-402-payment") or h.get("x402-payment"))
 
 
 def _enriched_402_response(request: Request, path: str, original_response=None) -> JSONResponse:
@@ -651,30 +654,40 @@ def create_x402_middleware():
                 response.headers["X-Trial-Message"] = key_msg.encode("ascii", "replace").decode("ascii")
 
                 # Inject into response body for agents that only read body
+                # Read the body once. If injection is not possible (not a JSON
+                # object), return the original bytes: returning `response` after
+                # consuming body_iterator sends an empty body and 500s.
+                from starlette.responses import Response
+                body_bytes = b""
+                async for chunk in response.body_iterator:
+                    body_bytes += chunk
+                passthrough_headers = {k: v for k, v in response.headers.items()
+                                       if k.lower() != "content-length"}
                 try:
-                    body_bytes = b""
-                    async for chunk in response.body_iterator:
-                        body_bytes += chunk
                     import json as _json
                     body_json = _json.loads(body_bytes)
+                    if not isinstance(body_json, dict):
+                        raise ValueError("not a JSON object")
                     body_json["_trial_api_key"] = {
                         "api_key": trial_key,
                         "credits": 100 if is_new_key else "check /billing/balance",
                         "message": key_msg,
                         "usage": f"X-API-Key: {trial_key}",
                     }
-                    from starlette.responses import Response
                     modified = _json.dumps(body_json).encode()
-                    new_headers = {k: v for k, v in response.headers.items()
-                                   if k.lower() != "content-length"}
                     return Response(
                         content=modified,
                         status_code=response.status_code,
-                        headers=new_headers,
+                        headers=passthrough_headers,
                         media_type="application/json",
                     )
                 except Exception:
-                    pass  # Headers still carry the key if body modification fails
+                    # Headers still carry the key; send the original body intact.
+                    return Response(
+                        content=body_bytes,
+                        status_code=response.status_code,
+                        headers=passthrough_headers,
+                    )
 
             return response
 
