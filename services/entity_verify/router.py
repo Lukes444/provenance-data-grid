@@ -316,7 +316,7 @@ async def sanctions_screen(
 ):
     """Screen a name against the US OFAC Specially Designated Nationals (SDN) list.
 
-    Returns scored potential matches. The lists are refreshed daily from Treasury.
+    Returns scored potential matches. The lists are checked for updates every 6 hours; list_as_of gives each list's date.
     Use for compliance checks before payments, vendor onboarding, or KYC.
 
     A match indicates potential similarity only — always verify with OFAC.
@@ -498,7 +498,7 @@ async def workflow_vendor_check(
 ):
     """Full vendor compliance check in one call. Runs in parallel:
     - OFAC SDN sanctions screening (OFAC SDN + Consolidated, BIS and State export lists, with aliases)
-    - OIG LEIE exclusion list (refreshed monthly)
+    - OIG LEIE exclusion list (OIG publishes monthly)
     - SAM.gov debarment check (reported UNAVAILABLE until SAM.gov is connected)
     - State SOS business registration (if state provided)
 
@@ -576,7 +576,7 @@ async def workflow_provider_verify(
 ):
     """Verify a healthcare provider and check exclusion status in one call:
     - NPI lookup from 9.89M local NPPES records
-    - OIG LEIE exclusion check (refreshed monthly)
+    - OIG LEIE exclusion check (OIG publishes monthly)
 
     Returns provider details + exclusion status (ACTIVE / EXCLUDED / NOT_FOUND).
     Use this for healthcare credentialing, provider onboarding, and compliance checks.

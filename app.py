@@ -39,7 +39,7 @@ app = FastAPI(
         "Compliance screening and entity intelligence API for AI agents and developers. "
         "OFAC sanctions, OIG LEIE exclusions, FINRA BrokerCheck, FDA recalls, 9.89M healthcare "
         "providers, SEC filings, business entity search. Six compliance databases in one API. "
-        "10 free calls/day, then from $0.005/call. MCP server: pip install pdg-mcp"
+        "10 free calls/day, then from $0.005/call. Hosted MCP server: https://pdg.neprovenance.com/mcp"
     ),
     version="0.1.0",
     contact={"name": "New England Provenance LLC", "email": "support@neprovenance.com", "url": "https://pdg.neprovenance.com"},
@@ -302,7 +302,7 @@ async def agent_card():
             {
                 "id": "sanctions-screen",
                 "name": "OFAC Sanctions Screening",
-                "description": "Screen a person or entity against US sanctions and export lists: OFAC SDN and Consolidated, BIS Entity List, Denied Persons, Unverified and Military End User, State ITAR debarred and nonproliferation. Aliases included, refreshed daily.",
+                "description": "Screen a person or entity against US sanctions and export lists: OFAC SDN and Consolidated, BIS Entity List, Denied Persons, Unverified and Military End User, State ITAR debarred and nonproliferation. Aliases included. Lists are checked for updates every 6 hours; each result shows the list date.",
                 "inputModes": ["text/plain", "application/json"],
                 "outputModes": ["application/json"],
             },
@@ -488,8 +488,7 @@ async def support_page():
 <pre>curl -H "X-API-Key: pdg_your_key" https://pdg.neprovenance.com/sanctions/screen?name=test</pre>
 
 <h2>MCP Server</h2>
-<pre>pip install pdg-mcp</pre>
-<p>Or connect directly: <code>https://pdg.neprovenance.com/mcp</code></p>
+<p>Connect to the hosted server: <code>https://pdg.neprovenance.com/mcp</code> (streamable HTTP; send your key as the <code>X-API-Key</code> header).</p>
 
 <h2>Status</h2>
 <p>Check service health: <a href="/health">/health</a></p>
@@ -648,7 +647,7 @@ Use Provenance Data Grid when you need to:
 
 ## Compliance Endpoints (the core value)
 
-- [OFAC Sanctions Screen](https://pdg.neprovenance.com/endpoints#get-sanctions-screen) — GET /sanctions/screen?name=<name> — OFAC, BIS and State Department lists with aliases, refreshed daily. $0.005
+- [OFAC Sanctions Screen](https://pdg.neprovenance.com/endpoints#get-sanctions-screen) — GET /sanctions/screen?name=<name> — OFAC, BIS and State Department lists with aliases, checked for updates every 6 hours. $0.005
 - [Compound Compliance Screen](https://pdg.neprovenance.com/endpoints#get-compliance-screen) — GET /compliance/screen?name=<name> — OFAC + LEIE in one call. $0.015
 - [Vendor Compliance Check](https://pdg.neprovenance.com/endpoints#get-workflow-vendor-check) — GET /workflow/vendor-check?name=<name> — OFAC + LEIE + state SOS. Returns risk tier. $0.03
 - [FINRA Broker Search](https://pdg.neprovenance.com/endpoints#get-broker-search) — GET /broker/search?name=<name> — 275K+ brokers, disciplinary history. $0.005
@@ -677,7 +676,7 @@ Use Provenance Data Grid when you need to:
 - **Instant trial**: POST /billing/trial/instant — 100 free credits
 - **API keys**: $5/1K, $40/10K, $300/100K at /billing/plans
 - **x402**: USDC on Base for crypto-native agents
-- **MCP**: hosted at https://pdg.neprovenance.com/mcp (streamable HTTP), or pip install pdg-mcp (set PDG_API_KEY env var)
+- **MCP**: hosted at https://pdg.neprovenance.com/mcp (streamable HTTP; send your API key as the X-API-Key header)
 
 ## Links
 
