@@ -12,6 +12,23 @@ from fastapi.responses import ORJSONResponse, HTMLResponse
 from fastapi.staticfiles import StaticFiles
 
 from core.config import settings, is_service_enabled
+
+
+import logging as _logging
+
+
+class _DropQueryString(_logging.Filter):
+    """Access log lines keep the path but never the query string: queries carry
+    the names people screen, and the privacy page says they are not logged."""
+
+    def filter(self, record):
+        args = record.args
+        if isinstance(args, tuple) and len(args) >= 3 and isinstance(args[2], str) and "?" in args[2]:
+            record.args = args[:2] + (args[2].split("?", 1)[0],) + args[3:]
+        return True
+
+
+_logging.getLogger("uvicorn.access").addFilter(_DropQueryString())
 from core.metrics import metrics
 from core.free_tier import FREE_CALLS_PER_DAY
 from mcp_server.server import TOOLS as _MCP_TOOLS
@@ -262,7 +279,7 @@ async def swagger_docs():
 
 
 # Human-facing HTML pages only. Add a page here when one is added to the site.
-SITEMAP_PATHS = ["/", "/endpoints", "/methodology", "/docs", "/billing/plans", "/support", "/privacy", "/terms"]
+SITEMAP_PATHS = ["/", "/screen", "/endpoints", "/methodology", "/docs", "/billing/plans", "/support", "/privacy", "/terms"]
 
 _endpoints_html = None
 
@@ -387,6 +404,11 @@ async def openai_apps_challenge():
     return PlainTextResponse(content=token)
 
 
+@app.get("/screen", include_in_schema=False, response_class=HTMLResponse)
+async def screen_page():
+    return HTMLResponse(content=(STATIC_DIR / "screen.html").read_text())
+
+
 @app.get("/methodology", include_in_schema=False, response_class=HTMLResponse)
 async def methodology():
     from core.methodology_page import build_methodology_html
@@ -401,13 +423,14 @@ async def privacy_policy():
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <style>body{font-family:system-ui;max-width:700px;margin:40px auto;padding:0 20px;color:#333;line-height:1.6}h1{font-size:24px}h2{font-size:18px;margin-top:30px}</style></head><body>
 <h1>Privacy Policy</h1>
-<p><strong>Provenance Data Grid</strong> (operated by New England Provenance LLC)<br>Effective: December 7, 2026</p>
+<p><strong>Provenance Data Grid</strong> (operated by New England Provenance LLC)<br>Effective: December 7, 2026. Updated: December 24, 2026 (screening data).</p>
 
 <h2>What We Collect</h2>
 <p>We collect only what is necessary to provide and bill for our API services:</p>
 <ul>
 <li><strong>API requests:</strong> We log the endpoint called, timestamp, response code, and client IP address (for rate limiting and abuse prevention). We do not log query parameters or request bodies.</li>
 <li><strong>API keys:</strong> If you create an API key, we store the key hash, creation date, and credit balance. Email is optional and stored only if you provide it for a trial key.</li>
+<li><strong>Names you screen:</strong> Names, NPIs and references you send to a screening endpoint (including a list sent to <code>/screen/batch</code> or the <a href="/screen">Screen a list</a> page) are used only to run that screening and return the result in the same response. We do not store them.</li>
 <li><strong>Payment data:</strong> Stripe handles all credit card processing. We do not store card numbers. For x402 payments, the blockchain transaction is public by nature.</li>
 </ul>
 

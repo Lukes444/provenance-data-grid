@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Screen a staff or vendor list — Provenance Data Grid</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Screen up to 100 staff or vendors at once against OIG LEIE, SAM.gov, state Medicaid exclusion lists and US and UK sanctions lists, and download a dated PDF screening record.">
+<link rel="canonical" href="https://pdg.neprovenance.com/screen">
+<style>
+body{font-family:system-ui;max-width:820px;margin:40px auto;padding:0 20px;color:#222;line-height:1.55}
+h1{font-size:26px;margin-bottom:4px}label{font-weight:600;display:block;margin-top:18px}
+textarea,input[type=text]{width:100%;box-sizing:border-box;font:14px ui-monospace,monospace;padding:8px;border:1px solid #bbb;border-radius:6px}
+textarea{height:200px}button{margin-top:16px;padding:10px 18px;font-size:15px;border:0;border-radius:6px;background:#0b1344;color:#fff;cursor:pointer}
+button.secondary{background:#fff;color:#0b1344;border:1px solid #0b1344}
+.hint{color:#666;font-size:13px}.box{background:#f6f7fa;border-radius:8px;padding:12px 16px;margin-top:18px}
+#out{white-space:pre-wrap;font-size:14px}.err{color:#a40000}
+</style></head><body>
+<p><a href="/">Provenance Data Grid</a> &rsaquo; Screen a list</p>
+<h1>Screen a staff or vendor list</h1>
+<p>Check up to 100 people or businesses at once against OIG LEIE, SAM.gov exclusions, the state Medicaid
+exclusion lists we hold, CMS revocations, and US and UK sanctions and export lists. You get a result per
+name and a dated PDF screening record you can file. Every list and its date is on the
+<a href="/methodology">methodology page</a>.</p>
+<div class="box"><strong>What you send is not stored.</strong> The list is screened and the record returned in the
+same request. Results are screening-grade: a potential match needs review on the official source before you act,
+and the record is not a certification of compliance.</div>
+
+<label for="key">API key</label>
+<input type="text" id="key" placeholder="pdg_..." autocomplete="off">
+<p class="hint">No key? <button class="secondary" type="button" id="trial">Get a free trial key (100 credits)</button>
+&nbsp;Each name uses 3 credits. More credits: <a href="/billing/plans">credit packs</a>.</p>
+
+<label for="names">Names, one per line</label>
+<textarea id="names" placeholder="Jane Q Doe, 1234567893&#10;Sunrise Home Care LLC&#10;John Smith"></textarea>
+<p class="hint">Optionally add the NPI after a comma. Or load a CSV file with a <code>name</code> column
+(and optional <code>npi</code> and <code>ref</code> columns): <input type="file" id="csv" accept=".csv,text/csv"></p>
+
+<button type="button" id="pdf">Screen and download PDF record</button>
+<button type="button" class="secondary" id="json">Screen and show results</button>
+<div id="out"></div>
+
+<script>
+const $ = id => document.getElementById(id);
+function parseLines(text) {
+  return text.split(/\r?\n/).map(l => l.trim()).filter(Boolean).map(l => {
+    const m = l.match(/^(.*?)(?:,\s*(\d{10}))?\s*$/);
+    return m[2] ? {name: m[1].trim(), npi: m[2]} : {name: l};
+  });
+}
+function parseCsv(text) {
+  const rows = text.split(/\r?\n/).filter(Boolean).map(r => r.split(",").map(c => c.replace(/^"|"$/g, "").trim()));
+  const h = rows.shift().map(c => c.toLowerCase());
+  const i = {name: h.indexOf("name"), npi: h.indexOf("npi"), ref: h.indexOf("ref")};
+  if (i.name < 0) throw new Error("The CSV needs a column named 'name'.");
+  return rows.filter(r => r[i.name]).map(r => {
+    const p = {name: r[i.name]};
+    if (i.npi >= 0 && /^\d{10}$/.test(r[i.npi] || "")) p.npi = r[i.npi];
+    if (i.ref >= 0 && r[i.ref]) p.ref = r[i.ref];
+    return p;
+  });
+}
+$("csv").addEventListener("change", async e => {
+  const f = e.target.files[0]; if (!f) return;
+  try { const people = parseCsv(await f.text());
+        $("names").value = people.map(p => p.name + (p.npi ? ", " + p.npi : "")).join("\n");
+        $("names").dataset.refs = JSON.stringify(people.map(p => p.ref || null));
+  } catch (err) { $("out").innerHTML = `<p class="err">${err.message}</p>`; }
+});
+$("trial").addEventListener("click", async () => {
+  const r = await fetch("/billing/trial/instant", {method: "POST"});
+  const d = await r.json();
+  if (d.api_key) { $("key").value = d.api_key; $("out").textContent = "Trial key added above. Copy it somewhere safe: it is shown once."; }
+  else { $("out").innerHTML = `<p class="err">${d.error || d.message || "Could not create a trial key."}</p>`; }
+});
+async function run(format) {
+  const key = $("key").value.trim();
+  let people = parseLines($("names").value);
+  const refs = JSON.parse($("names").dataset.refs || "[]");
+  people = people.map((p, n) => refs[n] ? {...p, ref: refs[n]} : p);
+  if (!key) { $("out").innerHTML = '<p class="err">Enter an API key first.</p>'; return; }
+  if (!people.length) { $("out").innerHTML = '<p class="err">Enter at least one name.</p>'; return; }
+  if (people.length > 100) { $("out").innerHTML = '<p class="err">Up to 100 names per run; split the list.</p>'; return; }
+  $("out").textContent = `Screening ${people.length} name(s)...`;
+  const r = await fetch("/screen/batch", {method: "POST",
+    headers: {"Content-Type": "application/json", "X-API-Key": key},
+    body: JSON.stringify({people, format})});
+  if (!r.ok) { const d = await r.json().catch(() => ({})); $("out").innerHTML = `<p class="err">${d.message || d.detail || r.status}</p>`; return; }
+  if (format === "pdf") {
+    const blob = await r.blob(); const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = (r.headers.get("Content-Disposition") || "").split('filename="')[1]?.replace('"', "") || "pdg-screening.pdf";
+    a.click(); $("out").textContent = `Done. ${r.headers.get("X-Credits-Remaining") || "?"} credits left.`;
+  } else {
+    const d = await r.json();
+    $("out").textContent = `${d.summary.screened} screened: ${d.summary.clear} clear, ${d.summary.review} to review, ` +
+      `${d.summary.excluded_by_npi} excluded by NPI.\n\n` +
+      d.results.map(x => `${x.status.padEnd(16)} ${x.name}` + x.potential_matches.map(m => `\n    ${m.list}: ${m.name} (score ${m.score})`).join("")).join("\n");
+  }
+}
+$("pdf").addEventListener("click", () => run("pdf"));
+$("json").addEventListener("click", () => run("json"));
+</script>
+<p style="margin-top:40px"><a href="/methodology">Methodology and sources</a> · <a href="/endpoints">API</a> ·
+<a href="/privacy">Privacy</a> · <a href="/terms">Terms</a> · <a href="/support">Support</a></p>
+</body></html>
