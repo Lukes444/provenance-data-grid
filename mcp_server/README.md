@@ -54,7 +54,7 @@ pip install pdg-mcp
 
 | Tool | Description | Price |
 |------|-------------|-------|
-| `sanctions_screen` | OFAC SDN screening (OFAC, BIS and State lists, aliases included, refreshed daily) | $0.005 |
+| `sanctions_screen` | Sanctions screening (OFAC, BIS and State lists plus the UK Sanctions List, aliases included, checked every 6 hours) | $0.005 |
 | `broker_search` | FINRA BrokerCheck | $0.005 |
 | `recall_search` | FDA drug + device recalls (78K+ records) | $0.005 |
 | `provider_search` | 9.89M US healthcare providers by name, NPI, specialty | $0.005 |

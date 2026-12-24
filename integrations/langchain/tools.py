@@ -63,7 +63,7 @@ class PDGClient:
 
 
 class SanctionsScreenInput(BaseModel):
-    name: str = Field(description="Name to screen against the OFAC SDN list")
+    name: str = Field(description="Name to screen against US and UK sanctions lists")
 
 
 class EntitySearchInput(BaseModel):
@@ -123,7 +123,7 @@ class PDGSanctionsScreen(BaseTool):
 
     name: str = "pdg_sanctions_screen"
     description: str = (
-        "Screen a person or entity name against the US OFAC sanctions list (SDN). "
+        "Screen a person or entity name against US sanctions and export lists (OFAC SDN and Consolidated, BIS, State) and the UK Sanctions List, aliases included. "
         "Returns fuzzy matches with similarity scores. Use for compliance and KYC."
     )
     args_schema: Type[BaseModel] = SanctionsScreenInput
