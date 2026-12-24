@@ -2,7 +2,7 @@
 
 mcp-name: io.github.Lukes444/provenance-data-grid
 
-Compliance and entity intelligence tools for AI agents via the Model Context Protocol. OFAC sanctions screening, OIG LEIE exclusions, FINRA BrokerCheck, FDA recalls, 9.89M healthcare provider lookup, SEC filings, business entity search, plus market data, weather, and more. 24 tools. Works with Claude Desktop, Cursor, Windsurf, and any MCP-compatible client.
+Compliance and entity intelligence tools for AI agents via the Model Context Protocol. OFAC sanctions screening, OIG LEIE exclusions, FINRA BrokerCheck, FDA recalls, 9.89M healthcare provider lookup, SEC filings, business entity search, plus market data, weather, and more. 25 tools. Works with Claude Desktop, Cursor, Windsurf, and any MCP-compatible client.
 
 ## Install
 
@@ -47,6 +47,7 @@ pip install pdg-mcp
 |------|-------------|-------|
 | `vendor_check` | Sanctions and export lists + LEIE, SAM.gov and state exclusion lists + state business registry → risk tier | $0.03 |
 | `provider_verify` | NPI lookup + LEIE, SAM.gov, state Medicaid and CMS checks by NPI and name | $0.02 |
+| `screen_roster` | Up to 100 names at once against every list, with list dates (API key; 3 credits a name) | $0.015 a name |
 | `compliance_screen` | US and UK sanctions lists + LEIE, SAM.gov and state Medicaid exclusion lists in one call | $0.015 |
 
 ### Entity & Compliance (individual)

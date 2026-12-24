@@ -543,7 +543,7 @@ async def ard_json():
                 "displayName": "PDG Compliance & Entity MCP Server",
                 "type": "application/mcp+json",
                 "url": "https://pdg.neprovenance.com/mcp",
-                "description": "OFAC sanctions screening, OIG LEIE exclusion checks, FINRA broker verification, FDA recall search, NPI provider lookup, SEC company data, compound compliance screening — 24 tools via MCP. 10 free calls/day, then $0.005/call.",
+                "description": "OFAC sanctions screening, OIG LEIE exclusion checks, FINRA broker verification, FDA recall search, NPI provider lookup, SEC company data, compound compliance screening — 25 tools via MCP. 10 free calls/day, then $0.005/call.",
                 "capabilities": ["SanctionsScreen", "ComplianceScreen", "BrokerSearch", "RecallSearch", "ProviderLookup", "CompanyLookup", "EntitySearch", "VendorCheck"],
                 "representativeQueries": [
                     "screen this person against OFAC sanctions",
@@ -605,7 +605,7 @@ async def mcp_server_card():
     return {
         "name": "provenance-data-grid",
         "displayName": "Provenance Data Grid",
-        "description": "Compliance screening and entity intelligence for AI agents. US sanctions and export lists (OFAC, BIS, State), OIG LEIE exclusions, FINRA BrokerCheck, FDA recalls, 9.89M healthcare providers, SEC EDGAR, 5 state SOS databases. 24 MCP tools. 10 free calls/day.",
+        "description": "Compliance screening and entity intelligence for AI agents. US sanctions and export lists (OFAC, BIS, State), OIG LEIE exclusions, FINRA BrokerCheck, FDA recalls, 9.89M healthcare providers, SEC EDGAR, 5 state SOS databases. 25 MCP tools. 10 free calls/day.",
         "version": "0.2.2",
         "transport": ["streamable-http"],
         "url": "https://pdg.neprovenance.com/mcp",

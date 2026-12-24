@@ -78,7 +78,7 @@
         }
       },
       "publication": {
-        "release_notes": "Initial release with 24 MCP tools covering OFAC sanctions screening, OIG LEIE exclusion checks, FINRA BrokerCheck, FDA drug and device recall search, CMS NPPES healthcare provider lookup, SEC EDGAR company data, and multi-state business entity search."
+        "release_notes": "Initial release with 25 MCP tools covering OFAC sanctions screening, OIG LEIE exclusion checks, FINRA BrokerCheck, FDA drug and device recall search, CMS NPPES healthcare provider lookup, SEC EDGAR company data, and multi-state business entity search."
       }
     }
   }

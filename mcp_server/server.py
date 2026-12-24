@@ -1,4 +1,4 @@
-"""Provenance Data Grid MCP Server — 24 data tools for AI agents.
+"""Provenance Data Grid MCP Server — 25 data tools for AI agents.
 
 Runs as:
 1. Remote: mounted at /mcp on the FastAPI app (Streamable HTTP transport)
@@ -54,6 +54,26 @@ def _client_ip_from_headers(headers, fallback: str) -> str:
     if fwd:
         return fwd.split(",")[0].strip()
     return fallback
+
+
+async def _post(path: str, body: dict) -> dict:
+    """POST for endpoints that take a JSON body (roster screening). Needs an API key."""
+    caller = _hosted_caller.get()
+    headers = {"User-Agent": "pdg-hosted-mcp" if caller is not None else "pdg-mcp"}
+    if caller is not None:
+        base_url = PDG_INTERNAL_URL
+        headers["cf-connecting-ip"] = caller["ip"]
+        key = caller["key"]
+    else:
+        base_url, key = PDG_BASE_URL, PDG_API_KEY
+    if key:
+        headers["X-API-Key"] = key
+    async with httpx.AsyncClient(timeout=180.0, base_url=base_url) as client:
+        resp = await client.post(path, json=body, headers=headers)
+        try:
+            return resp.json()
+        except ValueError:
+            return {"error": f"HTTP {resp.status_code}", "message": resp.text[:300]}
 
 
 async def _call(path: str, params: dict = None) -> dict:
@@ -182,7 +202,21 @@ TOOLS = [
                annotations={"readOnlyHint": True, "destructiveHint": False, "openWorldHint": False}),
 ]
 
+TOOLS.append(types.Tool(
+    name="screen_roster",
+    description=("Screen a list of up to 100 people or organizations in one call against US and UK sanctions and "
+                 "export lists, OIG LEIE, SAM.gov exclusions and state Medicaid exclusion lists. Use for monthly "
+                 "staff or vendor exclusion screening and onboarding batches. Returns CLEAR, REVIEW or "
+                 "EXCLUDED_BY_NPI per name, potential matches with scores, and the date of every list screened. "
+                 "Requires an API key (3 credits per name); nothing sent is stored."),
+    inputSchema={"type": "object", "properties": {"people": {"type": "array", "maxItems": 100, "items": {
+        "type": "object", "properties": {"name": {"type": "string"}, "npi": {"type": "string"},
+                                         "ref": {"type": "string", "description": "Your own ID for this person"}},
+        "required": ["name"]}}}, "required": ["people"]},
+    annotations={"readOnlyHint": True, "destructiveHint": False, "openWorldHint": False}))
+
 DISPATCH = {
+    "screen_roster": lambda a: _post("/screen/batch", {"people": a["people"], "format": "json"}),
     "crypto_price": lambda a: _call(f"/price/crypto/{a['symbol']}"),
     "crypto_top": lambda a: _call("/price/crypto", {"limit": a.get("limit", 20)}),
     "stock_price": lambda a: _call(f"/price/stock/{a['ticker']}"),
