@@ -4,8 +4,6 @@ Compliance and entity intelligence tools for AI agents via the Model Context Pro
 
 ## Install
 
-> **Note (Dec 24, 2026):** tool calls fail in the published PyPI release `pdg-mcp` 0.2.2 ("Invalid request parameters"). The fix is in this repository and will ship as 0.2.3. Until then, use the hosted server: `https://pdg.neprovenance.com/mcp` (streamable HTTP, API key in the `X-API-Key` header).
-
 ```bash
 pip install pdg-mcp
 ```

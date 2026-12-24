@@ -608,7 +608,7 @@ async def mcp_server_card():
         "name": "provenance-data-grid",
         "displayName": "Provenance Data Grid",
         "description": "Compliance screening and entity intelligence for AI agents. US sanctions and export lists (OFAC, BIS, State), OIG LEIE exclusions, FINRA BrokerCheck, FDA recalls, 9.89M healthcare providers, SEC EDGAR, 5 state SOS databases. 25 MCP tools. 10 free calls/day.",
-        "version": "0.2.2",  # pdg-mcp release on PyPI; scripts/publish_mcp.sh updates it
+        "version": "0.2.3",  # pdg-mcp release on PyPI; scripts/publish_mcp.sh updates it
         "transport": ["streamable-http"],
         "url": "https://pdg.neprovenance.com/mcp",
         "authentication": {
