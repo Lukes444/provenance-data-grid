@@ -722,6 +722,8 @@ async def well_known_x402():
         ("GET", "/chain/tx/{tx_hash}", "chain_reads", "tx", "Transaction details by hash"),
         ("GET", "/market/search", "prediction_markets", "search", "Prediction market search"),
         ("GET", "/market/quote/{market_id}", "prediction_markets", "quote", "Prediction market quote"),
+        ("GET", "/workflow/vendor-check", "entity_verify", "vendor_check", "Vendor check in one call: OFAC + OIG LEIE + state business registry, with a risk tier"),
+        ("GET", "/workflow/provider-verify", "entity_verify", "provider_verify", "Provider verification in one call: NPI record + OIG LEIE exclusion check"),
     ]
     resources = []
     for method, path, service, endpoint, description in endpoints:
@@ -734,7 +736,7 @@ async def well_known_x402():
                 "scheme": "exact",
                 "network": "eip155:8453",
                 "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
-                "amount": str(int(price * 1_000_000)),
+                "amount": str(round(price * 1_000_000)),
                 "payTo": settings.settlement_wallet,
                 "maxTimeoutSeconds": 300,
             }],
