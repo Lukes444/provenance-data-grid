@@ -79,7 +79,7 @@ def _paras(text: str) -> str:
     return "".join(out)
 
 
-def build_endpoints_html(spec: dict) -> str:
+def _group(spec: dict) -> dict[str, list]:
     grouped: dict[str, list] = {key: [] for key, _, _ in SECTIONS}
     for path, ops in spec.get("paths", {}).items():
         for method, op in ops.items():
@@ -88,6 +88,16 @@ def build_endpoints_html(spec: dict) -> str:
                 if key in tags:
                     grouped[key].append((method, path, op))
                     break
+    return grouped
+
+
+def count_endpoints(spec: dict) -> int:
+    """Public endpoint count, the same number /endpoints shows."""
+    return sum(len(v) for v in _group(spec).values())
+
+
+def build_endpoints_html(spec: dict) -> str:
+    grouped = _group(spec)
 
     toc, body, count = [], [], 0
     for key, title, blurb in SECTIONS:

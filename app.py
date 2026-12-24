@@ -529,6 +529,8 @@ async def support_page():
 @app.get("/.well-known/ard.json", include_in_schema=False)
 async def ard_json():
     """Agentic Resource Discovery (ARD) manifest — Google-backed spec for agent discovery."""
+    from core.endpoints_page import count_endpoints
+    n_endpoints = count_endpoints(app.openapi())
     return {
         "specVersion": "1.0",
         "host": {
@@ -562,7 +564,7 @@ async def ard_json():
                 "displayName": "PDG REST API",
                 "type": "application/openapi+json",
                 "url": "https://pdg.neprovenance.com/openapi.json",
-                "description": "REST API for compliance screening, entity verification, market data, weather, news, and web extraction. 28 endpoints, $0.002-$0.025/call.",
+                "description": f"REST API for compliance screening, entity verification, market data, weather, news, and web extraction. {n_endpoints} endpoints, priced per call; {FREE_CALLS_PER_DAY} free calls a day per IP.",
                 "tags": ["api", "compliance", "data", "market-data"]
             }
         ]
