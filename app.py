@@ -354,6 +354,7 @@ async def openai_apps_challenge():
 async def privacy_policy():
     return HTMLResponse(content="""\
 <!DOCTYPE html><html><head><title>Privacy Policy — Provenance Data Grid</title>
+<meta name="description" content="Privacy policy for Provenance Data Grid, a compliance and entity data API for AI agents."><link rel="canonical" href="https://pdg.neprovenance.com/privacy">
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <style>body{font-family:system-ui;max-width:700px;margin:40px auto;padding:0 20px;color:#333;line-height:1.6}h1{font-size:24px}h2{font-size:18px;margin-top:30px}</style></head><body>
 <h1>Privacy Policy</h1>
@@ -390,6 +391,7 @@ async def privacy_policy():
 async def terms_of_service():
     return HTMLResponse(content="""\
 <!DOCTYPE html><html><head><title>Terms of Service — Provenance Data Grid</title>
+<meta name="description" content="Terms of service for Provenance Data Grid, a screening-grade compliance and entity data API."><link rel="canonical" href="https://pdg.neprovenance.com/terms">
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <style>body{font-family:system-ui;max-width:700px;margin:40px auto;padding:0 20px;color:#333;line-height:1.6}h1{font-size:24px}h2{font-size:18px;margin-top:30px}</style></head><body>
 <h1>Terms of Service</h1>
@@ -427,6 +429,7 @@ async def terms_of_service():
 async def support_page():
     return HTMLResponse(content="""\
 <!DOCTYPE html><html><head><title>Support — Provenance Data Grid</title>
+<meta name="description" content="Support and contact for Provenance Data Grid, a compliance and entity data API for AI agents."><link rel="canonical" href="https://pdg.neprovenance.com/support">
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <style>body{font-family:system-ui;max-width:700px;margin:40px auto;padding:0 20px;color:#333;line-height:1.6}h1{font-size:24px}h2{font-size:18px;margin-top:30px}a{color:#2563eb}</style></head><body>
 <h1>Support</h1>

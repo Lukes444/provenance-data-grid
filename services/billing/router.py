@@ -52,6 +52,7 @@ async def plans_page():
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>API Credits — Provenance Data Grid</title>
+<meta name="description" content="Prepaid API credit packs for Provenance Data Grid compliance and entity data endpoints."><link rel="canonical" href="https://pdg.neprovenance.com/billing/plans">
 <link rel="icon" href="/static/favicon.ico">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
