@@ -43,7 +43,7 @@ app = FastAPI(
     contact={"name": "New England Provenance LLC", "email": "support@neprovenance.com", "url": "https://pdg.neprovenance.com"},
     lifespan=lifespan,
     default_response_class=ORJSONResponse,
-    docs_url="/docs",
+    docs_url=None,  # custom /docs below adds a description and a crawlable link
     openapi_tags=[
         {"name": "intelligence", "description": "Cross-source entity intelligence with confidence scoring and signing. Premium tier."},
         {"name": "entity_verify", "description": "Business entity search, SEC filings, healthcare providers, sanctions screening."},
@@ -234,6 +234,27 @@ Disallow: /dashboard
 
 Sitemap: https://pdg.neprovenance.com/sitemap.xml
 """)
+
+
+@app.get("/docs", include_in_schema=False)
+async def swagger_docs():
+    """Swagger UI plus a description and a no-JS link, so crawlers see content."""
+    from fastapi.openapi.docs import get_swagger_ui_html
+    page = get_swagger_ui_html(openapi_url=app.openapi_url, title="Interactive API docs — Provenance Data Grid")
+    html_doc = page.body.decode()
+    head_extra = (
+        '<meta name="description" content="Interactive Swagger docs for the Provenance Data Grid API: '
+        'OFAC sanctions, OIG LEIE, FINRA BrokerCheck, FDA recalls, NPPES providers, SEC EDGAR.">'
+        '<link rel="canonical" href="https://pdg.neprovenance.com/docs">'
+    )
+    body_extra = (
+        '<noscript><p>This page needs JavaScript. A plain-HTML reference for every endpoint is at '
+        '<a href="/endpoints">/endpoints</a>; the OpenAPI spec is at <a href="/openapi.json">/openapi.json</a>.</p></noscript>'
+        '<p style="font-family:system-ui;margin:12px 20px">Plain-HTML reference: <a href="/endpoints">all endpoints with prices</a>'
+        ' &middot; <a href="/">home</a> &middot; <a href="/llms.txt">llms.txt</a></p>'
+    )
+    html_doc = html_doc.replace("</head>", head_extra + "</head>", 1).replace("<body>", "<body>" + body_extra, 1)
+    return HTMLResponse(content=html_doc)
 
 
 # Human-facing HTML pages only. Add a page here when one is added to the site.
