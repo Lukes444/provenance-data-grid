@@ -13,6 +13,7 @@ from core.config import settings
 
 _conn = None
 _total_count = None
+_total_at = 0.0
 
 
 def _get_conn():
@@ -27,8 +28,10 @@ def _get_conn():
 
 
 def _get_total_count():
-    global _total_count
-    if _total_count is None:
+    global _total_count, _total_at
+    import time
+    if _total_count is None or time.time() - _total_at > 600:
+        _total_at = time.time()
         try:
             conn = _get_conn()
             cur = conn.cursor()
@@ -40,90 +43,75 @@ def _get_total_count():
     return _total_count
 
 
-def screen_name(name: str, limit: int = 10) -> dict:
-    """Screen a name against the OIG LEIE exclusion list.
+def screen_name(name: str, limit: int = 10, npi: str | None = None) -> dict:
+    """Screen a person or business name (and optionally an NPI) against the OIG LEIE.
 
-    Searches both individual names (lastname) and business names (busname).
-    Returns matches with similarity scoring. A match does NOT mean the
-    entity is definitely excluded -- it means further review is warranted.
+    Candidates come from the database (surname or business name similar to a
+    word in the query); each is scored on the full name with core.name_match.
+    An NPI that matches an excluded NPI is always reported.
     """
     global _conn
-
+    q = (name or "").strip()
     for attempt in range(2):
         try:
             conn = _get_conn()
             cur = conn.cursor()
-
-            name_upper = name.upper().strip()
-
-            # Exact match on lastname or busname
             cur.execute("""
                 SELECT id, lastname, firstname, midname, busname, general, specialty,
                        npi, excltype, excldate, reindate, state
                 FROM fleet.leie_exclusions
-                WHERE upper(lastname) = %s OR upper(busname) = %s
-            """, (name_upper, name_upper))
-            exact = cur.fetchall()
-
-            # Fuzzy match using trigram similarity on both lastname and busname
-            cur.execute("""
-                SELECT id, lastname, firstname, midname, busname, general, specialty,
-                       npi, excltype, excldate, reindate, state,
-                       GREATEST(
-                           similarity(COALESCE(lastname, ''), %s),
-                           similarity(COALESCE(busname, ''), %s)
-                       ) as sim
-                FROM fleet.leie_exclusions
-                WHERE lastname %% %s OR busname %% %s
-                ORDER BY sim DESC
-                LIMIT %s
-            """, (name, name, name, name, limit))
-            fuzzy = cur.fetchall()
+                WHERE (lastname <> '' AND (lastname %% %s OR lastname <%% %s))
+                   OR (busname <> '' AND (busname %% %s OR %s <%% busname))
+                   OR (%s <> '' AND npi = %s)
+                LIMIT 400
+            """, (q, q, q, q, npi or "", npi or ""))
+            cands = cur.fetchall()
             cur.close()
             break
         except Exception:
-            # Connection went stale -- reset and retry once
             _conn = None
             if attempt == 1:
                 raise
 
-    matches = []
-    seen = set()
+    from core.name_match import POTENTIAL_MATCH, score, is_exact
+    from core import freshness
 
-    def _format_row(row, match_type, similarity):
-        full_name = " ".join(filter(None, [row[1], row[2], row[3]])).strip()
-        return {
-            "id": row[0],
-            "name": full_name or None,
-            "busname": row[4] or None,
-            "general": row[5] or None,
-            "specialty": row[6] or None,
-            "npi": row[7] or None,
-            "excltype": row[8] or None,
-            "excldate": row[9] or None,
-            "reindate": row[10] or None,
-            "state": row[11] or None,
-            "match_type": match_type,
-            "similarity": similarity,
-        }
+    scored = []
+    for row in cands:
+        person = " ".join(filter(None, [row[2], row[3], row[1]])).strip()
+        cand_name = row[4] or person
+        sc = score(q, cand_name) if q else 0.0
+        npi_hit = bool(npi) and row[7] == npi
+        if sc >= POTENTIAL_MATCH or npi_hit:
+            scored.append((1.0 if npi_hit else sc, row, person, cand_name, npi_hit))
+    scored.sort(key=lambda x: -x[0])
 
-    # Exact matches first
-    for row in exact:
-        seen.add(row[0])
-        matches.append(_format_row(row, "exact", 1.0))
+    matches = [{
+        "id": row[0],
+        "name": person or None,
+        "busname": row[4] or None,
+        "general": row[5] or None,
+        "specialty": row[6] or None,
+        "npi": row[7] if row[7] and row[7] != "0000000000" else None,
+        "excltype": row[8] or None,
+        "excldate": row[9] or None,
+        "reindate": row[10] if row[10] and row[10] != "00000000" else None,
+        "state": row[11] or None,
+        "match_type": "npi" if npi_hit else ("exact" if is_exact(q, cand_name) else "fuzzy"),
+        "similarity": round(sc, 3),
+    } for sc, row, person, cand_name, npi_hit in scored]
 
-    # Then fuzzy matches
-    for row in fuzzy:
-        if row[0] in seen:
-            continue
-        seen.add(row[0])
-        matches.append(_format_row(row, "fuzzy", round(float(row[12]), 3)))
-
+    fresh = freshness.get("leie")
     return {
         "query": name,
+        "npi": npi,
         "screened_against": "OIG LEIE",
         "total_leie_entries": _get_total_count(),
+        "list_as_of": fresh.get("source_last_modified"),
+        "list_loaded_at": fresh.get("loaded_at"),
+        "match_threshold": POTENTIAL_MATCH,
         "match_count": len(matches),
-        "matches": matches,
-        "disclaimer": "A match indicates potential similarity only, not a confirmed exclusion. Always verify with the official OIG LEIE database before acting.",
+        "matches": matches[:limit],
+        "disclaimer": "A potential match is not a confirmed exclusion. OIG says to verify a name match with "
+                      "the SSN or EIN on the official LEIE search (exclusions.oig.hhs.gov) before acting.",
     }

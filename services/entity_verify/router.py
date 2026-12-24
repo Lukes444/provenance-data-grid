@@ -310,13 +310,13 @@ async def company_financials(cik: str):
     return fleet_response(data, source="sec_edgar", endpoint="/company/financials")
 
 
-@router.get("/sanctions/screen", summary="OFAC sanctions screening — fuzzy match against 19,596 SDN entries")
+@router.get("/sanctions/screen", summary="OFAC sanctions screening — SDN and Consolidated lists, aliases included")
 async def sanctions_screen(
     name: str = Query(..., description="Name to screen against OFAC SDN list"),
 ):
     """Screen a name against the US OFAC Specially Designated Nationals (SDN) list.
 
-    Returns exact and fuzzy matches. 19,596 entities in the database.
+    Returns scored potential matches. The lists are refreshed daily from Treasury.
     Use for compliance checks before payments, vendor onboarding, or KYC.
 
     A match indicates potential similarity only — always verify with OFAC.
@@ -451,7 +451,7 @@ async def entity_intelligence(
     - State SOS business registration (NY, PA, CT, CO, OR)
     - SEC EDGAR (public company match, filings)
     - NPPES (healthcare provider match, 9.89M records)
-    - OFAC SDN sanctions screening (19,596 entries)
+    - OFAC SDN sanctions screening (SDN + Consolidated lists, with aliases)
     - Healthcare providers at address (if address provided)
 
     Response includes:
@@ -497,8 +497,8 @@ async def workflow_vendor_check(
     state: str = Query(None, description="Two-letter state code for SOS lookup"),
 ):
     """Full vendor compliance check in one call. Runs in parallel:
-    - OFAC SDN sanctions screening (19,596 entries)
-    - OIG LEIE exclusion list (84,224 entries)
+    - OFAC SDN sanctions screening (SDN + Consolidated lists, with aliases)
+    - OIG LEIE exclusion list (refreshed monthly)
     - SAM.gov debarment check (reported UNAVAILABLE until SAM.gov is connected)
     - State SOS business registration (if state provided)
 
@@ -576,7 +576,7 @@ async def workflow_provider_verify(
 ):
     """Verify a healthcare provider and check exclusion status in one call:
     - NPI lookup from 9.89M local NPPES records
-    - OIG LEIE exclusion check (84,224 entries)
+    - OIG LEIE exclusion check (refreshed monthly)
 
     Returns provider details + exclusion status (ACTIVE / EXCLUDED / NOT_FOUND).
     Use this for healthcare credentialing, provider onboarding, and compliance checks.
@@ -624,15 +624,26 @@ async def workflow_provider_verify(
 
     # LEIE exclusion check
     from services.entity_verify.compliance import _leie_check
-    leie = await loop.run_in_executor(None, _leie_check, provider_name)
+    provider_npi = str(provider.get("npi") or npi or "") or None
+    leie = await loop.run_in_executor(None, _leie_check, provider_name, provider_npi)
 
-    excluded = leie.get("status") == "FLAGGED"
+    npi_excluded = any(m.get("match_type") == "npi" for m in leie.get("matches", []))
+    if leie.get("status") in ("ERROR", "UNAVAILABLE"):
+        status, summary = "INCOMPLETE", "Provider found in NPPES, but the OIG LEIE check did not run."
+    elif npi_excluded:
+        status, summary = "EXCLUDED", f"NPI {provider_npi} is on the OIG LEIE exclusion list."
+    elif leie.get("status") == "FLAGGED":
+        status, summary = "REVIEW", ("The provider's name is a potential match to an OIG LEIE entry; the NPI is not on "
+                                     "the list. Confirm with the SSN on the official LEIE search before acting.")
+    else:
+        status, summary = "CLEAR", "Provider found in NPPES; no OIG LEIE match by NPI or name."
     result = {
         "query": {"npi": npi, "name": name, "state": state},
-        "status": "EXCLUDED" if excluded else "ACTIVE",
+        "status": status,
         "provider": provider,
         "exclusion_check": leie,
-        "summary": f"Provider {'EXCLUDED from federal programs' if excluded else 'ACTIVE — no LEIE exclusion found'}. Checked against {leie.get('entries_checked', 84224)} OIG LEIE entries.",
+        "summary": f"{summary} Checked against {leie.get('entries_checked')} OIG LEIE entries"
+                   + (f" (list as of {leie['list_as_of']})." if leie.get("list_as_of") else "."),
     }
 
     cached_set("entity_verify", "provider", ttl, cache_key, result)

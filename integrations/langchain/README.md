@@ -59,7 +59,7 @@ tools = get_pdg_tools(api_key="your-key-here")
 
 | Tool | Endpoint | Description |
 |------|----------|-------------|
-| `PDGSanctionsScreen` | `/sanctions/screen` | OFAC SDN screening -- fuzzy match against 19,596 sanctioned entities |
+| `PDGSanctionsScreen` | `/sanctions/screen` | OFAC SDN screening -- SDN + Consolidated lists, aliases included |
 | `PDGEntitySearch` | `/entity/search` | Business entity search across SEC, NPPES, and 5 state SOS databases |
 | `PDGProviderSearch` | `/provider/search` | Healthcare provider search -- 9.89M US providers by name, NPI, or specialty |
 | `PDGCompanyFinancials` | `/company/{cik}/financials` | SEC financial data: revenue, net income, assets, EPS from XBRL filings |

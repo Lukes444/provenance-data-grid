@@ -1,0 +1,185 @@
+#!/usr/bin/env python3
+"""Refresh the screening lists from the official sources. Runs on the server.
+
+  OFAC  sdn.csv + alt.csv (SDN list and its aliases) and the Consolidated
+        (non-SDN) list cons_prim.csv + cons_alt.csv, from treasury.gov, into
+        fleet.ofac_sdn. Row ids:
+          "<ent>"                 SDN entry
+          "<ent>:aka:<alt>"       SDN alias (sdn_name is the alias)
+          "cons:<ent>"            non-SDN entry
+          "cons:<ent>:aka:<alt>"  non-SDN alias
+  LEIE  UPDATED.csv from oig.hhs.gov into fleet.leie_exclusions.
+
+Each list is swapped in one transaction (readers see the old rows until the
+commit), only after sanity checks pass, and only if the source file changed
+since the last load (HTTP Last-Modified), unless --force.
+Writes data/source_freshness.json, which the API reports as list_as_of.
+
+Usage (from /main/fleet): .venv/bin/python scripts/refresh_lists.py [--force] [ofac] [leie]
+"""
+
+import csv
+import io
+import json
+import os
+import sys
+from datetime import datetime, timezone
+from pathlib import Path
+
+import httpx
+import psycopg2
+from psycopg2.extras import execute_values
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+from core.config import settings  # noqa: E402
+
+FRESHNESS = ROOT / "data" / "source_freshness.json"
+OFAC = "https://www.treasury.gov/ofac/downloads"
+OFAC_FILES = {"sdn": f"{OFAC}/sdn.csv", "alt": f"{OFAC}/alt.csv",
+              "cons_prim": f"{OFAC}/consolidated/cons_prim.csv",
+              "cons_alt": f"{OFAC}/consolidated/cons_alt.csv"}
+LEIE_URL = "https://oig.hhs.gov/exclusions/downloadables/UPDATED.csv"
+
+
+def _null(v: str) -> str:
+    v = (v or "").strip()
+    return "" if v == "-0-" else v
+
+
+def _get(url: str) -> tuple[str, str]:
+    r = httpx.get(url, timeout=120, follow_redirects=True,
+                  headers={"User-Agent": "pdg-list-refresh"})
+    r.raise_for_status()
+    return r.content.decode("utf-8", errors="replace"), r.headers.get("last-modified", "")
+
+
+def _rows(text: str):
+    for row in csv.reader(io.StringIO(text)):
+        if not row or not row[0].strip() or not row[0].strip().isdigit():
+            continue  # skips the trailing control line and any header
+        yield row
+
+
+def _db():
+    kw = {"host": settings.fleet_db_host, "dbname": settings.fleet_db_name,
+          "user": settings.fleet_db_user}
+    if settings.fleet_db_password:
+        kw["password"] = settings.fleet_db_password
+    return psycopg2.connect(**kw)
+
+
+def _load_freshness() -> dict:
+    try:
+        return json.loads(FRESHNESS.read_text())
+    except Exception:
+        return {}
+
+
+def _save_freshness(d: dict) -> None:
+    FRESHNESS.parent.mkdir(parents=True, exist_ok=True)
+    tmp = FRESHNESS.with_suffix(".tmp")
+    tmp.write_text(json.dumps(d, indent=2))
+    os.replace(tmp, FRESHNESS)
+
+
+def refresh_ofac(force: bool, fresh: dict) -> str:
+    texts, mods = {}, {}
+    for k, url in OFAC_FILES.items():
+        texts[k], mods[k] = _get(url)
+    if not force and fresh.get("ofac", {}).get("source_last_modified") == mods["sdn"] \
+            and fresh.get("ofac", {}).get("cons_last_modified") == mods["cons_prim"]:
+        return "ofac: unchanged"
+
+    out, primary = [], {}
+    for prefix, prim_key, alt_key in (("", "sdn", "alt"), ("cons:", "cons_prim", "cons_alt")):
+        for r in _rows(texts[prim_key]):
+            r = (r + [""] * 12)[:12]
+            ent = prefix + r[0].strip()
+            vals = [ent] + [_null(x) for x in r[1:12]]
+            primary[ent] = vals
+            out.append(tuple(vals))
+        for r in _rows(texts[alt_key]):
+            r = (r + [""] * 5)[:5]
+            ent = prefix + r[0].strip()
+            p = primary.get(ent)
+            name = _null(r[3])
+            if not p or not name:
+                continue
+            # alias row: alias name, primary's type/program/remarks
+            out.append((f"{ent}:aka:{r[1].strip()}", name, p[2], p[3], p[4], "", "", "", "", "", "",
+                        f"{_null(r[2]) or 'a.k.a.'} of {p[1]}"))
+    n_sdn = sum(1 for e in primary if not e.startswith("cons:"))
+    n_cons = len(primary) - n_sdn
+    n_alias = len(out) - len(primary)
+
+    conn = _db()
+    cur = conn.cursor()
+    cur.execute("SELECT count(*) FROM fleet.ofac_sdn WHERE ent_num NOT LIKE '%:%'")
+    current_sdn = cur.fetchone()[0]
+    if n_sdn < 15000 or n_sdn < 0.97 * current_sdn:
+        conn.close()
+        raise SystemExit(f"ofac: refusing to load {n_sdn} SDN entries (now {current_sdn})")
+    cur.execute("DELETE FROM fleet.ofac_sdn")
+    execute_values(cur, """INSERT INTO fleet.ofac_sdn (ent_num, sdn_name, sdn_type, program, title,
+        call_sign, vessel_type, tonnage, grt, vessel_flag, vessel_owner, remarks) VALUES %s""",
+        out, page_size=2000)
+    conn.commit()
+    conn.close()
+    fresh["ofac"] = {"source": "U.S. Treasury OFAC: SDN list and Consolidated (non-SDN) list, with aliases",
+                     "source_last_modified": mods["sdn"], "cons_last_modified": mods["cons_prim"],
+                     "loaded_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+                     "sdn_entries": n_sdn, "non_sdn_entries": n_cons, "aliases": n_alias}
+    return f"ofac: loaded {n_sdn} SDN, {n_cons} non-SDN, {n_alias} aliases (was {current_sdn} SDN)"
+
+
+def refresh_leie(force: bool, fresh: dict) -> str:
+    text, mod = _get(LEIE_URL)
+    if not force and fresh.get("leie", {}).get("source_last_modified") == mod:
+        return "leie: unchanged"
+    reader = csv.reader(io.StringIO(text))
+    header = next(reader, None)
+    if not header or header[0].strip().upper() != "LASTNAME":
+        raise SystemExit(f"leie: unexpected header {header[:3] if header else header}")
+    rows = [tuple((r + [""] * 18)[:18]) for r in reader if any(x.strip() for x in r)]
+    conn = _db()
+    cur = conn.cursor()
+    cur.execute("SELECT count(*) FROM fleet.leie_exclusions")
+    current = cur.fetchone()[0]
+    if len(rows) < 60000 or len(rows) < 0.97 * current:
+        conn.close()
+        raise SystemExit(f"leie: refusing to load {len(rows)} rows (now {current})")
+    cur.execute("DELETE FROM fleet.leie_exclusions")
+    execute_values(cur, """INSERT INTO fleet.leie_exclusions (lastname, firstname, midname, busname,
+        general, specialty, upin, npi, dob, address, city, state, zip, excltype, excldate, reindate,
+        waiverdate, wvrstate) VALUES %s""", rows, page_size=2000)
+    conn.commit()
+    conn.close()
+    latest = max((r[14] for r in rows if r[14].strip().isdigit()), default="")
+    fresh["leie"] = {"source": "HHS OIG List of Excluded Individuals/Entities (LEIE), UPDATED.csv",
+                     "source_last_modified": mod,
+                     "loaded_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+                     "entries": len(rows), "latest_exclusion_date": latest}
+    return f"leie: loaded {len(rows)} (was {current}), latest exclusion {latest}"
+
+
+def main() -> int:
+    args = [a for a in sys.argv[1:] if not a.startswith("--")]
+    force = "--force" in sys.argv
+    which = args or ["ofac", "leie"]
+    fresh = _load_freshness()
+    status = 0
+    for name in which:
+        try:
+            msg = {"ofac": refresh_ofac, "leie": refresh_leie}[name](force, fresh)
+            _save_freshness(fresh)
+        except SystemExit as e:
+            msg, status = str(e), 1
+        except Exception as e:
+            msg, status = f"{name}: failed: {e}", 1
+        print(datetime.now(timezone.utc).isoformat(timespec="seconds"), msg, flush=True)
+    return status
+
+
+if __name__ == "__main__":
+    sys.exit(main())

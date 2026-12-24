@@ -1,13 +1,19 @@
-"""OFAC sanctions screening from local database. 19,596 SDN entries.
+"""OFAC sanctions screening from the local copy of Treasury's lists.
 
-Agents use this for compliance: check a name or entity before making
-a payment, onboarding a vendor, or processing a transaction.
+fleet.ofac_sdn holds the SDN list, the Consolidated (non-SDN) list and the
+aliases of both (row ids are explained in scripts/refresh_lists.py). The
+database proposes candidates; core.name_match scores them.
 """
+
+import time
 
 import psycopg2
 from core.config import settings
+from core import freshness
+from core.name_match import POTENTIAL_MATCH, score, is_exact
 
 _conn = None
+_counts = {"at": 0.0, "data": None}
 
 
 def _get_conn():
@@ -21,81 +27,88 @@ def _get_conn():
     return _conn
 
 
-def screen_name(name: str, limit: int = 10) -> dict:
-    """Screen a name against the OFAC SDN list.
+def _entry_counts(cur) -> dict:
+    if _counts["data"] is None or time.time() - _counts["at"] > 600:
+        cur.execute("""
+            SELECT count(*) FILTER (WHERE ent_num NOT LIKE '%:%'),
+                   count(*) FILTER (WHERE ent_num LIKE 'cons:%' AND ent_num NOT LIKE '%:aka:%'),
+                   count(*) FILTER (WHERE ent_num LIKE '%:aka:%')
+            FROM fleet.ofac_sdn""")
+        sdn, cons, aka = cur.fetchone()
+        _counts.update(at=time.time(), data={"sdn_entries": sdn, "non_sdn_entries": cons, "aliases": aka})
+    return _counts["data"]
 
-    Returns matches with similarity scoring. A match does NOT mean the
-    entity is sanctioned — it means further review is warranted.
+
+def screen_name(name: str, limit: int = 10) -> dict:
+    """Screen a name against the OFAC SDN and Consolidated lists, aliases included.
+
+    Returns potential matches scored 0..1 (core.name_match). A potential match
+    is not a confirmed hit; it means the name needs review.
     """
     global _conn
-
+    q = (name or "").strip()
     for attempt in range(2):
         try:
             conn = _get_conn()
             cur = conn.cursor()
-
-            name_upper = name.upper().strip()
-
-            # Exact match
-            cur.execute(
-                "SELECT ent_num, sdn_name, sdn_type, program, remarks FROM fleet.ofac_sdn WHERE upper(sdn_name) = %s",
-                (name_upper,)
-            )
-            exact = cur.fetchall()
-
-            # Fuzzy match using trigram similarity
             cur.execute("""
-                SELECT ent_num, sdn_name, sdn_type, program, remarks,
-                       similarity(sdn_name, %s) as sim
-                FROM fleet.ofac_sdn
-                WHERE sdn_name %% %s
-                ORDER BY sim DESC
-                LIMIT %s
-            """, (name, name, limit))
-            fuzzy = cur.fetchall()
+                SELECT ent_num, sdn_name FROM fleet.ofac_sdn
+                WHERE sdn_name %% %s OR %s <%% sdn_name
+                ORDER BY GREATEST(similarity(sdn_name, %s), word_similarity(%s, sdn_name)) DESC
+                LIMIT 80
+            """, (q, q, q, q))
+            cands = cur.fetchall()
+            counts = _entry_counts(cur)
+            best = {}
+            for ent_num, cand_name in cands:
+                key = ent_num.split(":aka:")[0]
+                sc = score(q, cand_name)
+                if sc >= POTENTIAL_MATCH and sc > best.get(key, (0, ""))[0]:
+                    best[key] = (sc, cand_name, ":aka:" in ent_num)
+            rows = {}
+            if best:
+                cur.execute("SELECT ent_num, sdn_name, sdn_type, program, title, remarks FROM fleet.ofac_sdn "
+                            "WHERE ent_num = ANY(%s)", (list(best),))
+                rows = {r[0]: r for r in cur.fetchall()}
             cur.close()
             break
         except Exception:
-            # Connection went stale — reset and retry once
             _conn = None
             if attempt == 1:
                 raise
 
     matches = []
-    seen = set()
-
-    # Exact matches first
-    for row in exact:
-        seen.add(row[0])
-        matches.append({
-            "ent_num": row[0],
-            "name": row[1],
-            "type": row[2],
-            "program": row[3],
-            "remarks": row[4],
-            "match_type": "exact",
-            "similarity": 1.0,
-        })
-
-    # Then fuzzy matches
-    for row in fuzzy:
-        if row[0] in seen:
+    for key, (sc, matched, via_alias) in sorted(best.items(), key=lambda x: -x[1][0]):
+        r = rows.get(key)
+        if not r:
             continue
+        primary = r[1]
+        exact = is_exact(q, matched)
         matches.append({
-            "ent_num": row[0],
-            "name": row[1],
-            "type": row[2],
-            "program": row[3],
-            "remarks": row[4],
-            "match_type": "fuzzy",
-            "similarity": round(float(row[5]), 3),
+            "ent_num": key.replace("cons:", ""),
+            "list": "OFAC Consolidated (non-SDN)" if key.startswith("cons:") else "OFAC SDN",
+            "name": primary,
+            "matched_name": matched,
+            "match_type": ("exact" if exact else "fuzzy") + ("_alias" if via_alias else ""),
+            "similarity": sc,
+            "type": (r[2] or "entity").strip().lower() or "entity",
+            "program": r[3] or None,
+            "title": r[4] or None,
+            "remarks": r[5] or None,
         })
-
+    total = len(matches)
+    fresh = freshness.get("ofac")
     return {
         "query": name,
-        "screened_against": "OFAC SDN",
-        "total_sdn_entries": 19596,
-        "match_count": len(matches),
-        "matches": matches,
-        "disclaimer": "A match indicates potential similarity only, not a confirmed sanctions hit. Always verify with official OFAC resources before acting.",
+        "screened_against": "OFAC SDN and Consolidated (non-SDN) lists, including aliases",
+        "total_sdn_entries": counts["sdn_entries"],
+        "entries_screened": counts,
+        "list_as_of": fresh.get("source_last_modified"),
+        "list_loaded_at": fresh.get("loaded_at"),
+        "match_threshold": POTENTIAL_MATCH,
+        "match_count": total,
+        "matches": matches[:limit],
+        "disclaimer": "A potential match is not a confirmed sanctions hit. Review it against the full entry "
+                      "(date of birth, nationality, address, IDs) and the official OFAC Sanctions List Search "
+                      "before acting.",
     }

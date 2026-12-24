@@ -12,30 +12,32 @@ logger = logging.getLogger("fleet.compliance")
 
 
 def _ofac_check(name: str) -> dict:
-    """Screen against OFAC SDN list."""
+    """Screen against the OFAC SDN and Consolidated (non-SDN) lists, aliases included."""
     try:
         from services.entity_verify.ofac_local import screen_name
         result = screen_name(name, limit=5)
         return {
-            "source": "OFAC SDN",
-            "entries_checked": result.get("total_sdn_entries", 19596),
+            "source": "OFAC SDN + Consolidated",
+            "entries_checked": result.get("entries_screened"),
+            "list_as_of": result.get("list_as_of"),
             "match_count": result.get("match_count", 0),
             "matches": result.get("matches", []),
             "status": "FLAGGED" if result.get("match_count", 0) > 0 else "CLEAR",
         }
     except Exception as e:
         logger.error(f"OFAC check failed: {e}")
-        return {"source": "OFAC SDN", "status": "ERROR", "error": str(e), "matches": []}
+        return {"source": "OFAC SDN + Consolidated", "status": "ERROR", "error": str(e), "matches": []}
 
 
-def _leie_check(name: str) -> dict:
-    """Screen against OIG LEIE exclusion list."""
+def _leie_check(name: str, npi: str | None = None) -> dict:
+    """Screen against OIG LEIE exclusion list (name, and NPI when known)."""
     try:
         from services.entity_verify.leie_local import screen_name
-        result = screen_name(name, limit=5)
+        result = screen_name(name, limit=5, npi=npi)
         return {
             "source": "OIG LEIE",
             "entries_checked": result.get("total_leie_entries", 0),
+            "list_as_of": result.get("list_as_of"),
             "match_count": result.get("match_count", 0),
             "matches": result.get("matches", []),
             "status": "FLAGGED" if result.get("match_count", 0) > 0 else "CLEAR",

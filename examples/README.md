@@ -7,7 +7,7 @@ A standalone demo agent that chains four Provenance Data Grid endpoints to build
 ### What it does
 
 1. **Entity Search** (`/entity/search`) — Finds the company across SEC EDGAR, NPPES (9.89M healthcare providers), and five state Secretary of State databases.
-2. **OFAC Sanctions Screening** (`/sanctions/screen`) — Checks the company name against 19,596 OFAC Specially Designated Nationals entries using fuzzy matching.
+2. **OFAC Sanctions Screening** (`/sanctions/screen`) — Checks the company name against the OFAC SDN and Consolidated sanctions lists, aliases included.
 3. **SEC Financials** (`/company/{cik}/financials`) — If the entity search found a SEC CIK, pulls financial data (revenue, net income, assets, etc.) from XBRL filings.
 4. **SAM.gov Federal Check** (`/entity/federal`) — Checks whether the company is registered as a federal contractor, including set-aside certifications.
 
@@ -77,7 +77,7 @@ API Key: not set (using free tier / dry-run mode)
   OFAC SANCTIONS SCREENING
   ------------------------------------------------------------
   Status: CLEAR
-  No matches found against 19,596 OFAC SDN entries.
+  No matches found on the OFAC SDN and Consolidated lists.
 
   SEC FINANCIAL DATA
   ------------------------------------------------------------

@@ -101,8 +101,8 @@ ENDPOINT_INFO = {
         "example": {"results": [{"name": "ACME CORP", "source": "ny_sos", "status": "Active"}]},
     },
     "sanctions/screen": {
-        "description": "OFAC SDN sanctions screening with fuzzy matching (19,596 entries)",
-        "example": {"query": "John Smith", "matches": [], "entries_count": 19596},
+        "description": "OFAC SDN sanctions screening with fuzzy matching (SDN + Consolidated lists, with aliases)",
+        "example": {"query": "John Smith", "match_count": 0, "matches": [], "screened_against": "OFAC SDN and Consolidated (non-SDN) lists, including aliases"},
     },
     "compliance/screen": {
         "description": "Compound compliance screening: OFAC SDN + OIG LEIE in one call",
@@ -393,11 +393,11 @@ def _build_routes_config(aws_product_id: str = None) -> dict:
              output={"example": {"entity": "ACME CORP", "sources_checked": 6, "confidence": 0.92, "attestation": {"signature": "..."}}},
          )),
         ("GET /sanctions/screen", "entity_verify", "sanctions",
-         "OFAC SDN sanctions screening (19,596 entries, fuzzy match)",
+         "OFAC SDN sanctions screening (SDN + Consolidated lists, aliases included)",
          dict(
              input={"name": "John Smith"},
              input_schema={"properties": {"name": {"type": "string"}}, "required": ["name"]},
-             output={"example": {"query": "John Smith", "matches": [], "screened_against": "OFAC SDN", "entries_count": 19596}},
+             output={"example": {"query": "John Smith", "matches": [], "match_count": 0, "screened_against": "OFAC SDN and Consolidated (non-SDN) lists, including aliases"}},
          )),
         ("GET /provider/search", "entity_verify", "provider",
          "US healthcare provider search from NPPES (9.89M NPI records)",

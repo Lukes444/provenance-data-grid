@@ -135,8 +135,8 @@ def step_compliance_screen(client: httpx.Client, company_name: str) -> dict:
     """Run compound compliance screening: OFAC SDN + OIG LEIE + SAM.gov debarment.
 
     This single call checks three databases in parallel:
-    - OFAC SDN: 19,596 sanctions entries (US Treasury)
-    - OIG LEIE: 84,224 excluded healthcare providers/entities (HHS)
+    - OFAC SDN + Consolidated lists (US Treasury, refreshed daily)
+    - OIG LEIE excluded healthcare providers/entities (refreshed monthly) (HHS)
     - SAM.gov: federal debarment/exclusion records
     """
     print(f"\n[2/4] Running compound compliance screening")
