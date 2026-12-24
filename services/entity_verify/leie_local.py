@@ -73,7 +73,7 @@ def screen_name(name: str, limit: int = 10, npi: str | None = None) -> dict:
             if attempt == 1:
                 raise
 
-    from core.name_match import POTENTIAL_MATCH, score, is_exact
+    from core.name_match import POTENTIAL_MATCH, WEAK_MATCH, score, is_exact
     from core import freshness
 
     scored = []
@@ -82,7 +82,7 @@ def screen_name(name: str, limit: int = 10, npi: str | None = None) -> dict:
         cand_name = row[4] or person
         sc = score(q, cand_name) if q else 0.0
         npi_hit = bool(npi) and row[7] == npi
-        if sc >= POTENTIAL_MATCH or npi_hit:
+        if sc >= WEAK_MATCH or npi_hit:
             scored.append((1.0 if npi_hit else sc, row, person, cand_name, npi_hit))
     scored.sort(key=lambda x: -x[0])
 
@@ -101,6 +101,8 @@ def screen_name(name: str, limit: int = 10, npi: str | None = None) -> dict:
         "similarity": round(sc, 3),
     } for sc, row, person, cand_name, npi_hit in scored]
 
+    weak = [m for m in matches if m["match_type"] != "npi" and m["similarity"] < POTENTIAL_MATCH]
+    matches = [m for m in matches if m["match_type"] == "npi" or m["similarity"] >= POTENTIAL_MATCH]
     fresh = freshness.get("leie")
     return {
         "query": name,
@@ -112,6 +114,8 @@ def screen_name(name: str, limit: int = 10, npi: str | None = None) -> dict:
         "match_threshold": POTENTIAL_MATCH,
         "match_count": len(matches),
         "matches": matches[:limit],
-        "disclaimer": "A potential match is not a confirmed exclusion. OIG says to verify a name match with "
+        "weak_match_count": len(weak),
+        "weak_matches": weak[:limit],
+        "disclaimer": "A potential match is not a confirmed exclusion. Weak matches (a partial name) do not flag. OIG says to verify a name match with "
                       "the SSN or EIN on the official LEIE search (exclusions.oig.hhs.gov) before acting.",
     }

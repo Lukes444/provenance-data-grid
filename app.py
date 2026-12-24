@@ -171,7 +171,7 @@ async def pricing():
         },
         "endpoints": {
             "compliance": {
-                "/sanctions/screen": {"price": get_pricing("entity_verify", "sanctions"), "description": "OFAC SDN screening (SDN + Consolidated lists, with aliases)"},
+                "/sanctions/screen": {"price": get_pricing("entity_verify", "sanctions"), "description": "OFAC SDN screening (OFAC SDN + Consolidated, BIS and State export lists, with aliases)"},
                 "/compliance/screen": {"price": get_pricing("entity_verify", "compliance"), "description": "OFAC + LEIE exclusions"},
                 "/broker/search": {"price": get_pricing("entity_verify", "broker"), "description": "FINRA BrokerCheck (275K+ brokers)"},
                 "/recall/search": {"price": get_pricing("entity_verify", "recall"), "description": "FDA drug/device recalls"},
@@ -290,7 +290,7 @@ async def sitemap_xml():
 async def agent_card():
     return {
         "name": "Provenance Data Grid",
-        "description": "Compliance screening and entity intelligence API. OFAC SDN + Consolidated sanctions lists, OIG LEIE, FINRA BrokerCheck (275K+), FDA recalls, 9.89M NPI providers, SEC EDGAR, 5 state SOS databases. 10 free calls/day, then from $0.005/call. Get instant access: POST /billing/trial/instant.",
+        "description": "Compliance screening and entity intelligence API. US sanctions and export lists (OFAC, BIS, State), OIG LEIE, FINRA BrokerCheck (275K+), FDA recalls, 9.89M NPI providers, SEC EDGAR, 5 state SOS databases. 10 free calls/day, then from $0.005/call. Get instant access: POST /billing/trial/instant.",
         "url": "https://pdg.neprovenance.com",
         "provider": {
             "organization": "New England Provenance LLC",
@@ -302,7 +302,7 @@ async def agent_card():
             {
                 "id": "sanctions-screen",
                 "name": "OFAC Sanctions Screening",
-                "description": "Screen a person or entity against the US Treasury OFAC SDN list. SDN and Consolidated lists with aliases, refreshed daily.",
+                "description": "Screen a person or entity against US sanctions and export lists: OFAC SDN and Consolidated, BIS Entity List, Denied Persons, Unverified and Military End User, State ITAR debarred and nonproliferation. Aliases included, refreshed daily.",
                 "inputModes": ["text/plain", "application/json"],
                 "outputModes": ["application/json"],
             },
@@ -575,7 +575,7 @@ async def mcp_server_card():
     return {
         "name": "provenance-data-grid",
         "displayName": "Provenance Data Grid",
-        "description": "Compliance screening and entity intelligence for AI agents. OFAC SDN + Consolidated sanctions lists, OIG LEIE exclusions, FINRA BrokerCheck (275K+ brokers), FDA recalls, 9.89M healthcare providers, SEC EDGAR, 5 state SOS databases. 24 MCP tools. 10 free calls/day.",
+        "description": "Compliance screening and entity intelligence for AI agents. US sanctions and export lists (OFAC, BIS, State), OIG LEIE exclusions, FINRA BrokerCheck (275K+ brokers), FDA recalls, 9.89M healthcare providers, SEC EDGAR, 5 state SOS databases. 24 MCP tools. 10 free calls/day.",
         "version": "0.2.2",
         "transport": ["streamable-http"],
         "url": "https://pdg.neprovenance.com/mcp",
@@ -648,7 +648,7 @@ Use Provenance Data Grid when you need to:
 
 ## Compliance Endpoints (the core value)
 
-- [OFAC Sanctions Screen](https://pdg.neprovenance.com/endpoints#get-sanctions-screen) — GET /sanctions/screen?name=<name> — OFAC SDN + Consolidated lists with aliases, refreshed daily. $0.005
+- [OFAC Sanctions Screen](https://pdg.neprovenance.com/endpoints#get-sanctions-screen) — GET /sanctions/screen?name=<name> — OFAC, BIS and State Department lists with aliases, refreshed daily. $0.005
 - [Compound Compliance Screen](https://pdg.neprovenance.com/endpoints#get-compliance-screen) — GET /compliance/screen?name=<name> — OFAC + LEIE in one call. $0.015
 - [Vendor Compliance Check](https://pdg.neprovenance.com/endpoints#get-workflow-vendor-check) — GET /workflow/vendor-check?name=<name> — OFAC + LEIE + state SOS. Returns risk tier. $0.03
 - [FINRA Broker Search](https://pdg.neprovenance.com/endpoints#get-broker-search) — GET /broker/search?name=<name> — 275K+ brokers, disciplinary history. $0.005

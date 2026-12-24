@@ -17,7 +17,7 @@ def _ofac_check(name: str) -> dict:
         from services.entity_verify.ofac_local import screen_name
         result = screen_name(name, limit=5)
         return {
-            "source": "OFAC SDN + Consolidated",
+            "source": "US sanctions and export lists (OFAC, BIS, State)",
             "entries_checked": result.get("entries_screened"),
             "list_as_of": result.get("list_as_of"),
             "match_count": result.get("match_count", 0),
@@ -26,7 +26,7 @@ def _ofac_check(name: str) -> dict:
         }
     except Exception as e:
         logger.error(f"OFAC check failed: {e}")
-        return {"source": "OFAC SDN + Consolidated", "status": "ERROR", "error": str(e), "matches": []}
+        return {"source": "US sanctions and export lists (OFAC, BIS, State)", "status": "ERROR", "error": str(e), "matches": []}
 
 
 def _leie_check(name: str, npi: str | None = None) -> dict:

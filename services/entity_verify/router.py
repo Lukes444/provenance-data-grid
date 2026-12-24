@@ -310,7 +310,7 @@ async def company_financials(cik: str):
     return fleet_response(data, source="sec_edgar", endpoint="/company/financials")
 
 
-@router.get("/sanctions/screen", summary="OFAC sanctions screening — SDN and Consolidated lists, aliases included")
+@router.get("/sanctions/screen", summary="Sanctions and export screening — OFAC, BIS and State lists, aliases included")
 async def sanctions_screen(
     name: str = Query(..., description="Name to screen against OFAC SDN list"),
 ):
@@ -451,7 +451,7 @@ async def entity_intelligence(
     - State SOS business registration (NY, PA, CT, CO, OR)
     - SEC EDGAR (public company match, filings)
     - NPPES (healthcare provider match, 9.89M records)
-    - OFAC SDN sanctions screening (SDN + Consolidated lists, with aliases)
+    - OFAC SDN sanctions screening (OFAC SDN + Consolidated, BIS and State export lists, with aliases)
     - Healthcare providers at address (if address provided)
 
     Response includes:
@@ -497,7 +497,7 @@ async def workflow_vendor_check(
     state: str = Query(None, description="Two-letter state code for SOS lookup"),
 ):
     """Full vendor compliance check in one call. Runs in parallel:
-    - OFAC SDN sanctions screening (SDN + Consolidated lists, with aliases)
+    - OFAC SDN sanctions screening (OFAC SDN + Consolidated, BIS and State export lists, with aliases)
     - OIG LEIE exclusion list (refreshed monthly)
     - SAM.gov debarment check (reported UNAVAILABLE until SAM.gov is connected)
     - State SOS business registration (if state provided)

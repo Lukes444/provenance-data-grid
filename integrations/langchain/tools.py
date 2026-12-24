@@ -115,7 +115,7 @@ def _format(data: dict[str, Any]) -> str:
 
 
 class PDGSanctionsScreen(BaseTool):
-    """Screen a name against the US OFAC Specially Designated Nationals list (SDN + Consolidated lists, with aliases).
+    """Screen a name against the US OFAC Specially Designated Nationals list (OFAC SDN + Consolidated, BIS and State export lists, with aliases).
 
     Returns exact and fuzzy matches. Use for compliance checks before payments,
     vendor onboarding, or KYC workflows.

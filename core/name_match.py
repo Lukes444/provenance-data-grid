@@ -7,14 +7,19 @@ match "RIF CORPORATION". Word order does not matter ("Vladimir Putin" matches
 "PUTIN, Vladimir Vladimirovich"), and small spelling differences still score
 high ("Vladmir Putin").
 
-score() is 0..1. A candidate at or above POTENTIAL_MATCH is reported as a
-potential match that needs review; below it, the name is not reported.
+score() is 0..1.
+- At or above POTENTIAL_MATCH: a potential match that needs review (flags).
+- WEAK_MATCH up to POTENTIAL_MATCH: reported as a weak match, does not flag.
+  A one-word query that is half of a two-word listed name lands here
+  ("Apple Inc" vs "ORIENTAL APPLE COMPANY", "Smith" vs "JUDITH A SMITH").
+- Below WEAK_MATCH: not reported.
 """
 
 import re
 from difflib import SequenceMatcher
 
-POTENTIAL_MATCH = 0.85
+POTENTIAL_MATCH = 0.86
+WEAK_MATCH = 0.8
 
 # Words that say what kind of organization it is, not which one.
 _LEGAL = {

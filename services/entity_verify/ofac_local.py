@@ -1,4 +1,4 @@
-"""OFAC sanctions screening from the local copy of Treasury's lists.
+"""Sanctions and export-control screening from local copies of the US government lists.
 
 fleet.ofac_sdn holds the SDN list, the Consolidated (non-SDN) list and the
 aliases of both (row ids are explained in scripts/refresh_lists.py). The
@@ -10,7 +10,7 @@ import time
 import psycopg2
 from core.config import settings
 from core import freshness
-from core.name_match import POTENTIAL_MATCH, score, is_exact
+from core.name_match import POTENTIAL_MATCH, WEAK_MATCH, score, is_exact
 
 _conn = None
 _counts = {"at": 0.0, "data": None}
@@ -32,10 +32,12 @@ def _entry_counts(cur) -> dict:
         cur.execute("""
             SELECT count(*) FILTER (WHERE ent_num NOT LIKE '%:%'),
                    count(*) FILTER (WHERE ent_num LIKE 'cons:%' AND ent_num NOT LIKE '%:aka:%'),
+                   count(*) FILTER (WHERE ent_num LIKE 'csl:%' AND ent_num NOT LIKE '%:aka:%'),
                    count(*) FILTER (WHERE ent_num LIKE '%:aka:%')
             FROM fleet.ofac_sdn""")
-        sdn, cons, aka = cur.fetchone()
-        _counts.update(at=time.time(), data={"sdn_entries": sdn, "non_sdn_entries": cons, "aliases": aka})
+        sdn, cons, csl, aka = cur.fetchone()
+        _counts.update(at=time.time(), data={"sdn_entries": sdn, "non_sdn_entries": cons,
+                                             "export_and_state_list_entries": csl, "aliases": aka})
     return _counts["data"]
 
 
@@ -63,7 +65,7 @@ def screen_name(name: str, limit: int = 10) -> dict:
             for ent_num, cand_name in cands:
                 key = ent_num.split(":aka:")[0]
                 sc = score(q, cand_name)
-                if sc >= POTENTIAL_MATCH and sc > best.get(key, (0, ""))[0]:
+                if sc >= WEAK_MATCH and sc > best.get(key, (0, ""))[0]:
                     best[key] = (sc, cand_name, ":aka:" in ent_num)
             rows = {}
             if best:
@@ -85,30 +87,39 @@ def screen_name(name: str, limit: int = 10) -> dict:
         primary = r[1]
         exact = is_exact(q, matched)
         matches.append({
-            "ent_num": key.replace("cons:", ""),
-            "list": "OFAC Consolidated (non-SDN)" if key.startswith("cons:") else "OFAC SDN",
+            "ent_num": key.replace("cons:", "").replace("csl:", ""),
+            "list": (r[4] if key.startswith("csl:") else
+                     "OFAC Consolidated (non-SDN)" if key.startswith("cons:") else "OFAC SDN"),
             "name": primary,
             "matched_name": matched,
             "match_type": ("exact" if exact else "fuzzy") + ("_alias" if via_alias else ""),
             "similarity": sc,
             "type": (r[2] or "entity").strip().lower() or "entity",
             "program": r[3] or None,
-            "title": r[4] or None,
+            "title": None if key.startswith("csl:") else (r[4] or None),
             "remarks": r[5] or None,
         })
+    weak = [m for m in matches if m["similarity"] < POTENTIAL_MATCH]
+    matches = [m for m in matches if m["similarity"] >= POTENTIAL_MATCH]
     total = len(matches)
     fresh = freshness.get("ofac")
     return {
         "query": name,
-        "screened_against": "OFAC SDN and Consolidated (non-SDN) lists, including aliases",
+        "screened_against": ("OFAC SDN and Consolidated (non-SDN) lists; BIS Entity List, Denied Persons, "
+                             "Unverified and Military End User lists; State ITAR debarred and nonproliferation "
+                             "sanctions; aliases included"),
         "total_sdn_entries": counts["sdn_entries"],
         "entries_screened": counts,
         "list_as_of": fresh.get("source_last_modified"),
+        "export_lists_as_of": freshness.get("csl").get("source_last_updated"),
         "list_loaded_at": fresh.get("loaded_at"),
         "match_threshold": POTENTIAL_MATCH,
         "match_count": total,
         "matches": matches[:limit],
-        "disclaimer": "A potential match is not a confirmed sanctions hit. Review it against the full entry "
+        "weak_match_count": len(weak),
+        "weak_matches": weak[:limit],
+        "disclaimer": "A potential match is not a confirmed sanctions hit. Weak matches (a partial name, such as "
+                      "one word of a longer listed name) are shown for context and do not flag. Review it against the full entry "
                       "(date of birth, nationality, address, IDs) and the official OFAC Sanctions List Search "
                       "before acting.",
     }

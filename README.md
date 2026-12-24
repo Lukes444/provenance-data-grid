@@ -41,7 +41,7 @@ pip install pdg-mcp
 
 | Tool | Description |
 |------|-------------|
-| `sanctions_screen` | OFAC SDN screening (SDN + Consolidated lists, aliases included, refreshed daily) |
+| `sanctions_screen` | OFAC SDN screening (OFAC, BIS and State lists, aliases included, refreshed daily) |
 | `provider_search` | 9.89M US healthcare providers by name, NPI, specialty |
 | `company_detail` | SEC company details + filings |
 | `company_financials` | SEC XBRL financials (revenue, assets, EPS) |
