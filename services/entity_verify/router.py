@@ -369,6 +369,10 @@ async def broker_search(
     except Exception as e:
         raise HTTPException(status_code=502, detail=f"FINRA BrokerCheck error: {e}")
 
+    if isinstance(data, dict):
+        data["source_attribution"] = (
+            "Source: FINRA BrokerCheck (https://brokercheck.finra.org). Use is subject to FINRA's "
+            "BrokerCheck terms: https://www.finra.org/investors/learn-to-invest/choosing-investment-professional/about-brokercheck/permitted-uses")
     cached_set("entity_verify", "broker", ttl, cache_key, data)
     return fleet_response(data, source="finra_brokercheck", endpoint="/broker/search")
 
