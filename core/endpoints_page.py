@@ -17,6 +17,9 @@ BASE = "https://pdg.neprovenance.com"
 # Section order and headings. An operation goes in the first section whose
 # tag it carries; operations tagged only billing/system are not listed.
 SECTIONS = [
+    ("screening", "Roster screening",
+     "Screen up to 100 people or organizations in one call against every list PDG holds, and get a dated "
+     "screening record (JSON or PDF). Nothing you send is stored."),
     ("workflow", "Compliance workflows",
      "Multi-source checks in one call: vendor onboarding and provider verification."),
     ("intelligence", "Entity intelligence",
@@ -29,6 +32,9 @@ SECTIONS = [
     ("chain_reads", "Blockchain reads", "Base and Ethereum."),
     ("prediction_markets", "Prediction markets", "Polymarket and Kalshi."),
 ]
+
+
+SPECIAL_PRICES = {"/screen/batch": "3 credits per person (API key)"}
 
 
 def _slug(method: str, path: str) -> str:
@@ -96,7 +102,7 @@ def build_endpoints_html(spec: dict) -> str:
             count += 1
             sid = _slug(method, path)
             params = op.get("parameters", [])
-            price = _fmt_price(_price(path))
+            price = SPECIAL_PRICES.get(path) or _fmt_price(_price(path))
             summary = op.get("summary") or path
             rows = "".join(
                 "<tr><td><code>{n}</code>{r}</td><td>{w}</td><td>{d}</td></tr>".format(
@@ -152,7 +158,7 @@ footer{{padding:30px 0;color:var(--muted);font-size:13px}}
 footer a{{color:var(--muted)}}
 </style></head><body>
 <header><div class="w"><a class="brand" href="/">Provenance Data Grid</a>
-<a href="/endpoints">Endpoints</a><a href="/docs">Interactive docs</a><a href="/llms.txt">llms.txt</a>
+<a href="/endpoints">Endpoints</a><a href="/methodology">Methodology</a><a href="/docs">Interactive docs</a><a href="/llms.txt">llms.txt</a>
 <a href="/billing/plans">Pricing</a><a href="/support">Support</a></div></header>
 <main class="w">
 <h1>API endpoints</h1>

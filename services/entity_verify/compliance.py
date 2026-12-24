@@ -49,55 +49,38 @@ def _leie_check(name: str, npi: str | None = None) -> dict:
         return {"source": "OIG LEIE", "status": "ERROR", "error": str(e), "matches": []}
 
 
-def _sam_debarment_check(name: str) -> dict:
-    """Check SAM.gov for debarment/exclusion status."""
+def _exclusions_db_checks(name: str, npi: str | None = None) -> tuple[dict, dict]:
+    """SAM.gov exclusions, and the state Medicaid and CMS lists, from data/exclusions.db.
+
+    Returns (sam_check, other_exclusions_check). A source that is not loaded
+    is reported UNAVAILABLE, never CLEAR.
+    """
     try:
-        from services.entity_verify.upstream import lookup_sam_entity
-        # This is async but we'll call it from the executor
-        import asyncio
-        loop = asyncio.new_event_loop()
-        result = loop.run_until_complete(lookup_sam_entity(name))
-        loop.close()
-
-        if result.get("available") is False:
-            return {
-                "source": "SAM.gov",
-                "match_count": 0,
-                "matches": [],
-                "status": "UNAVAILABLE",
-                "note": "SAM.gov is not connected yet. This name was NOT checked against SAM.gov exclusions.",
-            }
-
-        if not result or not result.get("results"):
-            return {
-                "source": "SAM.gov",
-                "match_count": 0,
-                "matches": [],
-                "status": "CLEAR",
-                "note": "No federal exclusion records found",
-            }
-
-        matches = []
-        flagged = False
-        for entity in result.get("results", [])[:5]:
-            status = entity.get("status", "").upper()
-            if "EXCLU" in status or "DEBAR" in status or "INELIG" in status:
-                flagged = True
-            matches.append({
-                "name": entity.get("legal_name", entity.get("name", "")),
-                "status": status,
-                "uei": entity.get("uei", ""),
-            })
-
-        return {
-            "source": "SAM.gov",
-            "match_count": len(matches),
-            "matches": matches,
-            "status": "FLAGGED" if flagged else "CLEAR",
-        }
+        from core.exclusions_db import screen
+        res = screen(name, npi=npi, limit=50)
     except Exception as e:
-        logger.error(f"SAM debarment check failed: {e}")
-        return {"source": "SAM.gov", "status": "ERROR", "error": str(e), "matches": []}
+        logger.error(f"exclusions db check failed: {e}")
+        err = {"status": "ERROR", "error": str(e), "matches": []}
+        return dict(err, source="SAM.gov"), dict(err, source="State Medicaid and CMS lists")
+    srcs = res.get("sources", [])
+    sam_src = [s for s in srcs if s["source"] == "sam"]
+    other_src = [s for s in srcs if s["source"] != "sam"]
+
+    def _part(label, src_list, keep):
+        if not src_list:
+            return {"source": label, "status": "UNAVAILABLE", "match_count": 0, "matches": [],
+                    "note": f"{label} not loaded; this name was NOT checked against it."}
+        ms = [m for m in res.get("matches", []) if keep(m)]
+        weak = [m for m in res.get("weak_matches", []) if keep(m)]
+        return {"source": label, "lists": [{"list": s["source_name"], "jurisdiction": s["jurisdiction"],
+                                            "list_as_of": s["list_as_of"]} for s in src_list],
+                "match_count": len(ms), "matches": ms[:10], "weak_match_count": len(weak),
+                "status": "FLAGGED" if ms else "CLEAR"}
+
+    sam_names = {s["source_name"] for s in sam_src}
+    sam = _part("SAM.gov", sam_src, lambda m: m["list"] in sam_names)
+    other = _part("State Medicaid and CMS lists", other_src, lambda m: m["list"] not in sam_names)
+    return sam, other
 
 
 async def run_compliance_screen(name: str) -> dict:
@@ -108,12 +91,12 @@ async def run_compliance_screen(name: str) -> dict:
     # SAM.gov is trickier since it's async — run it in executor too with its own loop
     ofac_task = loop.run_in_executor(None, _ofac_check, name)
     leie_task = loop.run_in_executor(None, _leie_check, name)
-    sam_task = loop.run_in_executor(None, _sam_debarment_check, name)
+    excl_task = loop.run_in_executor(None, _exclusions_db_checks, name)
 
-    ofac, leie, sam = await asyncio.gather(ofac_task, leie_task, sam_task)
+    ofac, leie, (sam, other) = await asyncio.gather(ofac_task, leie_task, excl_task)
 
     # Overall risk assessment
-    checks = [ofac, leie, sam]
+    checks = [ofac, leie, sam, other]
     flagged_sources = [c["source"] for c in checks if c.get("status") == "FLAGGED"]
     error_sources = [c["source"] for c in checks if c.get("status") == "ERROR"]
     unavailable_sources = [c["source"] for c in checks if c.get("status") == "UNAVAILABLE"]
@@ -146,6 +129,7 @@ async def run_compliance_screen(name: str) -> dict:
             "ofac": ofac,
             "leie": leie,
             "sam_debarment": sam,
+            "state_and_cms_exclusions": other,
         },
         "screened_at": datetime.now(timezone.utc).isoformat(),
         "disclaimer": "This screening checks publicly available databases only. A CLEAR result does not guarantee compliance. A FLAGGED result indicates potential similarity requiring manual review — it is not a confirmed match. Always consult qualified compliance professionals.",

@@ -32,3 +32,7 @@ fiat-extension-for-x402>=1.0.1
 
 # Utilities
 orjson>=3.10.0
+
+# Exclusion lists (XLSX) and screening records (PDF)
+openpyxl>=3.1
+fpdf2>=2.8

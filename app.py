@@ -135,6 +135,8 @@ if is_service_enabled("prediction_markets"):
 # Billing (always enabled)
 from services.billing.router import router as billing_router
 app.include_router(billing_router)
+from services.screening.router import router as screening_router
+app.include_router(screening_router)
 
 
 
@@ -260,7 +262,7 @@ async def swagger_docs():
 
 
 # Human-facing HTML pages only. Add a page here when one is added to the site.
-SITEMAP_PATHS = ["/", "/endpoints", "/docs", "/billing/plans", "/support", "/privacy", "/terms"]
+SITEMAP_PATHS = ["/", "/endpoints", "/methodology", "/docs", "/billing/plans", "/support", "/privacy", "/terms"]
 
 _endpoints_html = None
 
@@ -383,6 +385,12 @@ async def openai_apps_challenge():
     # Set this value from the OpenAI portal during plugin submission
     token = os.environ.get("OPENAI_APPS_CHALLENGE", "pending-verification")
     return PlainTextResponse(content=token)
+
+
+@app.get("/methodology", include_in_schema=False, response_class=HTMLResponse)
+async def methodology():
+    from core.methodology_page import build_methodology_html
+    return HTMLResponse(content=build_methodology_html())
 
 
 @app.get("/privacy", include_in_schema=False, response_class=HTMLResponse)
@@ -649,6 +657,7 @@ Use Provenance Data Grid when you need to:
 
 - [OFAC Sanctions Screen](https://pdg.neprovenance.com/endpoints#get-sanctions-screen) — GET /sanctions/screen?name=<name> — OFAC, BIS and State Department lists with aliases, checked for updates every 6 hours. $0.005
 - [Compound Compliance Screen](https://pdg.neprovenance.com/endpoints#get-compliance-screen) — GET /compliance/screen?name=<name> — OFAC + LEIE in one call. $0.015
+- [Roster Screening](https://pdg.neprovenance.com/endpoints#post-screen-batch) — POST /screen/batch with {"people": [{"name": "...", "npi": "..."}], "format": "json" or "pdf"} — up to 100 names against every list (US sanctions and export lists, UK, OIG LEIE, SAM.gov and state lists as loaded), with each list's date; PDF screening record. 3 credits per person, API key required. Nothing sent is stored.
 - [Vendor Compliance Check](https://pdg.neprovenance.com/endpoints#get-workflow-vendor-check) — GET /workflow/vendor-check?name=<name> — OFAC + LEIE + state SOS. Returns risk tier. $0.03
 - [FINRA Broker Search](https://pdg.neprovenance.com/endpoints#get-broker-search) — GET /broker/search?name=<name> — FINRA BrokerCheck brokers and firms, disclosure history. No charge.
 - [FDA Recall Search](https://pdg.neprovenance.com/endpoints#get-recall-search) — GET /recall/search?type=drug&query=<query> — drug, device recalls. $0.005

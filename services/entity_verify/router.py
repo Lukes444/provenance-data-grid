@@ -629,23 +629,33 @@ async def workflow_provider_verify(
     # LEIE exclusion check
     from services.entity_verify.compliance import _leie_check
     provider_npi = str(provider.get("npi") or npi or "") or None
-    leie = await loop.run_in_executor(None, _leie_check, provider_name, provider_npi)
+    from services.entity_verify.compliance import _exclusions_db_checks
+    leie, (sam, other) = await asyncio.gather(
+        loop.run_in_executor(None, _leie_check, provider_name, provider_npi),
+        loop.run_in_executor(None, _exclusions_db_checks, provider_name, provider_npi))
 
-    npi_excluded = any(m.get("match_type") == "npi" for m in leie.get("matches", []))
-    if leie.get("status") in ("ERROR", "UNAVAILABLE"):
+    checks = {"OIG LEIE": leie, "SAM.gov": sam, "State Medicaid and CMS lists": other}
+    npi_hits = [k for k, c in checks.items() if any(m.get("match_type") == "npi" for m in c.get("matches", []))]
+    name_hits = [k for k, c in checks.items() if c.get("status") == "FLAGGED" and k not in npi_hits]
+    not_checked = [k for k, c in checks.items() if c.get("status") in ("ERROR", "UNAVAILABLE")]
+    if npi_hits:
+        status, summary = "EXCLUDED", f"NPI {provider_npi} appears on: {', '.join(npi_hits)}."
+    elif name_hits:
+        status, summary = "REVIEW", (f"The provider's name is a potential match on: {', '.join(name_hits)}; the NPI "
+                                     "is not listed there. Confirm on the official source before acting.")
+    elif leie.get("status") in ("ERROR", "UNAVAILABLE"):
         status, summary = "INCOMPLETE", "Provider found in NPPES, but the OIG LEIE check did not run."
-    elif npi_excluded:
-        status, summary = "EXCLUDED", f"NPI {provider_npi} is on the OIG LEIE exclusion list."
-    elif leie.get("status") == "FLAGGED":
-        status, summary = "REVIEW", ("The provider's name is a potential match to an OIG LEIE entry; the NPI is not on "
-                                     "the list. Confirm with the SSN on the official LEIE search before acting.")
     else:
-        status, summary = "CLEAR", "Provider found in NPPES; no OIG LEIE match by NPI or name."
+        status, summary = "CLEAR", "Provider found in NPPES; no exclusion match by NPI or name."
+    if not_checked:
+        summary += f" Not checked: {', '.join(not_checked)}."
     result = {
         "query": {"npi": npi, "name": name, "state": state},
         "status": status,
         "provider": provider,
         "exclusion_check": leie,
+        "sam_check": sam,
+        "state_and_cms_check": other,
         "summary": f"{summary} Checked against {leie.get('entries_checked')} OIG LEIE entries"
                    + (f" (list as of {leie['list_as_of']})." if leie.get("list_as_of") else "."),
     }
