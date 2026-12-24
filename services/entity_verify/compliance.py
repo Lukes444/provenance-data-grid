@@ -1,4 +1,4 @@
-"""Compound compliance screening: OFAC + LEIE in one call. (SAM.gov debarment check returns UNAVAILABLE until SAM.gov is connected.)
+"""Compound compliance screening in one call: US sanctions and export lists, OIG LEIE, SAM.gov exclusions, and the state Medicaid and CMS lists in data/exclusions.db (a list that is not loaded is reported UNAVAILABLE.)
 
 Runs all three checks in parallel and returns a unified compliance report
 with an overall risk assessment.

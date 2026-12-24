@@ -45,9 +45,9 @@ pip install pdg-mcp
 
 | Tool | Description | Price |
 |------|-------------|-------|
-| `vendor_check` | Full vendor compliance: OFAC + LEIE + SOS → risk tier | $0.03 |
-| `provider_verify` | Healthcare provider lookup + LEIE exclusion check | $0.02 |
-| `compliance_screen` | OFAC + LEIE exclusions in one call | $0.015 |
+| `vendor_check` | Sanctions and export lists + LEIE, SAM.gov and state exclusion lists + state business registry → risk tier | $0.03 |
+| `provider_verify` | NPI lookup + LEIE, SAM.gov, state Medicaid and CMS checks by NPI and name | $0.02 |
+| `compliance_screen` | US and UK sanctions lists + LEIE, SAM.gov and state Medicaid exclusion lists in one call | $0.015 |
 
 ### Entity & Compliance (individual)
 

@@ -112,7 +112,7 @@ ENDPOINT_INFO = {
     },
     "compliance/screen": {
         "description": "Compound compliance screening: OFAC SDN + OIG LEIE in one call",
-        "example": {"query": "Acme Corp", "overall_status": "CLEAR", "total_matches": 0, "checks": {"ofac": {"status": "CLEAR"}, "leie": {"status": "CLEAR"}, "sam_debarment": {"status": "UNAVAILABLE"}}},
+        "example": {"query": "Acme Corp", "overall_status": "CLEAR", "total_matches": 0, "checks": {"ofac": {"status": "CLEAR"}, "leie": {"status": "CLEAR"}, "sam_debarment": {"status": "CLEAR"}}},
     },
     "broker/search": {
         "description": "FINRA BrokerCheck: search brokers and firms, disclosure/disciplinary history",
@@ -164,7 +164,7 @@ ENDPOINT_INFO = {
     },
     "workflow/vendor-check": {
         "description": "Full vendor compliance check: OFAC + LEIE + state SOS in one call. Returns risk tier.",
-        "example": {"query": "Acme Corp", "risk_tier": "CLEAR", "total_matches": 0, "compliance": {"ofac": {"status": "CLEAR"}, "leie": {"status": "CLEAR"}, "sam_debarment": {"status": "UNAVAILABLE"}}},
+        "example": {"query": "Acme Corp", "risk_tier": "CLEAR", "total_matches": 0, "compliance": {"ofac": {"status": "CLEAR"}, "leie": {"status": "CLEAR"}, "sam_debarment": {"status": "CLEAR"}}},
     },
     "workflow/provider-verify": {
         "description": "Healthcare provider verification + LEIE exclusion check in one call",
@@ -423,7 +423,7 @@ def _build_routes_config(aws_product_id: str = None) -> dict:
          dict(
              input={"name": "Acme Corp"},
              input_schema={"properties": {"name": {"type": "string"}}, "required": ["name"]},
-             output={"example": {"query": "Acme Corp", "risk_tier": "CLEAR", "checks": {"ofac": {"status": "CLEAR"}, "leie": {"status": "CLEAR"}, "sam_debarment": {"status": "UNAVAILABLE"}}}},
+             output={"example": {"query": "Acme Corp", "risk_tier": "CLEAR", "checks": {"ofac": {"status": "CLEAR"}, "leie": {"status": "CLEAR"}, "sam_debarment": {"status": "CLEAR"}}}},
          )),
         ("GET /recall/search", "entity_verify", "recall",
          "FDA drug and device recall (enforcement) search by company or product",

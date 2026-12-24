@@ -409,12 +409,12 @@ async def recall_search(
     return fleet_response(data, source="fda_openfda", endpoint="/recall/search")
 
 
-@router.get("/compliance/screen", tags=["entity_verify"], summary="Compound compliance screening — OFAC + LEIE exclusions in one call")
+@router.get("/compliance/screen", tags=["entity_verify"], summary="Compound screening — sanctions and export lists, OIG LEIE, SAM.gov and state exclusion lists in one call")
 async def compliance_screen(
     name: str = Query(..., description="Name to screen (person or entity)"),
 ):
     """Run OFAC SDN and OIG LEIE exclusion list checks in parallel.
-    (SAM.gov debarment is reported as UNAVAILABLE until SAM.gov is connected.)
+    Also checks SAM.gov exclusions and the state Medicaid and CMS lists PDG holds (see /methodology).
 
     Returns a unified compliance report with per-source results and overall risk status.
     - CLEAR: no matches across all databases
@@ -495,7 +495,7 @@ async def entity_intelligence(
 # --- Workflow Endpoints (compound, higher-value) ---
 
 
-@router.get("/workflow/vendor-check", tags=["workflow"], summary="Vendor compliance check — OFAC + LEIE + state SOS in one call")
+@router.get("/workflow/vendor-check", tags=["workflow"], summary="Vendor check — sanctions, exclusion lists (LEIE, SAM.gov, state) and state business registry in one call")
 async def workflow_vendor_check(
     name: str = Query(..., description="Vendor or entity name to screen"),
     state: str = Query(None, description="Two-letter state code for SOS lookup"),
@@ -503,7 +503,7 @@ async def workflow_vendor_check(
     """Full vendor compliance check in one call. Runs in parallel:
     - OFAC SDN sanctions screening (OFAC SDN + Consolidated, BIS and State export lists, with aliases)
     - OIG LEIE exclusion list (OIG publishes monthly)
-    - SAM.gov debarment check (reported UNAVAILABLE until SAM.gov is connected)
+    - SAM.gov exclusions, state Medicaid exclusion lists and CMS revocations
     - State SOS business registration (if state provided)
 
     Returns a risk tier: CLEAR / REVIEW / FLAGGED with per-source results.
@@ -572,7 +572,7 @@ async def workflow_vendor_check(
     return fleet_response(result, source="workflow_multi", endpoint="/workflow/vendor-check")
 
 
-@router.get("/workflow/provider-verify", tags=["workflow"], summary="Provider verification — NPI lookup + LEIE exclusion check in one call")
+@router.get("/workflow/provider-verify", tags=["workflow"], summary="Provider verification — NPI lookup plus LEIE, SAM.gov, state Medicaid and CMS checks in one call")
 async def workflow_provider_verify(
     npi: str = Query(None, description="10-digit NPI number"),
     name: str = Query(None, description="Provider name (if NPI not known)"),

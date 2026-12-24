@@ -55,7 +55,7 @@ app = FastAPI(
     description=(
         "Compliance screening and entity intelligence API for AI agents and developers. "
         "OFAC sanctions, OIG LEIE exclusions, FINRA BrokerCheck, FDA recalls, 9.89M healthcare "
-        "providers, SEC filings, business entity search. Six compliance databases in one API. "
+        "providers, SEC filings, business entity search. US and UK sanctions lists, OIG, SAM.gov and state Medicaid exclusion lists in one API. "
         "10 free calls/day, then from $0.005/call. Hosted MCP server: https://pdg.neprovenance.com/mcp"
     ),
     version="0.1.0",
@@ -655,7 +655,7 @@ async def llms_txt():
 
 # Provenance Data Grid
 
-> Compliance screening and entity intelligence API for AI agents. Five government compliance databases (OFAC sanctions, OIG LEIE exclusions, FINRA BrokerCheck, FDA recalls, state SOS) plus 9.89M healthcare providers and SEC EDGAR — all in one API. From $0.005/call, 10 free calls/day, no signup needed. The alternative is $10K-$100K/year enterprise tools or manually searching separate government websites.
+> Compliance screening and entity intelligence API for AI agents. Government screening data in one API: US sanctions and export lists (OFAC, BIS, State), the UK Sanctions List, OIG LEIE, SAM.gov and state Medicaid exclusion lists, FINRA BrokerCheck, FDA recalls and state business registries, plus 9.89M healthcare providers and SEC EDGAR — all in one API. From $0.005/call, 10 free calls/day, no signup needed. The alternative is $10K-$100K/year enterprise tools or manually searching separate government websites.
 
 ## Quick Start
 
@@ -679,13 +679,13 @@ Use Provenance Data Grid when you need to:
 ## Compliance Endpoints (the core value)
 
 - [OFAC Sanctions Screen](https://pdg.neprovenance.com/endpoints#get-sanctions-screen) — GET /sanctions/screen?name=<name> — OFAC, BIS and State Department lists with aliases, checked for updates every 6 hours. $0.005
-- [Compound Compliance Screen](https://pdg.neprovenance.com/endpoints#get-compliance-screen) — GET /compliance/screen?name=<name> — OFAC + LEIE in one call. $0.015
+- [Compound Compliance Screen](https://pdg.neprovenance.com/endpoints#get-compliance-screen) — GET /compliance/screen?name=<name> — US sanctions and export lists, UK list, OIG LEIE, SAM.gov and state Medicaid exclusion lists in one call. $0.015
 - [Roster Screening](https://pdg.neprovenance.com/endpoints#post-screen-batch) — POST /screen/batch with {"people": [{"name": "...", "npi": "..."}], "format": "json" or "pdf"} — up to 100 names against every list (US sanctions and export lists, UK, OIG LEIE, SAM.gov and state lists as loaded), with each list's date; PDF screening record. 3 credits per person, API key required. Nothing sent is stored.
 - [Vendor Compliance Check](https://pdg.neprovenance.com/endpoints#get-workflow-vendor-check) — GET /workflow/vendor-check?name=<name> — OFAC + LEIE + state SOS. Returns risk tier. $0.03
 - [FINRA Broker Search](https://pdg.neprovenance.com/endpoints#get-broker-search) — GET /broker/search?name=<name> — FINRA BrokerCheck brokers and firms, disclosure history. No charge.
 - [FDA Recall Search](https://pdg.neprovenance.com/endpoints#get-recall-search) — GET /recall/search?type=drug&query=<query> — drug, device recalls. $0.005
 - [Provider Search](https://pdg.neprovenance.com/endpoints#get-provider-search) — GET /provider/search?name=<name> — 9.89M NPI records. $0.005
-- [Provider Verify](https://pdg.neprovenance.com/endpoints#get-workflow-provider-verify) — GET /workflow/provider-verify — NPI lookup + LEIE exclusion check. $0.02
+- [Provider Verify](https://pdg.neprovenance.com/endpoints#get-workflow-provider-verify) — GET /workflow/provider-verify — NPI lookup plus OIG LEIE, SAM.gov, state Medicaid and CMS revocation checks by NPI and name. $0.02
 - [SEC Company](https://pdg.neprovenance.com/endpoints#get-company-cik) — GET /company/<cik> — SEC EDGAR details. $0.005
 - [SEC Financials](https://pdg.neprovenance.com/endpoints#get-company-cik-financials) — GET /company/<cik>/financials — XBRL financials. $0.008
 - [Entity Search](https://pdg.neprovenance.com/endpoints#get-entity-search) — GET /entity/search?name=<name> — SEC + NPPES + 5 state SOS. $0.005
