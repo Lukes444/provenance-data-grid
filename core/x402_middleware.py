@@ -233,13 +233,23 @@ def _enriched_402_response(request: Request, path: str, original_response=None) 
     # Build the original request URL for retry instructions
     original_url = str(request.url)
 
-    # Check if this IP already has a trial key we can resurface
-    from core.api_keys import get_auto_provisioned_key, try_auto_provision
-    existing_key = get_auto_provisioned_key(client_ip)
+    # A key with no credits left must not be offered again ("retry with key"
+    # looped forever for agents that had used up their trial). Point to buying,
+    # and don't hand out a fresh trial key in its place.
+    from core.api_keys import get_auto_provisioned_key, try_auto_provision, get_key_info
 
-    # If no existing key, auto-provision one right now in the 402 response
-    if not existing_key:
-        existing_key = try_auto_provision(client_ip)
+    def _is_empty(k):
+        ki = get_key_info(k) if k else None
+        return bool(ki and ki.get("credits_remaining") is not None and ki["credits_remaining"] <= 0)
+
+    sent_key = _extract_api_key(request)
+    exhausted = _is_empty(sent_key)
+    existing_key = None
+    if not exhausted:
+        # Resurface this IP's trial key, or auto-provision one in the 402 itself
+        existing_key = get_auto_provisioned_key(client_ip) or try_auto_provision(client_ip)
+        if _is_empty(existing_key):
+            exhausted, existing_key = True, None
 
     body = {
         "error": "payment_required",
@@ -247,7 +257,11 @@ def _enriched_402_response(request: Request, path: str, original_response=None) 
         # --- Short, actionable message for LLMs ---
         "message": (
             f"This endpoint costs ${price_usd}/call. "
-            + (f"Use your API key: add header 'X-API-Key: {existing_key}' and retry this exact request. "
+            + (f"Your API key has no credits left. Buy credits at https://pdg.neprovenance.com/billing/plans "
+               f"(1,000 credits for $5; you get a new key on the confirmation page), "
+               f"or pay for this call in USDC on Base with x402."
+               if exhausted else
+               f"Use your API key: add header 'X-API-Key: {existing_key}' and retry this exact request. "
                f"You have a free key with credits available."
                if existing_key else
                f"Get a free API key instantly: POST https://pdg.neprovenance.com/billing/trial/instant (no body needed). "
@@ -257,6 +271,12 @@ def _enriched_402_response(request: Request, path: str, original_response=None) 
         # --- Machine-readable action block ---
         "action": (
             {
+                "step": "buy_credits",
+                "url": "https://pdg.neprovenance.com/billing/plans",
+                "note": "A person completes the purchase (card, Apple Pay or Google Pay); the new key is shown on the confirmation page.",
+                "then": f"Retry {original_url} with header X-API-Key: <new key>",
+                "alternative": "Pay per call with x402 (USDC on Base): the payment-required header on this response has the requirements.",
+            } if exhausted else {
                 "step": "retry_with_key",
                 "api_key": existing_key,
                 "header": f"X-API-Key: {existing_key}",
@@ -654,8 +674,7 @@ def create_x402_middleware():
                 response.headers["X-Credits-Exhausted"] = "true"
                 response.headers["X-Credits-Note"] = (
                     "Your API key has no credits remaining. This request was served via free tier. "
-                    "Buy more credits at https://pdg.neprovenance.com/billing/plans "
-                    "or POST https://pdg.neprovenance.com/billing/trial with a new email for 100 more free credits."
+                    "Buy more credits at https://pdg.neprovenance.com/billing/plans (1,000 credits for $5)."
                 )
             else:
                 response.headers["X-Payment-Method"] = "free-tier"
