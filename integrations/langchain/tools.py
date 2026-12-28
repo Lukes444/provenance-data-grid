@@ -120,10 +120,11 @@ def _format(data: dict[str, Any]) -> str:
 
 
 class PDGSanctionsScreen(BaseTool):
-    """Screen a name against the US OFAC Specially Designated Nationals list (OFAC SDN + Consolidated, BIS and State export lists, with aliases).
+    """Screen a name against US sanctions and export lists (OFAC SDN and Consolidated, BIS, State) and the UK Sanctions List, aliases included.
 
-    Returns exact and fuzzy matches. Use for compliance checks before payments,
-    vendor onboarding, or KYC workflows.
+    Returns exact and fuzzy matches. Use for sanctions checks before payments
+    and for vendor due diligence. subject is "organization" by default; screening
+    a person needs a paid API key, a purpose and certify_not_fcra=True.
     """
 
     name: str = "pdg_sanctions_screen"

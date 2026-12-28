@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "pdg-langchain"
-version = "0.1.0"
+version = "0.1.1"
 description = "LangChain tools for the Provenance Data Grid API — compliance, entity, financial, and market data for AI agents"
 readme = "README.md"
 license = "MIT"
@@ -29,7 +29,11 @@ dependencies = [
 [project.urls]
 Homepage = "https://pdg.neprovenance.com"
 Documentation = "https://pdg.neprovenance.com/docs"
-Repository = "https://github.com/neprovenance/pdg-langchain"
+Repository = "https://github.com/Lukes444/provenance-data-grid/tree/main/integrations/langchain"
 
 [tool.hatch.build.targets.wheel]
-packages = ["."]
+only-include = ["__init__.py", "tools.py"]
+sources = {"" = "pdg_langchain"}
+
+[tool.hatch.build.targets.sdist]
+only-include = ["__init__.py", "tools.py", "README.md", "pyproject.toml"]

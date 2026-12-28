@@ -59,7 +59,7 @@ tools = get_pdg_tools(api_key="your-key-here")
 
 | Tool | Endpoint | Description |
 |------|----------|-------------|
-| `PDGSanctionsScreen` | `/sanctions/screen` | OFAC SDN screening -- OFAC, BIS and State lists, aliases included |
+| `PDGSanctionsScreen` | `/sanctions/screen` | US sanctions and export lists (OFAC, BIS, State) and the UK Sanctions List, aliases included |
 | `PDGEntitySearch` | `/entity/search` | Business entity search across SEC, NPPES, and 5 state SOS databases |
 | `PDGProviderSearch` | `/provider/search` | Healthcare provider search -- 9.89M US providers by name, NPI, or specialty |
 | `PDGCompanyFinancials` | `/company/{cik}/financials` | SEC financial data: revenue, net income, assets, EPS from XBRL filings |
@@ -72,6 +72,11 @@ tools = get_pdg_tools(api_key="your-key-here")
 
 **PDGSanctionsScreen**
 - `name` (str, required) -- Name to screen
+- `subject` (str, default "organization") -- "organization" or "person"
+- `purpose` (str, person only) -- "sanctions_export_compliance" or "research"
+- `certify_not_fcra` (bool, person only) -- must be True
+
+Screening a person needs a paid API key. PDG is not a consumer reporting agency: don't use these tools for employment, credit, insurance, housing or licensing decisions about a person.
 
 **PDGEntitySearch**
 - `name` (str, required) -- Business name
