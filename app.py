@@ -425,6 +425,13 @@ async def screen_page():
     return HTMLResponse(content=(STATIC_DIR / "screen.html").read_text())
 
 
+@app.get("/healthcare", include_in_schema=False, response_class=HTMLResponse)
+async def healthcare_page():
+    # Page for healthcare employers. noindex, not in SITEMAP_PATHS and not linked
+    # until Mike approves the copy (brain inbox 2026-12-27-fleet-tonight-plan-first-customer.md).
+    return HTMLResponse(content=(STATIC_DIR / "healthcare.html").read_text())
+
+
 @app.get("/methodology", include_in_schema=False, response_class=HTMLResponse)
 async def methodology():
     from core.methodology_page import build_methodology_html
