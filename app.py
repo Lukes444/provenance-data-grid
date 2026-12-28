@@ -50,6 +50,9 @@ async def lifespan(app: FastAPI):
     print("Fleet shut down")
 
 
+MONITOR_UA = "pdg-health-monitor"  # scripts/health_monitor.py sends this
+
+
 def _yaml_floor(group: str | None = None, exclude: str | None = None) -> str:
     """Lowest per-call price in config/services.yaml for a group (or all groups but one).
     Used only for the OpenAPI description, which is built before routes exist;
@@ -1183,8 +1186,17 @@ async def track_and_limit(request: Request, call_next):
     response = await call_next(request)
     elapsed_ms = (time.perf_counter() - start) * 1000
 
+    # Our own health monitor (scripts/health_monitor.py, fleet-monitor.timer on OVH)
+    # calls 127.0.0.1 directly with this User-Agent. It is not a customer: keep it
+    # out of the public "calls served" count, and mark it in the call log.
+    internal = (
+        (request.headers.get("user-agent") or "").startswith(MONITOR_UA)
+        and not request.headers.get("cf-connecting-ip")
+        and (request.client.host if request.client else "") in ("127.0.0.1", "::1")
+    )
+
     # Don't track health/metrics/static endpoints
-    if path not in ("/health", "/metrics", "/docs", "/openapi.json", "/favicon.ico"):
+    if not internal and path not in ("/health", "/metrics", "/docs", "/openapi.json", "/favicon.ico"):
         client_ip = request.headers.get("cf-connecting-ip") or request.headers.get("x-forwarded-for", "").split(",")[0].strip() or (request.client.host if request.client else "")
         payment_method = response.headers.get("X-Payment-Method", "")
         metrics.record_call(
@@ -1214,6 +1226,7 @@ async def track_and_limit(request: Request, call_next):
                 ip=ip_hash(_get_client_ip(request)),
                 ua=(request.headers.get("user-agent") or "")[:200],
                 ref=(request.headers.get("referer") or "")[:200],
+                internal=internal,
             )
         except Exception:
             pass

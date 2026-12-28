@@ -70,7 +70,8 @@ def check_field(data: dict, field_path: str) -> bool:
 def run_checks():
     results = []
 
-    with httpx.Client(timeout=15.0) as client:
+    # app.py MONITOR_UA: marks these calls internal so they never count as traffic.
+    with httpx.Client(timeout=15.0, headers={"User-Agent": "pdg-health-monitor/1.0"}) as client:
         for check in CHECKS:
             path = check["path"]
             start = time.perf_counter()
