@@ -69,8 +69,9 @@ pass and for documenting that a check was run. It is not an enterprise complianc
 bank BSA/AML requirements on its own.</p>
 
 <h2>Not yet covered</h2>
-<p>State Medicaid lists not shown in the table above, including Michigan, Connecticut and Massachusetts, whose sites do not
-allow automated download. Politically exposed persons (PEP) and adverse media are not covered.</p>
+<p>State Medicaid lists not shown in the table above are not checked. Among them: New Hampshire (its site blocks automated
+download) and Michigan. Rhode Island publishes no state list and refers providers to the federal LEIE and SAM.gov lists,
+which are checked. Politically exposed persons (PEP) and adverse media are not covered.</p>
 
 <p><a href="/endpoints">All endpoints</a> · <a href="/terms">Terms</a> · <a href="/privacy">Privacy</a> ·
 <a href="/support">Support</a></p>

@@ -72,6 +72,10 @@ def split_listed_name(listed: str) -> tuple[str, str, str, str]:
         cred = []
     suffix = [t for t in toks if t in SUFFIXES]
     toks = [t for t in toks if t not in SUFFIXES]
+    # A lone trailing "V" right after the first name is a middle initial, not
+    # "the fifth" ("PASACRETA, JEANNIE V" is Jeannie V. Pasacreta).
+    if suffix == ["V"] and len(toks) == 1:
+        toks, suffix = toks + ["V"], []
     first = toks[0] if toks else ""
     middle = " ".join(toks[1:])
     last = " ".join(last_t + suffix)
