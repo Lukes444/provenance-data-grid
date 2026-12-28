@@ -317,7 +317,7 @@ async def sanctions_screen(
     """Screen a name against the US OFAC Specially Designated Nationals (SDN) list.
 
     Returns scored potential matches. The lists are checked for updates every 6 hours; list_as_of gives each list's date.
-    Use for compliance checks before payments, vendor onboarding, or KYC.
+    Use for sanctions checks before payments and for vendor onboarding. Not for FCRA purposes (employment, credit, insurance, housing, licensing; see /terms).
 
     A match indicates potential similarity only — always verify with OFAC.
     """
@@ -422,7 +422,7 @@ async def compliance_screen(
     - INCOMPLETE: some checks failed
 
     Use this instead of calling /sanctions/screen individually when you need
-    a comprehensive compliance check for vendor onboarding, KYC, or due diligence.
+    a comprehensive compliance check for vendor onboarding or business due diligence. Not for FCRA purposes (see /terms).
     """
     from services.entity_verify.compliance import run_compliance_screen
 
@@ -507,7 +507,7 @@ async def workflow_vendor_check(
     - State SOS business registration (if state provided)
 
     Returns a risk tier: CLEAR / REVIEW / FLAGGED with per-source results.
-    Use this for vendor onboarding, KYC, and due diligence workflows.
+    Use this for vendor onboarding and business due diligence. Not for FCRA purposes (see /terms).
     """
     import asyncio
 
@@ -583,7 +583,7 @@ async def workflow_provider_verify(
     - OIG LEIE exclusion check (OIG publishes monthly)
 
     Returns provider details + exclusion status (ACTIVE / EXCLUDED / NOT_FOUND).
-    Use this for healthcare credentialing, provider onboarding, and compliance checks.
+    Use this to verify a provider's NPI record and exclusion status, for example before contracting with a provider organization. Not for FCRA purposes such as employing or credentialing an individual (see /terms).
     """
     import asyncio
 

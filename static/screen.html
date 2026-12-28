@@ -1,8 +1,8 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
-<title>Screen a staff or vendor list — Provenance Data Grid</title>
+<title>Screen a vendor or business list — Provenance Data Grid</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="Screen up to 100 staff or vendors at once against OIG LEIE, SAM.gov, state Medicaid exclusion lists and US and UK sanctions lists, and download a dated PDF screening record.">
+<meta name="description" content="Screen up to 100 vendors, suppliers or business partners at once against OIG LEIE, SAM.gov, state Medicaid exclusion lists and US and UK sanctions lists, and download a dated PDF screening record.">
 <link rel="canonical" href="https://pdg.neprovenance.com/screen">
 <style>
 body{font-family:system-ui;max-width:820px;margin:40px auto;padding:0 20px;color:#222;line-height:1.55}
@@ -12,16 +12,21 @@ textarea{height:200px}button{margin-top:16px;padding:10px 18px;font-size:15px;bo
 button.secondary{background:#fff;color:#0b1344;border:1px solid #0b1344}
 .hint{color:#666;font-size:13px}.box{background:#f6f7fa;border-radius:8px;padding:12px 16px;margin-top:18px}
 #out{white-space:pre-wrap;font-size:14px}.err{color:#a40000}
+select{font-size:14px;padding:6px;margin-top:4px}
 </style></head><body>
 <p><a href="/">Provenance Data Grid</a> &rsaquo; Screen a list</p>
-<h1>Screen a staff or vendor list</h1>
-<p>Check up to 100 people or businesses at once against OIG LEIE, SAM.gov exclusions, the state Medicaid
+<h1>Screen a vendor or business list</h1>
+<p>Check up to 100 vendors, suppliers or business partners at once against OIG LEIE, SAM.gov exclusions, the state Medicaid
 exclusion lists we hold, CMS revocations, and US and UK sanctions and export lists. You get a result per
 name and a dated PDF screening record you can file. Every list and its date is on the
 <a href="/methodology">methodology page</a>.</p>
 <div class="box"><strong>What you send is not stored.</strong> The list is screened and the record returned in the
 same request. Results are screening-grade: a potential match needs review on the official source before you act,
 and the record is not a certification of compliance.</div>
+<div class="box"><strong>Permitted purposes only.</strong> PDG is not a consumer reporting agency. Do not use this
+screen, or its results, for decisions about a person's employment (hiring, retention, contractors), credit,
+insurance, housing or licensing. Screening of employees and contractors will be offered separately, through a
+service that meets the Fair Credit Reporting Act. See the <a href="/terms">terms</a>.</div>
 
 <label for="key">API key</label>
 <input type="text" id="key" placeholder="pdg_..." autocomplete="off">
@@ -32,6 +37,17 @@ and the record is not a certification of compliance.</div>
 <textarea id="names" placeholder="Jane Q Doe, 1234567893&#10;Sunrise Home Care LLC&#10;John Smith"></textarea>
 <p class="hint">Optionally add the NPI after a comma. Or load a CSV file with a <code>name</code> column
 (and optional <code>npi</code> and <code>ref</code> columns): <input type="file" id="csv" accept=".csv,text/csv"></p>
+
+<label for="purpose">Purpose</label>
+<select id="purpose">
+<option value="">Choose a purpose</option>
+<option value="vendor_due_diligence">Vendor, supplier or business-partner due diligence</option>
+<option value="sanctions_export_compliance">Sanctions and export-control compliance (not an FCRA purpose)</option>
+<option value="research">Research</option>
+</select>
+<p><label style="font-weight:400;display:inline"><input type="checkbox" id="certify"> I certify these results will not be
+used as a factor in any person's employment (including hiring, retention and contractors), credit, insurance, housing,
+licensing or any other purpose under the Fair Credit Reporting Act.</label></p>
 
 <button type="button" id="pdf">Screen and download PDF record</button>
 <button type="button" class="secondary" id="json">Screen and show results</button>
@@ -77,11 +93,13 @@ async function run(format) {
   people = people.map((p, n) => refs[n] ? {...p, ref: refs[n]} : p);
   if (!key) { $("out").innerHTML = '<p class="err">Enter an API key first.</p>'; return; }
   if (!people.length) { $("out").innerHTML = '<p class="err">Enter at least one name.</p>'; return; }
+  const purpose = $("purpose").value, certify_not_fcra = $("certify").checked;
+  if (!purpose || !certify_not_fcra) { $("out").innerHTML = '<p class="err">Choose a purpose and tick the certification.</p>'; return; }
   if (people.length > 100) { $("out").innerHTML = '<p class="err">Up to 100 names per run; split the list.</p>'; return; }
   $("out").textContent = `Screening ${people.length} name(s)...`;
   const r = await fetch("/screen/batch", {method: "POST",
     headers: {"Content-Type": "application/json", "X-API-Key": key},
-    body: JSON.stringify({people, format})});
+    body: JSON.stringify({people, format, purpose, certify_not_fcra})});
   if (!r.ok) { const d = await r.json().catch(() => ({})); $("out").innerHTML = `<p class="err">${d.message || d.detail || r.status}</p>`; return; }
   if (format === "pdf") {
     const blob = await r.blob(); const a = document.createElement("a");

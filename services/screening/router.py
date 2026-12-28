@@ -41,12 +41,31 @@ NOT_A_CERTIFICATION = (
 class Person(BaseModel):
     name: str = Field(..., min_length=2, max_length=200, description="Full name of the person or organization")
     npi: str | None = Field(None, description="10-digit NPI, if known")
-    ref: str | None = Field(None, max_length=100, description="Your own reference (employee or vendor ID)")
+    ref: str | None = Field(None, max_length=100, description="Your own reference (for example a vendor ID)")
+
+
+# Permitted purposes (see /terms). PDG is not a consumer reporting agency:
+# employment (hiring, retention, contractors), credit, insurance, housing,
+# licensing and other FCRA purposes are not allowed here.
+PURPOSES = {
+    "vendor_due_diligence": "Vendor, supplier or business-partner due diligence",
+    "sanctions_export_compliance": "Sanctions and export-control compliance (not an FCRA purpose)",
+    "research": "Research",
+}
+CERTIFICATION = (
+    "The user certified that this screening is not used, in whole or in part, as a factor in a person's "
+    "eligibility for employment (including hiring, retention and contractors), credit, insurance, housing, "
+    "a license or any other purpose under 15 U.S.C. 1681b (see pdg.neprovenance.com/terms)."
+)
 
 
 class BatchRequest(BaseModel):
     people: list[Person] = Field(..., min_length=1, max_length=MAX_PEOPLE)
     format: str = Field("json", description="json or pdf")
+    purpose: str | None = Field(None, description="Required: " + ", ".join(PURPOSES))
+    certify_not_fcra: bool = Field(False, description=(
+        "Required true: the results will not be used as a factor in employment (hiring, retention, "
+        "contractors), credit, insurance, housing, licensing or any other FCRA purpose."))
 
 
 def _lists_screened() -> list[dict]:
@@ -107,6 +126,7 @@ def _pdf(record: dict) -> bytes:
     for line in (f"Run ID: {record['run_id']}", f"Run at: {record['run_at']} (UTC)",
                  f"People screened: {len(record['results'])}",
                  f"Potential matches: {sum(1 for r in record['results'] if r['status'] != 'CLEAR')}",
+                 f"Purpose (stated by the user): {record['purpose']}",
                  "Provider: Provenance Data Grid (pdg.neprovenance.com), New England Provenance LLC"):
         pdf.cell(0, 5, _latin1(line), new_x="LMARGIN", new_y="NEXT")
     pdf.ln(3)
@@ -133,13 +153,16 @@ def _pdf(record: dict) -> bytes:
     pdf.set_font("Helvetica", "", 8)
     pdf.multi_cell(0, 4, _latin1(METHOD), new_x="LMARGIN", new_y="NEXT")
     pdf.ln(1)
+    pdf.multi_cell(0, 4, _latin1(record["certification"]), new_x="LMARGIN", new_y="NEXT")
+    pdf.ln(1)
     pdf.multi_cell(0, 4, _latin1(NOT_A_CERTIFICATION), new_x="LMARGIN", new_y="NEXT")
     return bytes(pdf.output())
 
 
-@router.post("/screen/batch", summary="Screen a roster (up to 100) against every list, with a dated record (JSON or PDF)")
+@router.post("/screen/batch", summary="Screen a vendor or business list (up to 100) against every list, with a dated record (JSON or PDF); permitted purposes only")
 async def screen_batch(req: BatchRequest, request: Request):
-    """Screen up to 100 people or organizations in one call against the US sanctions and export lists,
+    """Screen up to 100 organizations or people, for a permitted purpose (see /terms; not for
+    employment, credit, insurance, housing, licensing or any other FCRA purpose), in one call against the US sanctions and export lists,
     the UK Sanctions List, OIG LEIE, SAM.gov exclusions and the state Medicaid and CMS lists PDG holds.
 
     Returns one result per person (CLEAR, REVIEW or EXCLUDED_BY_NPI), the date of every list screened,
@@ -148,6 +171,13 @@ async def screen_batch(req: BatchRequest, request: Request):
     """
     from core.x402_middleware import _extract_api_key
     from core.api_keys import validate_and_debit, get_key_info
+    if req.purpose not in PURPOSES or not req.certify_not_fcra:
+        return JSONResponse(status_code=400, content={
+            "error": "purpose_required",
+            "message": ("Set purpose to one of " + ", ".join(PURPOSES) + " and certify_not_fcra to true. "
+                        "PDG is not a consumer reporting agency: screening for employment (hiring, retention, "
+                        "contractors), credit, insurance, housing or licensing is not permitted. See /terms."),
+            "purposes": PURPOSES})
     key = _extract_api_key(request)
     per_person = credits_for_price(get_pricing("entity_verify", "compliance"))
     needed = per_person * len(req.people)
@@ -169,6 +199,8 @@ async def screen_batch(req: BatchRequest, request: Request):
         "run_id": str(uuid.uuid4()),
         "run_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "lists_screened": _lists_screened(),
+        "purpose": PURPOSES[req.purpose],
+        "certification": CERTIFICATION,
         "results": results,
         "summary": {"screened": len(results),
                     "clear": sum(1 for r in results if r["status"] == "CLEAR"),

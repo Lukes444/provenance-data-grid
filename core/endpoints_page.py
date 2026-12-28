@@ -17,9 +17,10 @@ BASE = "https://pdg.neprovenance.com"
 # Section order and headings. An operation goes in the first section whose
 # tag it carries; operations tagged only billing/system are not listed.
 SECTIONS = [
-    ("screening", "Roster screening",
-     "Screen up to 100 people or organizations in one call against every list PDG holds, and get a dated "
-     "screening record (JSON or PDF). Nothing you send is stored."),
+    ("screening", "List screening",
+     "Screen up to 100 vendors, suppliers or other organizations (or people, for a permitted purpose) in one "
+     "call against every list PDG holds, and get a dated screening record (JSON or PDF). Nothing you send is "
+     "stored. Not for employment, credit, insurance, housing, licensing or other FCRA purposes; see /terms."),
     ("workflow", "Compliance workflows",
      "Multi-source checks in one call: vendor onboarding and provider verification."),
     ("intelligence", "Entity intelligence",

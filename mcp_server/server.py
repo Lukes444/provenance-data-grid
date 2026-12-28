@@ -205,18 +205,24 @@ TOOLS = [
 TOOLS.append(types.Tool(
     name="screen_roster",
     description=("Screen a list of up to 100 people or organizations in one call against US and UK sanctions and "
-                 "export lists, OIG LEIE, SAM.gov exclusions and state Medicaid exclusion lists. Use for monthly "
-                 "staff or vendor exclusion screening and onboarding batches. Returns CLEAR, REVIEW or "
+                 "export lists, OIG LEIE, SAM.gov exclusions and state Medicaid exclusion lists. Use for vendor and "
+                 "business-partner due diligence and sanctions compliance. Not for employment (hiring, retention, "
+                 "contractors), credit, insurance, housing, licensing or other FCRA purposes (see /terms). Returns CLEAR, REVIEW or "
                  "EXCLUDED_BY_NPI per name, potential matches with scores, and the date of every list screened. "
-                 "Requires an API key (3 credits per name); nothing sent is stored."),
+                 "Requires an API key (3 credits per name) and a purpose; nothing sent is stored."),
     inputSchema={"type": "object", "properties": {"people": {"type": "array", "maxItems": 100, "items": {
         "type": "object", "properties": {"name": {"type": "string"}, "npi": {"type": "string"},
-                                         "ref": {"type": "string", "description": "Your own ID for this person"}},
-        "required": ["name"]}}}, "required": ["people"]},
+                                         "ref": {"type": "string", "description": "Your own reference, e.g. a vendor ID"}},
+        "required": ["name"]}},
+        "purpose": {"type": "string", "enum": ["vendor_due_diligence", "sanctions_export_compliance", "research"]},
+        "certify_not_fcra": {"type": "boolean", "description": "Must be true: results will not be used for employment, credit, insurance, housing, licensing or any other FCRA purpose."}},
+        "required": ["people", "purpose", "certify_not_fcra"]},
     annotations={"readOnlyHint": True, "destructiveHint": False, "openWorldHint": False}))
 
 DISPATCH = {
-    "screen_roster": lambda a: _post("/screen/batch", {"people": a["people"], "format": "json"}),
+    "screen_roster": lambda a: _post("/screen/batch", {"people": a["people"], "format": "json",
+                                                        "purpose": a.get("purpose"),
+                                                        "certify_not_fcra": bool(a.get("certify_not_fcra"))}),
     "crypto_price": lambda a: _call(f"/price/crypto/{a['symbol']}"),
     "crypto_top": lambda a: _call("/price/crypto", {"limit": a.get("limit", 20)}),
     "stock_price": lambda a: _call(f"/price/stock/{a['ticker']}"),

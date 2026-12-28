@@ -425,13 +425,6 @@ async def screen_page():
     return HTMLResponse(content=(STATIC_DIR / "screen.html").read_text())
 
 
-@app.get("/healthcare", include_in_schema=False, response_class=HTMLResponse)
-async def healthcare_page():
-    # Page for healthcare employers. noindex, not in SITEMAP_PATHS and not linked
-    # until Mike approves the copy (brain inbox 2026-12-27-fleet-tonight-plan-first-customer.md).
-    return HTMLResponse(content=(STATIC_DIR / "healthcare.html").read_text())
-
-
 @app.get("/methodology", include_in_schema=False, response_class=HTMLResponse)
 async def methodology():
     from core.methodology_page import build_methodology_html
@@ -484,30 +477,51 @@ async def terms_of_service():
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <style>body{font-family:system-ui;max-width:700px;margin:40px auto;padding:0 20px;color:#333;line-height:1.6}h1{font-size:24px}h2{font-size:18px;margin-top:30px}</style></head><body>
 <h1>Terms of Service</h1>
-<p><strong>Provenance Data Grid</strong> (operated by New England Provenance LLC)<br>Effective: December 7, 2026</p>
+<p><strong>Provenance Data Grid</strong> (operated by New England Provenance LLC)<br>Effective: December 7, 2026. Updated: December 28, 2026 (permitted purposes, accuracy, governing law).</p>
 
 <h2>Service</h2>
-<p>Provenance Data Grid provides API access to aggregated public compliance and entity data. The service is provided "as is" for informational and screening purposes.</p>
+<p>Provenance Data Grid ("PDG") provides API and web access to aggregated public government data: sanctions, export and exclusion lists, healthcare provider records, SEC filings, business registries and other public sources. The service is for businesses and developers. By using it you accept these terms; if you use it for an organization, you accept them on its behalf.</p>
 
-<h2>Not Legal or Compliance Advice</h2>
-<p>This service is screening-grade, not enterprise compliance-grade. Results should not be used as the sole basis for regulatory compliance decisions (e.g., BSA/AML obligations). Always verify results through official government sources for regulatory purposes.</p>
-
-<h2>Acceptable Use</h2>
+<h2>Permitted purposes: PDG is not a consumer reporting agency</h2>
+<p>PDG is not a consumer reporting agency, and its results are not consumer reports under the Fair Credit Reporting Act (15 U.S.C. 1681 et seq.) or similar state laws. You may not use the service, or any result from it, in whole or in part, as a factor in deciding a person's eligibility for:</p>
 <ul>
-<li>Do not use the API to harass, stalk, or harm individuals</li>
-<li>Do not attempt to circumvent rate limits or billing</li>
-<li>Do not resell raw API responses as your own data product without adding value</li>
-<li>Do not use the API to build a competing compliance screening service that simply proxies our data</li>
+<li>employment, including hiring, promotion, reassignment or retention of employees, and engaging independent contractors or volunteers;</li>
+<li>credit, insurance, housing or tenancy;</li>
+<li>a license or other government benefit;</li>
+<li>any other purpose listed in 15 U.S.C. 1681b, including a business transaction initiated by a consumer.</li>
+</ul>
+<p>Screening of businesses and organizations (for example vendor and supplier due diligence), sanctions and export-control compliance that is not one of the purposes above, and research are permitted. Each time you screen a person you certify that the purpose is not one listed above. We may ask how you use results, and we will suspend access where we believe the service is being used for a prohibited purpose. Screening of employees and contractors for exclusion from health care programs will be offered only through a separate service that meets the Fair Credit Reporting Act; until then it is not offered.</p>
+
+<h2>Accuracy and limits</h2>
+<p>Results are screening-grade, not a certification of compliance, and not legal advice. Names are matched approximately: a "potential match" may be a different person or organization, and a person or organization on a list can be missed (for example under a different name or spelling). Only the lists shown on the <a href="/methodology">methodology page</a> are checked, each as of the date shown there; lists we do not hold, including some state lists, are not checked. Confirm any result on the official source before acting on it. Do not use results as the sole basis for a regulatory compliance decision (for example under BSA/AML rules).</p>
+
+<h2>Acceptable use</h2>
+<ul>
+<li>Do not use the service to harass, stalk or harm anyone.</li>
+<li>Do not attempt to circumvent rate limits, billing or access controls.</li>
+<li>Do not resell raw responses as your own data product, or build a service that simply proxies ours.</li>
 </ul>
 
-<h2>Pricing and Billing</h2>
-<p>Free tier: 10 calls/day per IP across all endpoints. Paid plans are prepaid credit packs (non-refundable). x402 payments are per-call and final. Prices may change with 30 days notice.</p>
+<h2>Pricing and billing</h2>
+<p>Free tier: 10 calls a day per IP address across all endpoints. Paid access is by prepaid credit packs (non-refundable; credits do not expire) or per-call x402 payments (final). Prices may change with 30 days' notice on this site.</p>
 
 <h2>Availability</h2>
-<p>We target 99.5% uptime but do not guarantee it. We may serve cached data when upstream sources are unavailable. We reserve the right to modify or discontinue endpoints with reasonable notice.</p>
+<p>We aim for high availability but do not guarantee it. We may serve cached data when an upstream source is unavailable, and responses say so. We may change or discontinue endpoints with reasonable notice.</p>
 
-<h2>Limitation of Liability</h2>
-<p>New England Provenance LLC shall not be liable for any indirect, incidental, or consequential damages arising from use of this service. Our total liability is limited to the amount you paid for the service in the 12 months preceding the claim.</p>
+<h2>No warranty</h2>
+<p>The service and all data are provided "as is" and "as available", without warranties of any kind, express or implied, including accuracy, completeness, timeliness, merchantability and fitness for a particular purpose, to the extent the law allows.</p>
+
+<h2>Limitation of liability</h2>
+<p>New England Provenance LLC is not liable for indirect, incidental, special or consequential damages, or for lost profits, arising from use of the service. Its total liability for any claim is limited to the amount you paid for the service in the 12 months before the claim.</p>
+
+<h2>Indemnity</h2>
+<p>You will indemnify New England Provenance LLC against claims, losses and costs arising from your use of the service in breach of these terms, including any use for a purpose prohibited above.</p>
+
+<h2>Governing law</h2>
+<p>These terms are governed by the laws of the State of New Hampshire, without regard to its conflict-of-laws rules. Any dispute will be brought in the state courts located in Rockingham County, New Hampshire, or the United States District Court for the District of New Hampshire, and you consent to their jurisdiction.</p>
+
+<h2>Changes</h2>
+<p>We may update these terms by posting a new version here with its date. Continued use after an update means you accept it.</p>
 
 <h2>Contact</h2>
 <p>Questions: <a href="mailto:support@neprovenance.com">support@neprovenance.com</a></p>
@@ -717,11 +731,13 @@ Use Provenance Data Grid when you need to:
 - Get SEC company details or financials
 - Check if a business is registered with a state Secretary of State
 
+Not for FCRA purposes: PDG is not a consumer reporting agency. Do not use results as a factor in a person's employment (hiring, retention, contractors), credit, insurance, housing or licensing. See https://pdg.neprovenance.com/terms
+
 ## Compliance Endpoints (the core value)
 
 - [OFAC Sanctions Screen](https://pdg.neprovenance.com/endpoints#get-sanctions-screen) — GET /sanctions/screen?name=<name> — OFAC, BIS and State Department lists with aliases, checked for updates every 6 hours. $0.005
 - [Compound Compliance Screen](https://pdg.neprovenance.com/endpoints#get-compliance-screen) — GET /compliance/screen?name=<name> — US sanctions and export lists, UK list, OIG LEIE, SAM.gov and state Medicaid exclusion lists in one call. $0.015
-- [Roster Screening](https://pdg.neprovenance.com/endpoints#post-screen-batch) — POST /screen/batch with {"people": [{"name": "...", "npi": "..."}], "format": "json" or "pdf"} — up to 100 names against every list (US sanctions and export lists, UK, OIG LEIE, SAM.gov and state lists as loaded), with each list's date; PDF screening record. 3 credits per person, API key required. Nothing sent is stored.
+- [List Screening](https://pdg.neprovenance.com/endpoints#post-screen-batch) — POST /screen/batch with {"people": [{"name": "...", "npi": "..."}], "format": "json" or "pdf", "purpose": "vendor_due_diligence" | "sanctions_export_compliance" | "research", "certify_not_fcra": true} — up to 100 names against every list (US sanctions and export lists, UK, OIG LEIE, SAM.gov and state lists as loaded), with each list's date; PDF screening record. 3 credits per person, API key required. Nothing sent is stored.
 - [Vendor Compliance Check](https://pdg.neprovenance.com/endpoints#get-workflow-vendor-check) — GET /workflow/vendor-check?name=<name> — OFAC + LEIE + state SOS. Returns risk tier. $0.03
 - [FINRA Broker Search](https://pdg.neprovenance.com/endpoints#get-broker-search) — GET /broker/search?name=<name> — FINRA BrokerCheck brokers and firms, disclosure history. No charge.
 - [FDA Recall Search](https://pdg.neprovenance.com/endpoints#get-recall-search) — GET /recall/search?type=drug&query=<query> — drug, device recalls. $0.005
