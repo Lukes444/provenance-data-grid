@@ -52,6 +52,11 @@ def screen_name(name: str, limit: int = 10, npi: str | None = None) -> dict:
     """
     global _conn
     q = (name or "").strip()
+    from core.screen_context import subject, ORG_NOTE, PERSON_NOTE
+    if subject() == "person":
+        return {"query": name, "npi": npi, "screened_against": "OIG LEIE", "status": "NOT_CHECKED",
+                "match_count": 0, "matches": [], "weak_match_count": 0, "weak_matches": [],
+                "subject_filter": PERSON_NOTE}
     for attempt in range(2):
         try:
             conn = _get_conn()
@@ -101,6 +106,10 @@ def screen_name(name: str, limit: int = 10, npi: str | None = None) -> dict:
         "similarity": round(sc, 3),
     } for sc, row, person, cand_name, npi_hit in scored]
 
+    subject_note = None
+    if subject() == "organization":
+        matches = [m for m in matches if m["busname"] and not m["name"]]
+        subject_note = ORG_NOTE
     weak = [m for m in matches if m["match_type"] != "npi" and m["similarity"] < POTENTIAL_MATCH]
     matches = [m for m in matches if m["match_type"] == "npi" or m["similarity"] >= POTENTIAL_MATCH]
     fresh = freshness.get("leie")
@@ -116,6 +125,7 @@ def screen_name(name: str, limit: int = 10, npi: str | None = None) -> dict:
         "matches": matches[:limit],
         "weak_match_count": len(weak),
         "weak_matches": weak[:limit],
+        **({"subject_filter": subject_note} if subject_note else {}),
         "disclaimer": "A potential match is not a confirmed exclusion. Weak matches (a partial name) do not flag. OIG says to verify a name match with "
                       "the SSN or EIN on the official LEIE search (exclusions.oig.hhs.gov) before acting.",
     }

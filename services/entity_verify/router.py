@@ -352,22 +352,23 @@ async def sanctions_screen(
     return fleet_response(data, source="ofac_local", endpoint="/sanctions/screen")
 
 
-@router.get("/broker/search", tags=["entity_verify"], summary="FINRA BrokerCheck — search brokers and investment advisors")
+@router.get("/broker/search", tags=["entity_verify"], summary="FINRA BrokerCheck — search broker-dealer and investment adviser firms")
 async def broker_search(
     _subject: str = Depends(screening_subject),
     name: str = Query(..., description="Broker or advisor name"),
-    type: str = Query("individual", description="Search type: individual or firm"),
+    type: str = Query("firm", description="firm (individual brokers are not offered: use brokercheck.finra.org)"),
     limit: int = Query(10, description="Max results (default 10)"),
 ):
-    """Search FINRA BrokerCheck for registered brokers, advisors, and firms.
+    """Search FINRA BrokerCheck for registered broker-dealer and investment adviser firms (live).
 
-    Returns CRD numbers, current firm, disclosure counts (regulatory actions,
-    customer complaints, criminal matters), and registration status.
-    individuals and firms (live FINRA BrokerCheck search).
+    Returns CRD numbers, disclosure counts and registration status for firms.
+    Individual brokers are not offered here (PDG does not screen individuals
+    outside its FCRA employment service); look them up at brokercheck.finra.org.
     """
     from services.entity_verify.finra import search_brokers, search_firms
 
     ttl = get_cache_ttl("entity_verify", "search")
+    type = "firm"  # firms only (see docstring)
     cache_key = f"finra:{type}:{name.lower()}"
 
     cached = cached_get("entity_verify", "broker", ttl, cache_key)
@@ -555,7 +556,7 @@ async def workflow_vendor_check(
         compliance_data = await compliance_task
 
     # Build vendor check result
-    risk_tier = compliance_data["overall_status"]  # CLEAR / FLAGGED / INCOMPLETE
+    risk_tier = compliance_data["overall_status"]  # CLEAR / FLAGGED / INCOMPLETE / LIMITED (person: sanctions only)
 
     result = {
         "query": name,
@@ -654,12 +655,15 @@ async def workflow_provider_verify(
     checks = {"OIG LEIE": leie, "SAM.gov": sam, "State Medicaid and CMS lists": other}
     npi_hits = [k for k, c in checks.items() if any(m.get("match_type") == "npi" for m in c.get("matches", []))]
     name_hits = [k for k, c in checks.items() if c.get("status") == "FLAGGED" and k not in npi_hits]
-    not_checked = [k for k, c in checks.items() if c.get("status") in ("ERROR", "UNAVAILABLE")]
+    not_checked = [k for k, c in checks.items() if c.get("status") in ("ERROR", "UNAVAILABLE", "NOT_CHECKED")]
     if npi_hits:
         status, summary = "EXCLUDED", f"NPI {provider_npi} appears on: {', '.join(npi_hits)}."
     elif name_hits:
         status, summary = "REVIEW", (f"The provider's name is a potential match on: {', '.join(name_hits)}; the NPI "
                                      "is not listed there. Confirm on the official source before acting.")
+    elif leie.get("status") == "NOT_CHECKED":
+        status, summary = "NOT_CHECKED", ("Provider found in NPPES. Exclusion lists are not checked for an individual "
+                                          "outside the employment screening service (https://pdg.neprovenance.com/employment).")
     elif leie.get("status") in ("ERROR", "UNAVAILABLE"):
         status, summary = "INCOMPLETE", "Provider found in NPPES, but the OIG LEIE check did not run."
     else:

@@ -358,3 +358,20 @@ def is_paid_key(api_key: str) -> bool:
 
 def key_hash(api_key: str) -> str:
     return _hash_key(api_key)
+
+
+def refund_credits(api_key: str, credits: int) -> bool:
+    """Give back credits for an order that failed after it was charged."""
+    try:
+        conn = _db_conn()
+        cur = conn.cursor()
+        cur.execute("UPDATE fleet.api_keys SET credits_remaining = credits_remaining + %s WHERE key_hash = %s",
+                    (credits, _hash_key(api_key)))
+        conn.commit()
+        ok = cur.rowcount == 1
+        cur.close()
+        conn.close()
+        return ok
+    except Exception as e:
+        logger.error(f"refund_credits error: {e}")
+        return False

@@ -85,3 +85,21 @@ def score(query: str, candidate: str) -> float:
 
 def is_exact(query: str, candidate: str) -> bool:
     return bool(tokens(query)) and sorted(tokens(query)) == sorted(tokens(candidate))
+
+
+# Words that mark an organization's name (moved here from the NY loader, Dec 27, 2026, so the
+# state loaders and the subject=organization filter share one copy).
+ORG_WORDS = re.compile(
+    r"&|\b(INC|INCORPORATED|LLC|L\.L\.C|LLP|LTD|CORP|CORPORATION|CO|COMPANY|P\.?C|PLLC|PSC|"
+    r"GROUP|PHARMACY|PHCY|DRUGS?|APOTHECARY|CENTERS?|CENTRE|CNTR|SERVICES?|CLINICS?|HOSPITAL|"
+    r"HEALTH|HEALTHCARE|MEDICAL|DENTAL|SUPPLY|SUPPLIES|SUPPLIER|EQUIPMENT|TRANSPORTATION|TRANS|"
+    r"TRANSPORT|AMBULANCE|AMBULETTE|MEDICAR|MEDICAB|LAB|LABS|LABORATORY|LABORATORIES|"
+    r"DIAGNOSTICS?|ASSOCIATES|ASSOC|CARE|HOMES?|AGENCY|ENTERPRISES?|ENT|SOLUTIONS|MANAGEMENT|"
+    r"FOUNDATION|INSTITUTE|PHYSICIANS|PHARMACEUTICALS?|NURSING|REHAB|REHABILITATION|THERAPY|"
+    r"SYSTEMS|DME|RX|CAB|TAXI|LIVERY|TRAVEL|SCHOOL|ACADEMY|COUNSELING|MARKETING|TRUST|PARTNERS|"
+    r"OPTICAL|VISION|IMAGING|NETWORK|LIVING|RESIDENTIAL|WELLNESS|BILLING|CONSULTING|SURGICAL|"
+    r"ORTHOTICS|MOBILITY|PROVIDERS|PRACTICE|SHOP|STORE|MART|DELIVERY)\b", re.I)
+
+
+def looks_like_organization(name: str) -> bool:
+    return bool(ORG_WORDS.search((name or "").upper()))

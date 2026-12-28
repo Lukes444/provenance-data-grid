@@ -5,7 +5,11 @@
     .venv/bin/python scripts/fcra_admin.py approve ACCOUNT_ID "why"
     .venv/bin/python scripts/fcra_admin.py reject ACCOUNT_ID "why"
     .venv/bin/python scripts/fcra_admin.py suspend ACCOUNT_ID "why"
-    .venv/bin/python scripts/fcra_admin.py find LAST_NAME YYYY-MM-DD        # every report on a person (file disclosure)
+    .venv/bin/python scripts/fcra_admin.py find LAST_NAME YYYY-MM-DD [FIRST_NAME]   # every report on a person (found by DOB, names compared)
+    .venv/bin/python scripts/fcra_admin.py report REPORT_ID                         # one report in full, with record keys
+    .venv/bin/python scripts/fcra_admin.py suppress YYYY-MM-DD RECORD_KEY "why"     # a deleted record is never reported again for this DOB
+    .venv/bin/python scripts/fcra_admin.py statement FIRST LAST YYYY-MM-DD "text"   # consumer's statement of dispute, carried on later reports
+    .venv/bin/python scripts/fcra_admin.py recert-due                               # accounts whose certifications are over 11 months old
     .venv/bin/python scripts/fcra_admin.py log-request disclosure|dispute "Full Name" YYYY-MM-DD "contact" "details" [received ISO time]
     .venv/bin/python scripts/fcra_admin.py requests [--all]                 # open requests, soonest due first
     .venv/bin/python scripts/fcra_admin.py close REQUEST_ID "outcome"
@@ -36,8 +40,9 @@ def main(argv: list[str]) -> int:
     if cmd == "accounts":
         for a in fs.list_accounts(args[0] if args else None):
             v = json.loads(a["verification"] or "{}")
-            print(f"{a['id']}  {a['status']:<9} {a['business_name']}  NPI {a['org_npi']}  {a['city']}, {a['state']}  "
-                  f"{a['contact_name']} <{a['contact_email']}> {a['phone']}  created {a['created_at']}")
+            print(f"{a['id']}  {a['status']:<9} {a['business_name']}  NPI {a['org_npi']}  {a['address']}, {a['city']}, "
+                  f"{a['state']} {a['zip']}  {a['contact_name']} <{a['contact_email']}> {a['phone']}  created "
+                  f"{a['created_at']}  certified {a.get('certified_at')}")
             if v.get("problems"):
                 print("    problems:", "; ".join(v["problems"]))
             if v.get("nppes_name"):
@@ -46,14 +51,27 @@ def main(argv: list[str]) -> int:
         status = {"approve": "active", "reject": "rejected", "suspend": "suspended"}[cmd]
         ok = fs.set_account_status(args[0], status, "Mike", args[1] if len(args) > 1 else "")
         print("done" if ok else "no such account")
-    elif cmd == "find" and len(args) == 2:
-        reps = fs.find_reports(args[0], args[1])
+    elif cmd == "find" and len(args) in (2, 3):
+        reps = fs.find_reports(args[0], args[1], args[2] if len(args) > 2 else "")
         print(f"{len(reps)} report(s) on {args[0]} born {args[1]}")
         for r in reps:
             print(f"- {r['created_at']}  {r['id']}  to {r['business_name']} ({r['address']}, {r['city']}, {r['state']} "
                   f"{r['zip']}, {r['acct_phone']})  result {r['result']}")
             for rec in r["report"].get("confirmed_records", []):
                 print("    ", json.dumps(rec))
+    elif cmd == "report" and len(args) == 1:
+        r = fs.get_report(args[0])
+        print(json.dumps(r, indent=2, default=str) if r else "no such report")
+    elif cmd == "suppress" and len(args) == 3:
+        print("suppressed", fs.add_suppression(args[0], args[1], args[2]))
+    elif cmd == "statement" and len(args) == 4:
+        print("statement", fs.add_statement(args[0], args[1], args[2], args[3]))
+    elif cmd == "recert-due":
+        from datetime import datetime, timedelta, timezone
+        cut = (datetime.now(timezone.utc) - timedelta(days=335)).isoformat()
+        for a in fs.list_accounts("active"):
+            if (a.get("certified_at") or a["created_at"]) < cut:
+                print(f"{a['id']}  {a['business_name']}  <{a['contact_email']}>  certified {a.get('certified_at')}")
     elif cmd == "log-request" and len(args) >= 5:
         kind, name, dob, contact, details = args[:5]
         if kind not in ("disclosure", "dispute"):

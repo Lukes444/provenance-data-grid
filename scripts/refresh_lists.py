@@ -281,6 +281,9 @@ def main() -> int:
     for name in which:
         try:
             msg = {"ofac": refresh_ofac, "csl": refresh_csl, "uk": refresh_uk, "leie": refresh_leie}[name](force, fresh)
+            # checked_at: the last successful check against the official source, changed or not.
+            # The FCRA employment service refuses to report from a list that hasn't been checked recently.
+            fresh.setdefault(name, {})["checked_at"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
             _save_freshness(fresh)
         except SystemExit as e:
             msg, status = str(e), 1

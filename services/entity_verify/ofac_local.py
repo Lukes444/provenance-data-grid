@@ -101,6 +101,11 @@ def screen_name(name: str, limit: int = 10) -> dict:
             "title": None if key.startswith(("csl:", "uk:")) else (r[4] or None),
             "remarks": r[5] or None,
         })
+    from core.screen_context import subject, ORG_NOTE
+    subject_note = None
+    if subject() == "organization":
+        matches = [m for m in matches if m["type"] != "individual"]
+        subject_note = ORG_NOTE
     weak = [m for m in matches if m["similarity"] < POTENTIAL_MATCH]
     matches = [m for m in matches if m["similarity"] >= POTENTIAL_MATCH]
     total = len(matches)
@@ -121,6 +126,7 @@ def screen_name(name: str, limit: int = 10) -> dict:
         "matches": matches[:limit],
         "weak_match_count": len(weak),
         "weak_matches": weak[:limit],
+        **({"subject_filter": subject_note} if subject_note else {}),
         "disclaimer": "A potential match is not a confirmed sanctions hit. Weak matches (a partial name, such as "
                       "one word of a longer listed name) are shown for context and do not flag. Review it against the full entry "
                       "(date of birth, nationality, address, IDs) and the official OFAC Sanctions List Search "

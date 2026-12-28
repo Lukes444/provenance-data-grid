@@ -565,7 +565,7 @@ def _build_routes_config(aws_product_id: str = None) -> dict:
 
 
 
-# --- Screening of individuals (Mike, Dec 28, 2026; /terms; docs/research/2026-12-27-fcra-analysis.md) ---
+# --- Screening of individuals (Mike, Dec 27, 2026; /terms; docs/research/2026-12-27-fcra-analysis.md) ---
 # These endpoints can return information about a named person. The caller must say
 # whether the subject is an organization or a person. A person may be screened only
 # with a paid (credit-pack) key, a non-FCRA purpose and a certification, so that no
@@ -592,6 +592,11 @@ def person_gate(request: Request) -> JSONResponse | None:
         })
     if subject == "organization":
         return None
+    if request.url.path == "/broker/search":
+        return JSONResponse(status_code=403, content={
+            "error": "individual_broker_lookup_not_offered",
+            "message": ("PDG searches FINRA BrokerCheck for firms only (subject=organization). Look up an individual "
+                        "broker at https://brokercheck.finra.org.")})
     from core.api_keys import is_paid_key
     key = _extract_api_key(request)
     if not key or not is_paid_key(key):
@@ -669,6 +674,8 @@ def create_x402_middleware():
             blocked = person_gate(request)
             if blocked is not None:
                 return blocked
+            from core.screen_context import SUBJECT
+            SUBJECT.set(request.query_params.get("subject").lower())  # enforced inside the matchers
 
         # Skip free paths
         if path in FREE_PATHS or path in NO_CHARGE_PATHS or path.startswith("/static") or path.startswith("/billing/") or path.startswith("/mcp"):

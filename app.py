@@ -42,6 +42,8 @@ from core.rate_limit import check_rate_limit, get_rate_limit_key
 async def lifespan(app: FastAPI):
     # Startup — also start MCP session manager
     print(f"Fleet starting on {settings.host}:{settings.port}")
+    from core.screen_context import install_context_executor
+    install_context_executor()  # matchers in worker threads see the request's declared subject
     from mcp_server.server import server as _mcp_srv
     async with _mcp_srv.session_manager.run():
         yield
@@ -442,7 +444,7 @@ async def privacy_policy():
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <style>body{font-family:system-ui;max-width:700px;margin:40px auto;padding:0 20px;color:#333;line-height:1.6}h1{font-size:24px}h2{font-size:18px;margin-top:30px}</style></head><body>
 <h1>Privacy Policy</h1>
-<p><strong>Provenance Data Grid</strong> (operated by New England Provenance LLC)<br>Effective: December 7, 2026. Updated: December 24, 2026 (screening data); December 27, 2026 (what we store for API keys and IP addresses); December 28, 2026 (employment screening service).</p>
+<p><strong>Provenance Data Grid</strong> (operated by New England Provenance LLC)<br>Effective: December 7, 2026. Updated: December 24, 2026 (screening data); December 27, 2026 (what we store for API keys and IP addresses); December 27, 2026 (employment screening service).</p>
 
 <h2>What We Collect</h2>
 <p>We collect only what is necessary to provide and bill for our API services:</p>
@@ -458,7 +460,7 @@ async def privacy_policy():
 <ul>
 <li>We do not track users across websites</li>
 <li>We do not use cookies (except a session cookie for the owner dashboard)</li>
-<li>We do not sell or share personal data with third parties</li>
+<li>We do not sell personal data, and we share it with no one except as the employment screening service requires: a report goes only to the verified employer who ordered it, and to the person it is about</li>
 <li>We do not use analytics or advertising trackers</li>
 </ul>
 
@@ -481,7 +483,7 @@ async def terms_of_service():
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <style>body{font-family:system-ui;max-width:700px;margin:40px auto;padding:0 20px;color:#333;line-height:1.6}h1{font-size:24px}h2{font-size:18px;margin-top:30px}</style></head><body>
 <h1>Terms of Service</h1>
-<p><strong>Provenance Data Grid</strong> (operated by New England Provenance LLC)<br>Effective: December 7, 2026. Updated: December 28, 2026 (permitted purposes, screening of individuals, employment screening service, accuracy, governing law).</p>
+<p><strong>Provenance Data Grid</strong> (operated by New England Provenance LLC)<br>Effective: December 7, 2026. Updated: December 27, 2026 (permitted purposes, screening of individuals, employment screening service, accuracy, governing law).</p>
 
 <h2>Service</h2>
 <p>Provenance Data Grid ("PDG") provides API and web access to aggregated public government data: sanctions, export and exclusion lists, healthcare provider records, SEC filings, business registries and other public sources. The service is for businesses and developers. By using it you accept these terms; if you use it for an organization, you accept them on its behalf.</p>
@@ -497,10 +499,10 @@ async def terms_of_service():
 <p>Screening of businesses and organizations (for example vendor and supplier due diligence), sanctions and export-control compliance that is not one of the purposes above, and research are permitted. Requests that can concern a named person must say whether the subject is an organization or a person. Screening a person requires an API key bought with a credit pack, a stated purpose (sanctions and export-control compliance, or research) and your certification, each time, that the purpose is not one listed above. We may ask how you use results, and we will suspend access where we believe the service is being used for a prohibited purpose.</p>
 
 <h2>Employment screening service (consumer reports)</h2>
-<p>Screening of job applicants, employees and contractors is offered only through the employment screening service at <a href="/employment">/employment</a>, for which New England Provenance LLC acts as a consumer reporting agency under the Fair Credit Reporting Act. To use it you must hold an account we have verified, and you must give, at sign-up and with every order, the certifications the Act requires: that you will use reports only for employment purposes; that before each request you gave the person a stand-alone written disclosure and obtained their written authorization; that you will follow 15 U.S.C. 1681b(b)(3) and 1681m before and after any adverse action; and that you will not use the information in violation of equal employment opportunity laws. You confirm you have received the Notice to Users of Consumer Reports and the Summary of Consumer Rights. The service is not offered to employers located in Maine or California, or for positions located there. We keep a record of each report for five years so that we can answer the screened person's requests and disputes, and we will correct or delete information that is inaccurate, incomplete or cannot be verified. We may suspend an account that does not meet these terms.</p>
+<p>Screening of job applicants, employees and contractors is offered only through the employment screening service at <a href="/employment">/employment</a>, for which New England Provenance LLC acts as a consumer reporting agency under the Fair Credit Reporting Act. To use it you must hold an account we have verified (including a call to your organization at its listed number), renew your certifications every year, and give, at sign-up and with every order, the certifications the Act requires: that you will use reports only for employment purposes; that before each request you gave the person a stand-alone written disclosure and obtained their written authorization; that you will follow 15 U.S.C. 1681b(b)(3) and 1681m before and after any adverse action; that you will not use the information in violation of equal employment opportunity laws; and that you will keep reports confidential and not resell or share them. You confirm you have received the Notice to Users of Consumer Reports and the Summary of Consumer Rights. The service is not offered to employers located in Maine or California, or for positions located there. We keep a record of each report for five years so that we can answer the screened person's requests and disputes, and we will correct or delete information that is inaccurate, incomplete or cannot be verified. We may suspend an account that does not meet these terms.</p>
 
 <h2>Accuracy and limits</h2>
-<p>Results are screening-grade, not a certification of compliance, and not legal advice. Names are matched approximately: a "potential match" may be a different person or organization, and a person or organization on a list can be missed (for example under a different name or spelling). Only the lists shown on the <a href="/methodology">methodology page</a> are checked, each as of the date shown there; lists we do not hold, including some state lists, are not checked. Confirm any result on the official source before acting on it. Do not use results as the sole basis for a regulatory compliance decision (for example under BSA/AML rules).</p>
+<p>For the API and list screening: results are screening-grade, not a certification of compliance, and not legal advice. Names are matched approximately: a "potential match" may be a different person or organization, and a person or organization on a list can be missed (for example under a different name or spelling). Only the lists shown on the <a href="/methodology">methodology page</a> are checked, each as of the date shown there; lists we do not hold, including some state lists, are not checked. Confirm any result on the official source before acting on it. Do not use results as the sole basis for a regulatory compliance decision (for example under BSA/AML rules).</p>
 
 <h2>Acceptable use</h2>
 <ul>
@@ -1244,6 +1246,12 @@ async def track_and_limit(request: Request, call_next):
         try:
             from core.call_log import record, ip_hash
             from core.x402_middleware import _get_client_ip
+            # Person screening: which customer (a hash of the key, never the key), for misuse monitoring.
+            key_id = ""
+            if request.headers.get("x-api-key") and "person" in (request.query_params.get("subject"),
+                                                                 response.headers.get("X-Screen-Subject")):
+                from core.api_keys import key_hash
+                key_id = key_hash(request.headers["x-api-key"])[:12]
             record(
                 m=request.method,
                 path=path[:200],
@@ -1257,6 +1265,9 @@ async def track_and_limit(request: Request, call_next):
                 ua=(request.headers.get("user-agent") or "")[:200],
                 ref=(request.headers.get("referer") or "")[:200],
                 internal=internal,
+                subject=(request.query_params.get("subject") or response.headers.get("X-Screen-Subject") or "")[:20],
+                purpose=(request.query_params.get("purpose") or response.headers.get("X-Screen-Purpose") or "")[:40],
+                key_id=key_id,
             )
         except Exception:
             pass

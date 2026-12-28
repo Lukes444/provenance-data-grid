@@ -159,10 +159,10 @@ TOOLS = [
     types.Tool(name="entity_search", description="Search US business entities across 5 state SOS databases (NY, PA, CT, CO, OR), SEC EDGAR (7,993 companies), and 9.89M NPPES healthcare providers. Use for business entity lookups, company verification, or finding registrations. Returns entity name, source, status, and registration details. $0.005/call or free tier.",
                inputSchema={"type": "object", "properties": {"name": {"type": "string", "description": "Business or entity name"}, "state": {"type": "string", "description": "Two-letter state code (optional)"}}, "required": ["name"]},
                annotations={"readOnlyHint": True, "destructiveHint": False, "openWorldHint": False}),
-    types.Tool(name="sanctions_screen", description="Screen a person or entity against US sanctions and export lists: OFAC SDN and Consolidated, BIS Entity List, Denied Persons, Unverified and Military End User, State ITAR debarred and nonproliferation, plus the UK Sanctions List (aliases included, checked for updates every 6 hours). Use for KYC/AML compliance, vendor due diligence, or counterparty screening. Returns match score, SDN entry details, and sanctions program. $0.005/call or free tier.",
+    types.Tool(name="sanctions_screen", description="Screen a person or entity against US sanctions and export lists: OFAC SDN and Consolidated, BIS Entity List, Denied Persons, Unverified and Military End User, State ITAR debarred and nonproliferation, plus the UK Sanctions List (aliases included, checked for updates every 6 hours). Use for sanctions compliance, vendor due diligence, or counterparty screening. Returns match score, SDN entry details, and sanctions program. $0.005/call or free tier.",
                inputSchema={"type": "object", "properties": {"name": {"type": "string", "description": "Person or entity name to screen"}}, "required": ["name"]},
                annotations={"readOnlyHint": True, "destructiveHint": False, "openWorldHint": False}),
-    types.Tool(name="provider_search", description="Search 9.89M US healthcare providers from CMS NPPES by name, NPI, location, or specialty. Use for provider verification, credentialing, or finding doctors. Returns NPI, name, specialty, address, and phone. Local database, <50ms. $0.005/call or free tier.",
+    types.Tool(name="provider_search", description="Search 9.89M US healthcare providers from CMS NPPES by name, NPI, location, or specialty. Use for provider directory lookups and finding doctors. Returns NPI, name, specialty, address, and phone. Local database, <50ms. $0.005/call or free tier.",
                inputSchema={"type": "object", "properties": {"name": {"type": "string", "description": "Provider name"}, "npi": {"type": "string", "description": "NPI number"}, "state": {"type": "string", "description": "State code"}, "city": {"type": "string", "description": "City"}}},
                annotations={"readOnlyHint": True, "destructiveHint": False, "openWorldHint": False}),
     types.Tool(name="company_detail", description="Get SEC company details by CIK number from EDGAR. Use for company research or SEC filing lookups. Returns tickers, SIC code, addresses, and recent filings. $0.005/call or free tier.",
@@ -174,8 +174,8 @@ TOOLS = [
     types.Tool(name="compliance_screen", description="Screen a person or entity in one call against US sanctions and export lists from OFAC, BIS and State plus the UK Sanctions List (aliases included, checked for updates every 6 hours), OIG LEIE exclusions (OIG publishes monthly), SAM.gov exclusions and state Medicaid exclusion lists. Use for compliance pre-screening, vendor onboarding, or counterparty due diligence. Returns CLEAR/FLAGGED/INCOMPLETE status per source. Local databases, <200ms. $0.015/call or free tier.",
                inputSchema={"type": "object", "properties": {"name": {"type": "string", "description": "Person or entity name to screen"}}, "required": ["name"]},
                annotations={"readOnlyHint": True, "destructiveHint": False, "openWorldHint": False}),
-    types.Tool(name="broker_search", description="Search FINRA BrokerCheck for brokers and firms. Use for broker verification, disclosure checks, or due diligence. Returns CRD number, name, disclosures count, current firm, and disciplinary history. Live FINRA API. No charge (FINRA BrokerCheck data).",
-               inputSchema={"type": "object", "properties": {"name": {"type": "string", "description": "Broker, advisor, or firm name"}, "type": {"type": "string", "description": "individual or firm", "default": "individual"}}, "required": ["name"]},
+    types.Tool(name="broker_search", description="Search FINRA BrokerCheck for broker-dealer and investment adviser firms. Use for firm due diligence. Returns CRD number, name, disclosure counts and registration status. Individual brokers are not offered (use brokercheck.finra.org). Live FINRA API. No charge (FINRA BrokerCheck data).",
+               inputSchema={"type": "object", "properties": {"name": {"type": "string", "description": "Firm name"}}, "required": ["name"]},
                annotations={"readOnlyHint": True, "destructiveHint": False, "openWorldHint": False}),
     types.Tool(name="recall_search", description="Search FDA drug and device recalls via openFDA. Use for product safety checks or recall monitoring. drug and device enforcement actions with severity classification (Class I/II/III). $0.005/call or free tier.",
                inputSchema={"type": "object", "properties": {"query": {"type": "string", "description": "Company name or product keyword"}, "type": {"type": "string", "description": "drug or device", "default": "drug"}}, "required": ["query"]},
@@ -198,10 +198,10 @@ TOOLS = [
     types.Tool(name="chain_tx", description="Get transaction details by hash including sender, recipient, value, gas used, and status. Use for transaction verification or tracing. $0.003/call or free tier.",
                inputSchema={"type": "object", "properties": {"tx_hash": {"type": "string", "description": "Transaction hash"}, "chain": {"type": "string", "description": "base, ethereum, or arbitrum", "default": "base"}}, "required": ["tx_hash"]},
                annotations={"readOnlyHint": True, "destructiveHint": False, "openWorldHint": False}),
-    types.Tool(name="vendor_check", description="Run a full vendor compliance check in one call: US and UK sanctions and export lists (OFAC, BIS, State, UK) + OIG LEIE exclusions + state SOS business registration plus SAM.gov exclusions and state Medicaid exclusion lists. Use for vendor onboarding, KYC, or supply chain due diligence. Returns CLEAR/REVIEW/FLAGGED risk tier with per-source details. $0.03/call or free tier.",
+    types.Tool(name="vendor_check", description="Run a full vendor compliance check in one call: US and UK sanctions and export lists (OFAC, BIS, State, UK) + OIG LEIE exclusions + state SOS business registration plus SAM.gov exclusions and state Medicaid exclusion lists. Use for vendor onboarding and supply-chain due diligence of organizations. Returns CLEAR/REVIEW/FLAGGED risk tier with per-source details. $0.03/call or free tier.",
                inputSchema={"type": "object", "properties": {"name": {"type": "string", "description": "Vendor or entity name"}, "state": {"type": "string", "description": "Two-letter state code for SOS lookup (optional)"}}, "required": ["name"]},
                annotations={"readOnlyHint": True, "destructiveHint": False, "openWorldHint": False}),
-    types.Tool(name="provider_verify", description="Verify a healthcare provider and check exclusion status in one call: OIG LEIE, SAM.gov exclusions, state Medicaid exclusion lists and CMS revocations, by NPI and name. Use for provider credentialing or healthcare compliance. Returns provider details from NPPES (9.89M records) and a CLEAR/REVIEW/EXCLUDED/INCOMPLETE status with the date of each list. $0.02/call or free tier.",
+    types.Tool(name="provider_verify", description="Verify a healthcare provider and check exclusion status in one call: OIG LEIE, SAM.gov exclusions, state Medicaid exclusion lists and CMS revocations, by NPI and name. Use to check a provider organization before contracting with it. Returns provider details from NPPES (9.89M records) and a CLEAR/REVIEW/EXCLUDED/INCOMPLETE status with the date of each list. $0.02/call or free tier.",
                inputSchema={"type": "object", "properties": {"npi": {"type": "string", "description": "10-digit NPI number"}, "name": {"type": "string", "description": "Provider name (if NPI not known)"}, "state": {"type": "string", "description": "State code"}}},
                annotations={"readOnlyHint": True, "destructiveHint": False, "openWorldHint": False}),
 ]
@@ -239,7 +239,7 @@ DISPATCH = {
     "entity_search": lambda a: _call("/entity/search", {"name": a["name"], **({"state": a["state"]} if a.get("state") else {})}),
     "sanctions_screen": lambda a: _call("/sanctions/screen", {"name": a["name"]}),
     "compliance_screen": lambda a: _call("/compliance/screen", {"name": a["name"]}),
-    "broker_search": lambda a: _call("/broker/search", {"name": a["name"], "type": a.get("type", "individual")}),
+    "broker_search": lambda a: _call("/broker/search", {"name": a["name"], "type": "firm"}),
     "recall_search": lambda a: _call("/recall/search", {"query": a["query"], "type": a.get("type", "drug")}),
     "provider_search": lambda a: _call("/provider/search", {k: v for k, v in a.items() if v}),
     "company_detail": lambda a: _call(f"/company/{a['cik']}"),
@@ -255,7 +255,7 @@ DISPATCH = {
 }
 
 # Tools that can return information about a named person must declare the subject
-# (Mike, Dec 28, 2026; see /terms). A person needs a paid key, a non-FCRA purpose and
+# (Mike, Dec 27, 2026; see /terms). A person needs a paid key, a non-FCRA purpose and
 # the certification; the API enforces it. Employment screening is /employment, not MCP.
 SUBJECT_TOOLS = {"sanctions_screen", "compliance_screen", "broker_search", "vendor_check", "provider_verify"}
 SUBJECT_PROPS = {

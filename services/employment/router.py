@@ -65,14 +65,20 @@ ACCOUNT_CERTIFICATIONS = {
     "notices_received": (
         "We have received and read 'Notice to Users of Consumer Reports: Obligations of Users Under the FCRA' and "
         "'A Summary of Your Rights Under the Fair Credit Reporting Act'."),
+    "confidential_no_resale": (
+        "We will keep reports confidential, use them only within our organization for the certified purpose, and "
+        "not resell, share or pass them to anyone else, except to the person a report is about."),
     "not_maine_or_california": (
         "Our organization is not located in Maine or California, and we will not use this service for positions "
         "located in Maine or California."),
 }
 ORDER_CERTIFICATION = (
-    "For every person in this order we requested the report for an employment purpose, gave the required "
-    "stand-alone disclosure and hold the person's written authorization, and the position is not located in "
-    "Maine or California.")
+    "For every person in this order: we request the report only for an employment purpose; we gave the person "
+    "the required stand-alone written disclosure and hold their written authorization; before any adverse action "
+    "we will give them a copy of the report and the Summary of Rights, and after it the notice 15 U.S.C. 1681m "
+    "requires; we will not use the report in violation of equal employment opportunity law; we will keep it "
+    "confidential and not resell it; and the position is not located in Maine or California.")
+RECERTIFY_DAYS = 365
 
 
 def _cra_phone() -> str:
@@ -135,7 +141,11 @@ def _verify_employer(a: AccountRequest) -> tuple[str, dict]:
         problems.append("service not yet open (missing: " + ", ".join(missing) + ")")
     checks["problems"] = problems
     checks["checked_at"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
-    return ("active" if not problems else "pending"), checks
+    # 1681e(a) needs a reasonable effort to verify who the employer is. NPPES data is public, so these checks are
+    # evidence for Mike's review, not the verification itself: every account waits for a call-back to the phone
+    # number NPPES lists for the organization (or an email to its own domain) and a state business-registry check
+    # (ops/FCRA-RUNBOOK.md).
+    return "pending", checks
 
 
 @router.post("/employment/account", summary="Apply for an employment-screening account (FCRA)")
@@ -163,9 +173,10 @@ async def create_account(a: AccountRequest, request: Request):
     fields["state"] = st
     acct = fcra_store.create_account(kh, fields, status, verification, certs)
     return {"account_id": acct["id"], "status": acct["status"],
-            "message": ("Your account is active. " if status == "active" else
-                        "We received your application. We review it and reply by email, normally within two "
-                        "business days. ") +
+            "message": ("We received your application. Before any report is furnished we verify your organization: "
+                        "we call the phone number listed for it in the NPI registry (or email its own domain) and "
+                        "check its state business registration. We reply by email, normally within two business "
+                        "days. ") +
                        f"Read the Notice to Users ({NOTICE_TO_USERS}) and the Summary of Rights ({SUMMARY_OF_RIGHTS}).",
             "notice_to_users": NOTICE_TO_USERS, "summary_of_rights": SUMMARY_OF_RIGHTS}
 
@@ -178,6 +189,27 @@ async def account_status(request: Request):
     if not acct:
         return _err(404, "no_account", f"No employment-screening account for this key. Apply at {BASE}/employment.")
     return {k: acct[k] for k in ("id", "business_name", "status", "created_at", "decided_at")}
+
+
+class Recertify(BaseModel):
+    certifications: dict[str, bool]
+
+
+@router.post("/employment/account/recertify", summary="Renew your account certifications (required every year)")
+async def recertify(req: Recertify, request: Request):
+    from core.api_keys import key_hash
+    key = _key(request)
+    acct = fcra_store.get_account(key_hash(key)) if key else None
+    if not acct:
+        return _err(404, "no_account", "No employment-screening account for this key.")
+    missing = [k for k in ACCOUNT_CERTIFICATIONS if not req.certifications.get(k)]
+    if missing:
+        return _err(400, "certifications_required", "Every certification must be given.",
+                    missing=missing, certifications=ACCOUNT_CERTIFICATIONS)
+    certs = {k: {"text": ACCOUNT_CERTIFICATIONS[k], "given": True,
+                 "at": datetime.now(timezone.utc).isoformat(timespec="seconds")} for k in ACCOUNT_CERTIFICATIONS}
+    fcra_store.recertify(acct["key_hash"], certs)
+    return {"account_id": acct["id"], "certified": True}
 
 
 # ---------------------------------------------------------------- screening
@@ -202,14 +234,16 @@ class OrderRequest(BaseModel):
 def _report(c: Candidate, run_id: str, acct: dict, now: str) -> tuple[dict, dict]:
     from services.employment.matching import screen_person
     name = " ".join(filter(None, [c.first_name, c.middle_name, c.last_name]))
+    suppressed = fcra_store.suppressed_keys(c.dob)
     consumer = {"first_name": c.first_name, "middle_name": c.middle_name, "last_name": c.last_name,
                 "name": name, "dob": c.dob, "npi": c.npi, "license_number": c.license_number,
                 "license_state": c.license_state, "ref": c.ref}
     res = screen_person({"name": name, "dob": c.dob, "npi": c.npi, "license_number": c.license_number,
-                         "license_state": c.license_state})
-    report = {"report_id": None, "run_id": run_id, "report_date": now, "employer": acct["business_name"],
+                         "license_state": c.license_state}, suppressed)
+    report = {"report_id": fcra_store.new_report_id(), "run_id": run_id, "report_date": now, "employer": acct["business_name"],
               "person": {k: consumer[k] for k in ("name", "dob", "npi", "license_number", "license_state", "ref") if consumer[k]},
-              "result": res["result"], "confirmed_records": res["confirmed_records"]}
+              "result": res["result"], "confirmed_records": res["confirmed_records"],
+              "statements_of_dispute": fcra_store.statements_for(c.first_name, c.last_name, c.dob)}
     return consumer, report
 
 
@@ -226,8 +260,18 @@ async def order(req: OrderRequest, request: Request):
         return _err(403, "no_account", f"Apply for an employment-screening account first: {BASE}/employment")
     if acct["status"] != "active":
         return _err(403, "account_not_active", f"Your account is {acct['status']}.")
+    certified = datetime.fromisoformat(acct.get("certified_at") or acct["created_at"])
+    if (datetime.now(timezone.utc) - certified).days > RECERTIFY_DAYS:
+        return _err(403, "recertification_required",
+                    "Your certifications are more than a year old. Renew them: POST /employment/account/recertify.")
     if not req.certify_order:
         return _err(400, "certification_required", ORDER_CERTIFICATION)
+    from services.employment.matching import list_freshness
+    stale = await asyncio.get_event_loop().run_in_executor(None, list_freshness)
+    if stale:
+        return _err(503, "lists_not_current",
+                    "We can't issue reports right now because a list is not current: " + "; ".join(stale) +
+                    ". Nothing was charged. Try again later.")
     for p in req.people:
         try:
             d = date.fromisoformat(p.dob)
@@ -235,22 +279,39 @@ async def order(req: OrderRequest, request: Request):
                 raise ValueError
         except ValueError:
             return _err(400, "bad_dob", f"Give a full date of birth as YYYY-MM-DD for {p.first_name} {p.last_name}.")
+    from core.api_keys import refund_credits
     per = credits_for_price(get_pricing("entity_verify", "compliance"))
     needed = per * len(req.people)
-    okd, err = validate_and_debit(key, needed)
-    if not okd:
-        return _err(402, "payment_required", err, credits_needed=needed, buy_credits=f"{BASE}/billing/plans")
+    have = (get_key_info(key) or {}).get("credits_remaining") or 0
+    if have < needed:
+        return _err(402, "payment_required", f"This order needs {needed} credits; the key has {have}.",
+                    credits_needed=needed, buy_credits=f"{BASE}/billing/plans")
 
+    # Build every report first; charge; log all in one transaction; refund if anything fails after the charge.
     run_id = str(uuid.uuid4())
     now = datetime.now(timezone.utc).isoformat(timespec="seconds")
     loop = asyncio.get_event_loop()
-    pairs = await asyncio.gather(*(loop.run_in_executor(None, _report, c, run_id, acct, now) for c in req.people))
-    notes = coverage_notes()
+    try:
+        pairs = await asyncio.gather(*(loop.run_in_executor(None, _report, c, run_id, acct, now) for c in req.people))
+        notes = coverage_notes()
+    except Exception as e:
+        return _err(503, "screening_failed", f"Screening failed before any report was issued: {e}. Nothing was charged.")
+    for _, r in pairs:
+        r["coverage"] = notes
+    okd, err = validate_and_debit(key, needed)
+    if not okd:
+        return _err(402, "payment_required", err, credits_needed=needed, buy_credits=f"{BASE}/billing/plans")
+    try:
+        await loop.run_in_executor(None, fcra_store.log_reports, acct["id"], run_id, pairs)
+    except Exception as e:
+        refund_credits(key, needed)
+        return _err(503, "logging_failed", f"The reports could not be recorded, so none was issued: {e}. "
+                                           "Your credits were returned.")
     reports = []
-    for consumer, rep in pairs:
-        rep["coverage"] = notes
-        rep["report_id"] = fcra_store.log_report(acct["id"], run_id, consumer, rep, rep["result"])
-        reports.append(rep)
+    for _, r in pairs:
+        out_r = dict(r)
+        out_r["confirmed_records"] = [{k: v for k, v in x.items() if k != "record_key"} for x in r["confirmed_records"]]
+        reports.append(out_r)
     out = {"run_id": run_id, "report_date": now, "employer": acct["business_name"], "reports": reports,
            "credits_charged": needed, "consumer_reporting_agency": _cra_block(),
            "notice_to_users": NOTICE_TO_USERS, "summary_of_rights": SUMMARY_OF_RIGHTS}
@@ -315,6 +376,10 @@ def _pdf(out: dict) -> bytes:
         else:
             line("No record on the lists below could be confirmed as relating to this person with the identifiers "
                  "provided.", 9)
+        for st in r.get("statements_of_dispute") or []:
+            pdf.ln(1)
+            line("Statement of dispute from the person screened (15 U.S.C. 1681i):", 9, True)
+            line(st, 8, h=4)
         pdf.ln(2)
         line("How records are confirmed on each list", 10, True)
         for n in r["coverage"]:

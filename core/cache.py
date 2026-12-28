@@ -17,14 +17,21 @@ def get_cache(service: str, endpoint: str, ttl: int, maxsize: int = DEFAULT_MAXS
     return _caches[service][endpoint]
 
 
+def _scoped(key: str) -> str:
+    """Results filtered by the declared subject (core/screen_context) must never be served to another subject."""
+    from core.screen_context import subject
+    s = subject()
+    return f"{key}|subject={s}" if s else key
+
+
 def cached_get(service: str, endpoint: str, ttl: int, key: str) -> Any | None:
     cache = get_cache(service, endpoint, ttl)
-    return cache.get(key)
+    return cache.get(_scoped(key))
 
 
 def cached_set(service: str, endpoint: str, ttl: int, key: str, value: Any) -> None:
     cache = get_cache(service, endpoint, ttl)
-    cache[key] = value
+    cache[_scoped(key)] = value
 
 
 def cache_stats() -> dict:

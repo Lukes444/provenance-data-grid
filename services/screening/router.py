@@ -156,6 +156,8 @@ def _pdf(record: dict) -> bytes:
     pdf.set_font("Helvetica", "", 8)
     pdf.multi_cell(0, 4, _latin1(METHOD), new_x="LMARGIN", new_y="NEXT")
     pdf.ln(1)
+    pdf.multi_cell(0, 4, _latin1(record["subject_filter"]), new_x="LMARGIN", new_y="NEXT")
+    pdf.ln(1)
     pdf.multi_cell(0, 4, _latin1(record["certification"]), new_x="LMARGIN", new_y="NEXT")
     pdf.ln(1)
     pdf.multi_cell(0, 4, _latin1(NOT_A_CERTIFICATION), new_x="LMARGIN", new_y="NEXT")
@@ -213,6 +215,8 @@ async def screen_batch(req: BatchRequest, request: Request):
             "error": "payment_required" if "credits" in err.lower() else "invalid_key", "message": err,
             "credits_needed": needed, "buy_credits": "https://pdg.neprovenance.com/billing/plans"})
 
+    from core.screen_context import SUBJECT, ORG_NOTE, PERSON_NOTE
+    SUBJECT.set(req.subject)  # enforced inside the matchers (worker threads inherit it)
     loop = asyncio.get_event_loop()
     results = await asyncio.gather(*(loop.run_in_executor(None, _screen_one, p) for p in req.people))
     record = {
@@ -220,6 +224,7 @@ async def screen_batch(req: BatchRequest, request: Request):
         "run_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "lists_screened": _lists_screened(),
         "subject": req.subject,
+        "subject_filter": ORG_NOTE if req.subject == "organization" else PERSON_NOTE,
         "purpose": PURPOSES[req.purpose],
         "certification": CERTIFICATION,
         "results": results,
@@ -232,7 +237,7 @@ async def screen_batch(req: BatchRequest, request: Request):
         "disclaimer": NOT_A_CERTIFICATION,
     }
     info = get_key_info(key) or {}
-    headers = {"X-Credits-Charged": str(needed)}
+    headers = {"X-Credits-Charged": str(needed), "X-Screen-Subject": req.subject, "X-Screen-Purpose": req.purpose}
     if info.get("credits_remaining") is not None:
         headers["X-Credits-Remaining"] = str(info["credits_remaining"])
     if req.format.lower() == "pdf":

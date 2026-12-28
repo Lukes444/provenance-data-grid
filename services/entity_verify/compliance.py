@@ -17,6 +17,7 @@ def _ofac_check(name: str) -> dict:
         from services.entity_verify.ofac_local import screen_name
         result = screen_name(name, limit=5)
         return {
+            **({"subject_filter": result["subject_filter"]} if result.get("subject_filter") else {}),
             "source": "US sanctions and export lists (OFAC, BIS, State)",
             "entries_checked": result.get("entries_screened"),
             "list_as_of": result.get("list_as_of"),
@@ -34,7 +35,11 @@ def _leie_check(name: str, npi: str | None = None) -> dict:
     try:
         from services.entity_verify.leie_local import screen_name
         result = screen_name(name, limit=5, npi=npi)
+        if result.get("status") == "NOT_CHECKED":
+            return {"source": "OIG LEIE", "status": "NOT_CHECKED", "match_count": 0, "matches": [],
+                    "note": result.get("subject_filter")}
         return {
+            **({"subject_filter": result["subject_filter"]} if result.get("subject_filter") else {}),
             "source": "OIG LEIE",
             "entries_checked": result.get("total_leie_entries", 0),
             "list_as_of": result.get("list_as_of"),
@@ -62,6 +67,9 @@ def _exclusions_db_checks(name: str, npi: str | None = None) -> tuple[dict, dict
         logger.error(f"exclusions db check failed: {e}")
         err = {"status": "ERROR", "error": str(e), "matches": []}
         return dict(err, source="SAM.gov"), dict(err, source="State Medicaid and CMS lists")
+    if res.get("status") == "NOT_CHECKED":
+        nc = {"status": "NOT_CHECKED", "match_count": 0, "matches": [], "note": res.get("subject_filter")}
+        return dict(nc, source="SAM.gov"), dict(nc, source="State Medicaid and CMS lists")
     srcs = res.get("sources", [])
     sam_src = [s for s in srcs if s["source"] == "sam"]
     other_src = [s for s in srcs if s["source"] != "sam"]
@@ -99,7 +107,7 @@ async def run_compliance_screen(name: str) -> dict:
     checks = [ofac, leie, sam, other]
     flagged_sources = [c["source"] for c in checks if c.get("status") == "FLAGGED"]
     error_sources = [c["source"] for c in checks if c.get("status") == "ERROR"]
-    unavailable_sources = [c["source"] for c in checks if c.get("status") == "UNAVAILABLE"]
+    unavailable_sources = [c["source"] for c in checks if c.get("status") in ("UNAVAILABLE", "NOT_CHECKED")]
 
     if flagged_sources:
         overall = "FLAGGED"
@@ -109,8 +117,13 @@ async def run_compliance_screen(name: str) -> dict:
         summary = f"Some checks failed: {', '.join(error_sources)}. Clear on completed checks."
         if unavailable_sources:
             summary += f" Not checked: {', '.join(unavailable_sources)}."
+    elif any(c.get("status") == "NOT_CHECKED" for c in checks):
+        checked = [c["source"] for c in checks if c.get("status") not in ("ERROR", "UNAVAILABLE", "NOT_CHECKED")]
+        overall = "LIMITED"
+        summary = (f"No matches in: {', '.join(checked)}. Not checked for an individual outside the employment "
+                   f"screening service: {', '.join(unavailable_sources)}.")
     else:
-        available_checks = [c for c in checks if c.get("status") not in ("ERROR", "UNAVAILABLE")]
+        available_checks = [c for c in checks if c.get("status") not in ("ERROR", "UNAVAILABLE", "NOT_CHECKED")]
         overall = "CLEAR"
         summary = (f"No matches found in {len(available_checks)} screening database(s): "
                    f"{', '.join(c['source'] for c in available_checks)}.")
@@ -125,6 +138,9 @@ async def run_compliance_screen(name: str) -> dict:
         "summary": summary,
         "total_matches": total_matches,
         "sources_not_checked": unavailable_sources,
+        **({"subject_filter": next(c.get("subject_filter") or c.get("note") for c in checks
+                                   if c.get("subject_filter") or (c.get("status") == "NOT_CHECKED" and c.get("note")))}
+           if any(c.get("subject_filter") or (c.get("status") == "NOT_CHECKED" and c.get("note")) for c in checks) else {}),
         "checks": {
             "ofac": ofac,
             "leie": leie,

@@ -16,7 +16,7 @@ import sqlite3
 from datetime import datetime, timezone
 from pathlib import Path
 
-from core.name_match import POTENTIAL_MATCH, WEAK_MATCH, score, tokens, is_exact, _sim
+from core.name_match import POTENTIAL_MATCH, WEAK_MATCH, score, tokens, is_exact, _sim, looks_like_organization
 
 DB_PATH = Path(os.environ.get("PDG_EXCLUSIONS_DB",
                               Path(__file__).resolve().parent.parent / "data" / "exclusions.db"))
@@ -125,6 +125,13 @@ def screen(name: str, npi: str | None = None, limit: int = 10) -> dict:
     srcs = sources()
     out = {"query": name, "npi": npi, "sources": srcs, "match_threshold": POTENTIAL_MATCH,
            "match_count": 0, "matches": [], "weak_match_count": 0, "weak_matches": []}
+    from core.screen_context import subject, ORG_NOTE, PERSON_NOTE
+    subj = subject()
+    if subj == "person":
+        out.update(status="NOT_CHECKED", subject_filter=PERSON_NOTE)
+        return out
+    if subj == "organization":
+        out["subject_filter"] = ORG_NOTE
     conn = _ro()
     if conn is None or not srcs:
         out["status"] = "UNAVAILABLE"
@@ -146,7 +153,7 @@ def screen(name: str, npi: str | None = None, limit: int = 10) -> dict:
             out["status"] = "CLEAR"
             return out
         cols = ("id", "source", "ext_id", "name", "business", "npi", "license", "state",
-                "excl_type", "excl_date", "reinstated_date", "detail")
+                "excl_type", "excl_date", "reinstated_date", "detail", "first", "last")
         found = []
         id_list = list(ids)
         for i in range(0, len(id_list), 900):
@@ -159,6 +166,8 @@ def screen(name: str, npi: str | None = None, limit: int = 10) -> dict:
     names = {s["source"]: s for s in srcs}
     strong, weak, info = [], [], []
     for e in found:
+        if subj == "organization" and (e["first"] or e["last"] or not (e["business"] or looks_like_organization(e["name"]))):
+            continue  # a record for an individual, or one that can't be told apart from one
         npi_hit = bool(npi) and e["npi"] == npi
         sc = max(score(q, e["name"]), score(q, e["business"] or "")) if q else 0.0
         if not npi_hit and sc < WEAK_MATCH:

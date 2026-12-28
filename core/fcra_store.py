@@ -31,11 +31,19 @@ CREATE TABLE IF NOT EXISTS accounts (
   id TEXT PRIMARY KEY, key_hash TEXT UNIQUE NOT NULL, business_name TEXT NOT NULL, org_npi TEXT,
   address TEXT, city TEXT, state TEXT, zip TEXT, contact_name TEXT, contact_email TEXT, phone TEXT,
   status TEXT NOT NULL, verification TEXT, certifications TEXT, created_at TEXT NOT NULL,
-  decided_at TEXT, decided_by TEXT, notes TEXT);
+  decided_at TEXT, decided_by TEXT, notes TEXT, certified_at TEXT);
 CREATE TABLE IF NOT EXISTS reports (
   id TEXT PRIMARY KEY, account_id TEXT NOT NULL, run_id TEXT NOT NULL, created_at TEXT NOT NULL,
-  lookup TEXT NOT NULL, consumer_enc BLOB NOT NULL, report_enc BLOB NOT NULL, result TEXT NOT NULL);
+  lookup TEXT NOT NULL, dob_lookup TEXT NOT NULL, consumer_enc BLOB NOT NULL, report_enc BLOB NOT NULL,
+  result TEXT NOT NULL);
 CREATE INDEX IF NOT EXISTS reports_lookup ON reports(lookup);
+CREATE INDEX IF NOT EXISTS reports_dob ON reports(dob_lookup);
+CREATE TABLE IF NOT EXISTS suppressions (
+  id TEXT PRIMARY KEY, dob_lookup TEXT NOT NULL, record_key TEXT NOT NULL, created_at TEXT NOT NULL, enc BLOB NOT NULL);
+CREATE INDEX IF NOT EXISTS supp_dob ON suppressions(dob_lookup);
+CREATE TABLE IF NOT EXISTS statements (
+  id TEXT PRIMARY KEY, dob_lookup TEXT NOT NULL, created_at TEXT NOT NULL, enc BLOB NOT NULL);
+CREATE INDEX IF NOT EXISTS stmt_dob ON statements(dob_lookup);
 CREATE INDEX IF NOT EXISTS reports_created ON reports(created_at);
 CREATE TABLE IF NOT EXISTS requests (
   id TEXT PRIMARY KEY, kind TEXT NOT NULL, received_at TEXT NOT NULL, due_at TEXT NOT NULL,
@@ -56,8 +64,11 @@ def _fernet():
 
 
 def configured() -> tuple[bool, list[str]]:
-    """The service opens only when the encryption key and the CRA's phone number are set."""
+    """The service opens only when the encryption key and the CRA's phone number are set and FCRA_SERVICE_OPEN=1
+    (turned on only after Quality and Risk passes the build; ops/FCRA-RUNBOOK.md)."""
     missing = [k for k in ("FCRA_DATA_KEY", "CRA_PHONE") if not os.environ.get(k)]
+    if os.environ.get("FCRA_SERVICE_OPEN") != "1":
+        missing.append("FCRA_SERVICE_OPEN=1")
     return (not missing, missing)
 
 
@@ -76,13 +87,30 @@ def _dec(blob) -> dict:
     return json.loads(_fernet().decrypt(blob).decode())
 
 
-def lookup_key(last_name: str, dob: str) -> str:
-    """A keyed hash of surname + DOB, so a consumer's reports can be found without decrypting all rows."""
+def _hmac(msg: str) -> str:
     import hashlib
     import hmac
-    secret = os.environ.get("FCRA_DATA_KEY", "").encode()
-    msg = f"{(last_name or '').strip().upper()}|{(dob or '').strip()}".encode()
-    return hmac.new(secret, msg, hashlib.sha256).hexdigest()
+    return hmac.new(os.environ.get("FCRA_DATA_KEY", "").encode(), msg.encode(), hashlib.sha256).hexdigest()
+
+
+def lookup_key(last_name: str, dob: str) -> str:
+    """A keyed hash of surname + DOB, so a consumer's reports can be found without decrypting all rows."""
+    return _hmac(f"{(last_name or '').strip().upper()}|{(dob or '').strip()}")
+
+
+def dob_key(dob: str) -> str:
+    """A keyed hash of the DOB alone: finds every report on a DOB, then names are compared after decryption
+    (a misspelled or changed surname must not hide a report from a file disclosure)."""
+    return _hmac(f"DOB|{(dob or '').strip()}")
+
+
+def _names_agree(a: dict, first: str, last: str) -> bool:
+    from core.name_match import score
+    want = f"{first or ''} {last or ''}".strip()
+    have = f"{a.get('first_name') or ''} {a.get('last_name') or ''}".strip()
+    return (not first and not last) or score(want, have) >= 0.8 or \
+        (last and (a.get("last_name") or "").strip().upper() == last.strip().upper()) or \
+        (first and (a.get("first_name") or "").strip().upper() == first.strip().upper())
 
 
 # --- accounts ---
@@ -109,6 +137,7 @@ def create_account(key_hash: str, fields: dict, status: str, verification: dict,
                    fields.get("contact_email"), fields.get("phone"), status, json.dumps(verification),
                    json.dumps(certifications), _now(),
                    _now() if status != "pending" else None, "automatic" if status != "pending" else None))
+        c.execute("UPDATE accounts SET certified_at = ? WHERE id = ?", (_now(), aid))
         c.commit()
     finally:
         c.close()
@@ -121,6 +150,17 @@ def list_accounts(status: str | None = None) -> list[dict]:
         c.row_factory = sqlite3.Row
         q = "SELECT * FROM accounts" + (" WHERE status = ?" if status else "") + " ORDER BY created_at"
         return [dict(r) for r in c.execute(q, (status,) if status else ())]
+    finally:
+        c.close()
+
+
+def recertify(key_hash: str, certifications: dict) -> bool:
+    c = _conn()
+    try:
+        cur = c.execute("UPDATE accounts SET certifications = ?, certified_at = ? WHERE key_hash = ?",
+                        (json.dumps(certifications), _now(), key_hash))
+        c.commit()
+        return cur.rowcount == 1
     finally:
         c.close()
 
@@ -138,33 +178,109 @@ def set_account_status(account_id: str, status: str, by: str, notes: str = "") -
 
 # --- reports ---
 
-def log_report(account_id: str, run_id: str, consumer: dict, report: dict, result: str) -> str:
+def new_report_id() -> str:
+    return "rpt_" + uuid.uuid4().hex[:12]
+
+
+def log_reports(account_id: str, run_id: str, items: list[tuple[dict, dict]]) -> None:
+    """Log every report of one order in a single transaction: all of them, or none (then no report is delivered)."""
     c = _conn()
     try:
-        rid = "rpt_" + uuid.uuid4().hex[:12]
-        c.execute("INSERT INTO reports VALUES (?,?,?,?,?,?,?,?)",
-                  (rid, account_id, run_id, _now(), lookup_key(consumer.get("last_name", ""), consumer.get("dob", "")),
-                   _enc(consumer), _enc(report), result))
+        now = _now()
+        c.execute("BEGIN")
+        for consumer, report in items:
+            c.execute("INSERT INTO reports (id, account_id, run_id, created_at, lookup, dob_lookup, consumer_enc, "
+                      "report_enc, result) VALUES (?,?,?,?,?,?,?,?,?)",
+                      (report["report_id"], account_id, run_id, now,
+                       lookup_key(consumer.get("last_name", ""), consumer.get("dob", "")), dob_key(consumer.get("dob", "")),
+                       _enc(consumer), _enc(report), report["result"]))
         c.commit()
-        return rid
+    except Exception:
+        c.rollback()
+        raise
     finally:
         c.close()
 
 
-def find_reports(last_name: str, dob: str) -> list[dict]:
-    """Every report on a consumer (by surname and DOB), decrypted, newest first, with the employer that got it."""
+def find_reports(last_name: str, dob: str, first_name: str = "") -> list[dict]:
+    """Every report on a consumer, decrypted, newest first, with the employer that got it. Found by DOB, then
+    kept if the first or last name agrees, so a misspelled or changed surname doesn't hide a report."""
     c = _conn()
     try:
         c.row_factory = sqlite3.Row
         rows = c.execute("SELECT r.*, a.business_name, a.address, a.city, a.state, a.zip, a.phone AS acct_phone "
-                         "FROM reports r JOIN accounts a ON a.id = r.account_id WHERE r.lookup = ? "
-                         "ORDER BY r.created_at DESC", (lookup_key(last_name, dob),)).fetchall()
+                         "FROM reports r JOIN accounts a ON a.id = r.account_id WHERE r.dob_lookup = ? "
+                         "ORDER BY r.created_at DESC", (dob_key(dob),)).fetchall()
         out = []
         for r in rows:
             d = dict(r)
             d["consumer"] = _dec(d.pop("consumer_enc"))
             d["report"] = _dec(d.pop("report_enc"))
-            out.append(d)
+            if _names_agree(d["consumer"], first_name, last_name):
+                out.append(d)
+        return out
+    finally:
+        c.close()
+
+
+def get_report(report_id: str) -> dict | None:
+    c = _conn()
+    try:
+        c.row_factory = sqlite3.Row
+        r = c.execute("SELECT * FROM reports WHERE id = ?", (report_id,)).fetchone()
+        if not r:
+            return None
+        d = dict(r)
+        d["consumer"] = _dec(d.pop("consumer_enc"))
+        d["report"] = _dec(d.pop("report_enc"))
+        return d
+    finally:
+        c.close()
+
+
+# --- disputes: suppressions (1681i(a)(5)) and statements of dispute (1681i(b)-(c)) ---
+
+def add_suppression(dob: str, record_key: str, reason: str) -> str:
+    """A record deleted after a dispute is never reported again for this person (keyed by DOB + record)."""
+    c = _conn()
+    try:
+        sid = "sup_" + uuid.uuid4().hex[:10]
+        c.execute("INSERT INTO suppressions VALUES (?,?,?,?,?)",
+                  (sid, dob_key(dob), record_key, _now(), _enc({"reason": reason, "record_key": record_key})))
+        c.commit()
+        return sid
+    finally:
+        c.close()
+
+
+def suppressed_keys(dob: str) -> set[str]:
+    c = _conn()
+    try:
+        return {r[0] for r in c.execute("SELECT record_key FROM suppressions WHERE dob_lookup = ?", (dob_key(dob),))}
+    finally:
+        c.close()
+
+
+def add_statement(first_name: str, last_name: str, dob: str, text: str) -> str:
+    c = _conn()
+    try:
+        sid = "stm_" + uuid.uuid4().hex[:10]
+        c.execute("INSERT INTO statements VALUES (?,?,?,?)",
+                  (sid, dob_key(dob), _now(), _enc({"first_name": first_name, "last_name": last_name, "text": text[:2000]})))
+        c.commit()
+        return sid
+    finally:
+        c.close()
+
+
+def statements_for(first_name: str, last_name: str, dob: str) -> list[str]:
+    c = _conn()
+    try:
+        out = []
+        for (blob,) in c.execute("SELECT enc FROM statements WHERE dob_lookup = ? ORDER BY created_at", (dob_key(dob),)):
+            d = _dec(blob)
+            if _names_agree(d, first_name, last_name):
+                out.append(d["text"])
         return out
     finally:
         c.close()
