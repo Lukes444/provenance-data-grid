@@ -104,6 +104,20 @@ def dob_key(dob: str) -> str:
     return _hmac(f"DOB|{(dob or '').strip()}")
 
 
+def record_hash(record_key: str) -> str:
+    """Suppressions store only a keyed hash of the list record's key (the key itself contains a name and DOB)."""
+    return _hmac(f"REC|{record_key}")
+
+
+def _same_person_name(a: dict, first: str, last: str) -> bool:
+    """Strict: both names equal, or the full names score >= 0.86. Used where a wrong match would put one person's
+    information on another's report (suppressions, statements of dispute)."""
+    from core.name_match import score
+    f1, l1 = (a.get("first_name") or "").strip().upper(), (a.get("last_name") or "").strip().upper()
+    f2, l2 = (first or "").strip().upper(), (last or "").strip().upper()
+    return bool(f1 and l1 and f1 == f2 and l1 == l2) or score(f"{f1} {l1}", f"{f2} {l2}") >= 0.86
+
+
 def _names_agree(a: dict, first: str, last: str) -> bool:
     from core.name_match import score
     want = f"{first or ''} {last or ''}".strip()
@@ -240,23 +254,38 @@ def get_report(report_id: str) -> dict | None:
 
 # --- disputes: suppressions (1681i(a)(5)) and statements of dispute (1681i(b)-(c)) ---
 
-def add_suppression(dob: str, record_key: str, reason: str) -> str:
-    """A record deleted after a dispute is never reported again for this person (keyed by DOB + record)."""
+def add_suppression(first_name: str, last_name: str, dob: str, record_key: str, reason: str) -> str:
+    """A record deleted after a dispute is never reported again for this person (DOB + both names + record)."""
     c = _conn()
     try:
         sid = "sup_" + uuid.uuid4().hex[:10]
         c.execute("INSERT INTO suppressions VALUES (?,?,?,?,?)",
-                  (sid, dob_key(dob), record_key, _now(), _enc({"reason": reason, "record_key": record_key})))
+                  (sid, dob_key(dob), record_hash(record_key), _now(),
+                   _enc({"first_name": first_name, "last_name": last_name, "reason": reason, "record_key": record_key})))
         c.commit()
         return sid
     finally:
         c.close()
 
 
-def suppressed_keys(dob: str) -> set[str]:
+def suppressed_keys(first_name: str, last_name: str, dob: str) -> set[str]:
+    """Record hashes suppressed for this person: same DOB and the same name (strict)."""
     c = _conn()
     try:
-        return {r[0] for r in c.execute("SELECT record_key FROM suppressions WHERE dob_lookup = ?", (dob_key(dob),))}
+        out = set()
+        for h, blob in c.execute("SELECT record_key, enc FROM suppressions WHERE dob_lookup = ?", (dob_key(dob),)):
+            if _same_person_name(_dec(blob), first_name, last_name):
+                out.add(h)
+        return out
+    finally:
+        c.close()
+
+
+def list_suppressions() -> list[dict]:
+    c = _conn()
+    try:
+        return [dict(_dec(blob), id=i, created_at=t) for i, t, blob in
+                c.execute("SELECT id, created_at, enc FROM suppressions ORDER BY created_at")]
     finally:
         c.close()
 
@@ -279,7 +308,7 @@ def statements_for(first_name: str, last_name: str, dob: str) -> list[str]:
         out = []
         for (blob,) in c.execute("SELECT enc FROM statements WHERE dob_lookup = ? ORDER BY created_at", (dob_key(dob),)):
             d = _dec(blob)
-            if _names_agree(d, first_name, last_name):
+            if _same_person_name(d, first_name, last_name):
                 out.append(d["text"])
         return out
     finally:

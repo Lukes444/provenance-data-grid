@@ -39,6 +39,7 @@ Every application waits as `pending`. List them with `fcra_admin.py accounts pen
 
 ## 3. File disclosure (15 U.S.C. 1681g)
 1. **Find every report:** `fcra_admin.py find LASTNAME DOB FIRSTNAME`. It searches by date of birth and compares names, so a changed surname still shows. It lists each report with its date, the employer's name and address, and the result.
+   The search is deliberately broad. **Check that each listed report is really this person** (name and the other identifiers on the report) before sending it, and leave out any that isn't.
 2. **Run a fresh screen as of today,** because the file includes what we would report now. A fleet session can call `services.employment.matching.screen_person` with their identifiers.
 3. **Send free of charge:**
    - all information in their file;
@@ -56,7 +57,7 @@ Every application waits as `pending`. List them with `fcra_admin.py accounts pen
    - OFAC: sanctionssearch.ofac.treas.gov.
 
    `fcra_admin.py report REPORT_ID` shows each record with its `record_key`.
-3. **Delete what doesn't hold up:** if the record is not on the current list, an identifier doesn't agree, or it can't be verified, delete it so it is never reported again for this person: `fcra_admin.py suppress DOB RECORD_KEY "dispute REQ_ID: not on current list"` (1681i(a)(5)(A), (C)). Later screens skip it.
+3. **Delete what doesn't hold up:** if the record is not on the current list, an identifier doesn't agree, or it can't be verified, delete it so it is never reported again for this person: `fcra_admin.py suppress FIRST LAST DOB RECORD_KEY "dispute REQ_ID: not on current list"` (1681i(a)(5)(A), (C)). Later screens skip it.
 4. **Reinsertion:** if a deleted record is ever reinstated as verified, tell the person in writing within 5 business days (1681i(a)(5)(B)).
 5. **Send the result** in writing within the due date (1681i(a)(6)):
    - the outcome;
@@ -70,12 +71,11 @@ Every application waits as `pending`. List them with `fcra_admin.py accounts pen
 
 ## 5. Strict procedures and accuracy (1681e(b), 1681k)
 - **Matching:** a record is reported only when it is confirmed by name plus date of birth, NPI, or license number and state, with no conflicting identifier. Name-only hits are never reported.
-- **Current lists:** every list is the latest official version, replaced whole. Orders are refused (HTTP 503, nothing charged) when:
-  - OFAC or LEIE hasn't been checked against its source in 2 days;
-  - the LEIE file is over 45 days old;
-  - any state, SAM or CMS list hasn't refreshed in 3 days.
-
-  Fix the refresh, don't bypass it.
+- **Current lists:** every list is the latest official version, replaced whole.
+  - Orders are refused (HTTP 503, nothing charged) when OFAC or LEIE hasn't been checked against its source in 2 days, the LEIE file is over 45 days old, or the exclusions database is missing.
+  - A state, SAM or CMS list that hasn't refreshed in 3 days is left out of the screen, and each report names it as NOT CHECKED. The service stays open.
+  - Fix the refresh, don't bypass it. The SAM.gov key expires around Feb 18, 2027: renew it, or SAM.gov drops out of reports.
+- **Ended records:** a record with a published end, expiry or reinstatement date in the past is never reported.
 
 ## 6. Housekeeping
 - Reports older than 5 years are deleted by cron on the 1st of each month: `fcra_admin.py purge`. The line is in the ubuntu crontab on OVH.

@@ -1,6 +1,7 @@
 """Entity verification service: US business lookups, federal data. (Property data disabled Dec 21, 2026.)"""
 
 from fastapi import Depends, APIRouter, HTTPException, Query
+from fastapi.responses import JSONResponse
 
 from core.config import get_cache_ttl
 from core.cache import cached_get, cached_set
@@ -640,6 +641,16 @@ async def workflow_provider_verify(
         return fleet_response(result, source="workflow_multi", endpoint="/workflow/provider-verify")
 
     provider = providers[0]
+    from core.screen_context import subject as _subject_now
+    if _subject_now() == "organization" and provider.get("entity_type") == "individual":
+        # An individual's NPI can't be checked as an organization: the organization filter would remove their
+        # listings and the result would read CLEAR. Say so instead.
+        return JSONResponse(status_code=400, content={
+            "error": "npi_is_an_individual",
+            "message": ("This NPI belongs to an individual provider. Use subject=person (a paid API key, "
+                        "purpose sanctions_export_compliance or research: sanctions lists only), or, to screen a "
+                        "person you employ or engage, the employment screening service: "
+                        "https://pdg.neprovenance.com/employment")})
     provider_name = f"{provider.get('first_name', '')} {provider.get('last_name', '')}".strip()
     if not provider_name:
         provider_name = provider.get("organization_name", name or "")

@@ -23,6 +23,7 @@ design follows docs/research/2026-12-27-fcra-analysis.md:
 
 import asyncio
 import io
+import logging
 import os
 import re
 import uuid
@@ -36,6 +37,7 @@ from core import fcra_store
 from core.config import credits_for_price, get_pricing
 
 router = APIRouter(tags=["employment"])
+logger = logging.getLogger("fleet.employment")
 
 CRA_NAME = "New England Provenance LLC (Provenance Data Grid)"
 CRA_ADDRESS = "428 Lafayette Rd., Suite 101, Hampton, NH 03842"
@@ -231,15 +233,15 @@ class OrderRequest(BaseModel):
     format: str = Field("pdf", description="pdf or json")
 
 
-def _report(c: Candidate, run_id: str, acct: dict, now: str) -> tuple[dict, dict]:
+def _report(c: Candidate, run_id: str, acct: dict, now: str, stale: set[str]) -> tuple[dict, dict]:
     from services.employment.matching import screen_person
     name = " ".join(filter(None, [c.first_name, c.middle_name, c.last_name]))
-    suppressed = fcra_store.suppressed_keys(c.dob)
+    suppressed = fcra_store.suppressed_keys(c.first_name, c.last_name, c.dob)
     consumer = {"first_name": c.first_name, "middle_name": c.middle_name, "last_name": c.last_name,
                 "name": name, "dob": c.dob, "npi": c.npi, "license_number": c.license_number,
                 "license_state": c.license_state, "ref": c.ref}
     res = screen_person({"name": name, "dob": c.dob, "npi": c.npi, "license_number": c.license_number,
-                         "license_state": c.license_state}, suppressed)
+                         "license_state": c.license_state}, suppressed, stale)
     report = {"report_id": fcra_store.new_report_id(), "run_id": run_id, "report_date": now, "employer": acct["business_name"],
               "person": {k: consumer[k] for k in ("name", "dob", "npi", "license_number", "license_state", "ref") if consumer[k]},
               "result": res["result"], "confirmed_records": res["confirmed_records"],
@@ -267,10 +269,10 @@ async def order(req: OrderRequest, request: Request):
     if not req.certify_order:
         return _err(400, "certification_required", ORDER_CERTIFICATION)
     from services.employment.matching import list_freshness
-    stale = await asyncio.get_event_loop().run_in_executor(None, list_freshness)
-    if stale:
+    blocking, stale = await asyncio.get_event_loop().run_in_executor(None, list_freshness)
+    if blocking:
         return _err(503, "lists_not_current",
-                    "We can't issue reports right now because a list is not current: " + "; ".join(stale) +
+                    "We can't issue reports right now because a list is not current: " + "; ".join(blocking) +
                     ". Nothing was charged. Try again later.")
     for p in req.people:
         try:
@@ -292,10 +294,13 @@ async def order(req: OrderRequest, request: Request):
     now = datetime.now(timezone.utc).isoformat(timespec="seconds")
     loop = asyncio.get_event_loop()
     try:
-        pairs = await asyncio.gather(*(loop.run_in_executor(None, _report, c, run_id, acct, now) for c in req.people))
-        notes = coverage_notes()
-    except Exception as e:
-        return _err(503, "screening_failed", f"Screening failed before any report was issued: {e}. Nothing was charged.")
+        pairs = await asyncio.gather(*(loop.run_in_executor(None, _report, c, run_id, acct, now, stale)
+                                       for c in req.people))
+        notes = coverage_notes(stale)
+    except Exception:
+        logger.exception("employment screening failed (run %s)", run_id)
+        return _err(503, "screening_failed", "Screening failed before any report was issued. Nothing was charged. "
+                                             "Try again later or write to support@neprovenance.com.")
     for _, r in pairs:
         r["coverage"] = notes
     okd, err = validate_and_debit(key, needed)
@@ -303,9 +308,10 @@ async def order(req: OrderRequest, request: Request):
         return _err(402, "payment_required", err, credits_needed=needed, buy_credits=f"{BASE}/billing/plans")
     try:
         await loop.run_in_executor(None, fcra_store.log_reports, acct["id"], run_id, pairs)
-    except Exception as e:
+    except Exception:
+        logger.exception("employment report logging failed (run %s)", run_id)
         refund_credits(key, needed)
-        return _err(503, "logging_failed", f"The reports could not be recorded, so none was issued: {e}. "
+        return _err(503, "logging_failed", "The reports could not be recorded, so none was issued. "
                                            "Your credits were returned.")
     reports = []
     for _, r in pairs:
@@ -319,8 +325,15 @@ async def order(req: OrderRequest, request: Request):
     headers = {"X-Credits-Charged": str(needed), "X-Credits-Remaining": str(info.get("credits_remaining", ""))}
     if req.format.lower() == "json":
         return JSONResponse(content=out, headers=headers)
+    try:
+        pdf = _pdf(out)
+    except Exception:
+        # The reports are logged and charged: deliver them as JSON rather than lose them.
+        logger.exception("employment PDF failed (run %s); returning JSON", run_id)
+        return JSONResponse(content=dict(out, note="The PDF could not be built; these are the same reports."),
+                            headers=headers)
     headers["Content-Disposition"] = f'attachment; filename="pdg-employment-reports-{now[:10]}-{run_id[:8]}.pdf"'
-    return Response(content=_pdf(out), media_type="application/pdf", headers=headers)
+    return Response(content=pdf, media_type="application/pdf", headers=headers)
 
 
 def _cra_block() -> dict:

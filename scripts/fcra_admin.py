@@ -2,12 +2,13 @@
 """Admin for the FCRA employment-screening service (run on OVH from /main/fleet).
 
     .venv/bin/python scripts/fcra_admin.py accounts [pending|active|suspended|rejected]
-    .venv/bin/python scripts/fcra_admin.py approve ACCOUNT_ID "why"
+    .venv/bin/python scripts/fcra_admin.py approve ACCOUNT_ID "how verified"     # a note is required
     .venv/bin/python scripts/fcra_admin.py reject ACCOUNT_ID "why"
     .venv/bin/python scripts/fcra_admin.py suspend ACCOUNT_ID "why"
     .venv/bin/python scripts/fcra_admin.py find LAST_NAME YYYY-MM-DD [FIRST_NAME]   # every report on a person (found by DOB, names compared)
     .venv/bin/python scripts/fcra_admin.py report REPORT_ID                         # one report in full, with record keys
-    .venv/bin/python scripts/fcra_admin.py suppress YYYY-MM-DD RECORD_KEY "why"     # a deleted record is never reported again for this DOB
+    .venv/bin/python scripts/fcra_admin.py suppress FIRST LAST YYYY-MM-DD RECORD_KEY "why"   # deleted record never reported again for this person
+    .venv/bin/python scripts/fcra_admin.py suppressions                             # every suppression, decrypted
     .venv/bin/python scripts/fcra_admin.py statement FIRST LAST YYYY-MM-DD "text"   # consumer's statement of dispute, carried on later reports
     .venv/bin/python scripts/fcra_admin.py recert-due                               # accounts whose certifications are over 11 months old
     .venv/bin/python scripts/fcra_admin.py log-request disclosure|dispute "Full Name" YYYY-MM-DD "contact" "details" [received ISO time]
@@ -47,6 +48,9 @@ def main(argv: list[str]) -> int:
                 print("    problems:", "; ".join(v["problems"]))
             if v.get("nppes_name"):
                 print(f"    NPPES: {v['nppes_name']} ({v.get('nppes_state')}), name score {v.get('name_score')}")
+    elif cmd in ("approve", "reject", "suspend") and len(args) < 2:
+        print(f"{cmd} needs ACCOUNT_ID and a note (for approve: how you verified the employer)")
+        return 1
     elif cmd in ("approve", "reject", "suspend") and args:
         status = {"approve": "active", "reject": "rejected", "suspend": "suspended"}[cmd]
         ok = fs.set_account_status(args[0], status, "Mike", args[1] if len(args) > 1 else "")
@@ -62,8 +66,11 @@ def main(argv: list[str]) -> int:
     elif cmd == "report" and len(args) == 1:
         r = fs.get_report(args[0])
         print(json.dumps(r, indent=2, default=str) if r else "no such report")
-    elif cmd == "suppress" and len(args) == 3:
-        print("suppressed", fs.add_suppression(args[0], args[1], args[2]))
+    elif cmd == "suppress" and len(args) == 5:
+        print("suppressed", fs.add_suppression(args[0], args[1], args[2], args[3], args[4]))
+    elif cmd == "suppressions":
+        for x in fs.list_suppressions():
+            print(f"{x['id']}  {x['created_at'][:10]}  {x.get('first_name')} {x.get('last_name')}  {x['record_key']}  {x['reason']}")
     elif cmd == "statement" and len(args) == 4:
         print("statement", fs.add_statement(args[0], args[1], args[2], args[3]))
     elif cmd == "recert-due":

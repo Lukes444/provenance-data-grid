@@ -71,7 +71,9 @@ class BatchRequest(BaseModel):
         "contractors), credit, insurance, housing, licensing or any other FCRA purpose."))
 
 
-def _lists_screened() -> list[dict]:
+def _lists_screened(subject: str | None = None) -> list[dict]:
+    """The lists a run actually checked. For a list of people (outside the FCRA employment service) only the
+    sanctions and export lists are checked, so only those are listed."""
     from core.exclusions_db import sources
     out = []
     o, c, u, l = (freshness.get(k) for k in ("ofac", "csl", "uk", "leie"))
@@ -81,6 +83,8 @@ def _lists_screened() -> list[dict]:
         out.append({"list": name, "as_of": as_of})
     if u:
         out.append({"list": "UK Sanctions List", "as_of": u.get("report_date")})
+    if subject == "person":
+        return out
     if l:
         out.append({"list": "HHS OIG List of Excluded Individuals/Entities (LEIE)", "as_of": l.get("source_last_modified")})
     for s in sources():
@@ -222,7 +226,7 @@ async def screen_batch(req: BatchRequest, request: Request):
     record = {
         "run_id": str(uuid.uuid4()),
         "run_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-        "lists_screened": _lists_screened(),
+        "lists_screened": _lists_screened(req.subject),
         "subject": req.subject,
         "subject_filter": ORG_NOTE if req.subject == "organization" else PERSON_NOTE,
         "purpose": PURPOSES[req.purpose],

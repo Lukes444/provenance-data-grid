@@ -99,21 +99,27 @@ def _is_old(d: date | None) -> bool:
 
 
 def _ongoing(list_name, list_as_of, how, excl_date, reason, key, conviction=False) -> dict:
+    """An exclusion still in force (LEIE, SAM.gov): reported at any age. Its date and reason are left out when it
+    was listed more than 7 years ago or the date can't be read, unless the reason is a criminal conviction."""
     d = _parse_date(excl_date)
     rec = {"list": list_name, "list_as_of": list_as_of, "confirmed_by": how, "status": "listed (in force)",
            "record_key": key}
-    if _is_old(d) and not conviction:
-        rec["listed"] = "more than 7 years ago, or date not published"
+    if d is None:
+        rec["listed"] = "date not published"
+    elif _is_old(d) and not conviction:
+        rec["listed"] = "more than 7 years ago"
+        return rec
     else:
         rec["listed_date"] = d.isoformat()
-        if reason:
-            rec["reason_as_published"] = reason
+    if reason and (conviction or (d is not None and not _is_old(d))):
+        rec["reason_as_published"] = reason
     return rec
 
 
-def list_freshness() -> list[str]:
-    """Problems that block a report: a list missing, or not checked against its source recently (1681k strict
-    procedures). Empty list = OK."""
+def list_freshness() -> tuple[list[str], set[str]]:
+    """(blocking problems, stale exclusion sources). OFAC or LEIE not checked recently, or the exclusions database
+    missing, blocks every report (1681k strict procedures). A state, SAM or CMS list that hasn't refreshed in 3 days
+    is left out of the screen and named as not checked on each report, instead of closing the service."""
     from core import freshness
     from core.exclusions_db import sources
     now = datetime.now(timezone.utc)
@@ -141,11 +147,12 @@ def list_freshness() -> list[str]:
     srcs = [s for s in sources() if s["source"] not in SKIP_SOURCES]
     if not srcs:
         problems.append("exclusion lists database unavailable")
+    stale = set()
     for s in srcs:
         t = _ts(s.get("loaded_at") or "")
         if not t or now - t > FRESH_LIMITS["exclusions_loaded"]:
-            problems.append(f"{s['source_name']} not refreshed in the last 3 days")
-    return problems
+            stale.add(s["source"])
+    return problems, stale
 
 
 def _exclusion_candidates(name: str, npi: str, lic: str, lic_state: str) -> list[dict]:
@@ -155,7 +162,8 @@ def _exclusion_candidates(name: str, npi: str, lic: str, lic_state: str) -> list
     rows = []
     c = sqlite3.connect(f"file:{DB_PATH}?mode=ro", uri=True)
     try:
-        cols = ("source", "ext_id", "name", "business", "npi", "license", "state", "excl_type", "excl_date", "detail")
+        cols = ("source", "ext_id", "name", "business", "npi", "license", "state", "excl_type", "excl_date", "detail",
+                "reinstated_date")
         q = f"SELECT {', '.join(cols)} FROM entries WHERE "
         if npi:
             rows += [dict(zip(cols, r)) for r in c.execute(q + "npi = ?", (npi,))]
@@ -172,14 +180,30 @@ def _exclusion_candidates(name: str, npi: str, lic: str, lic_state: str) -> list
     return rows
 
 
-def screen_person(p: dict, suppressed: set[str] | None = None) -> dict:
-    """p: name, dob (YYYY-MM-DD), optional npi, license_number, license_state. Returns confirmed records."""
+END_KEYS = ("exclusion_end", "period_end", "sanction_end", "expiration", "end_date", "reenrollment_bar_expires")
+
+
+def _ended(m: dict, detail: dict, today: date) -> bool:
+    """A published end, expiry or reinstatement date in the past means the record no longer applies."""
+    for v in [m.get("reinstated_date")] + [detail.get(k) for k in END_KEYS]:
+        d = _parse_date(v)
+        if d and d < today:
+            return True
+    return False
+
+
+def screen_person(p: dict, suppressed: set[str] | None = None, skip_sources: set[str] | None = None) -> dict:
+    """p: name, dob (YYYY-MM-DD), optional npi, license_number, license_state. Returns confirmed records.
+    suppressed: keyed hashes of records deleted after a dispute (core.fcra_store.suppressed_keys).
+    skip_sources: exclusion sources left out because they are not current (named on the report)."""
+    from core.fcra_store import record_hash
     import json
     from services.entity_verify import leie_local
     from services.entity_verify.ofac_local import screen_name as sanctions
     from core import freshness
 
     suppressed = suppressed or set()
+    skip_sources = skip_sources or set()
     name = p["name"]
     dob = _parse_date(p.get("dob"))
     npi = _digits(p.get("npi"))
@@ -213,7 +237,7 @@ def screen_person(p: dict, suppressed: set[str] | None = None) -> dict:
         elif npi and rnpi == npi and sc >= WEAK_MATCH:
             how = "name and NPI"
         key = f"leie:{last}|{first}|{rdob}|{edate}".upper()
-        if how and key not in suppressed:
+        if how and record_hash(key) not in suppressed:
             rec = _ongoing("HHS OIG List of Excluded Individuals/Entities (LEIE)", leie_as_of, how, edate,
                            f"Section {code}" if code else None, key,
                            conviction=(code or "").lower() in CONVICTION_CODES)
@@ -221,25 +245,42 @@ def screen_person(p: dict, suppressed: set[str] | None = None) -> dict:
                 rec["note"] = "OIG lists a waiver for this exclusion; see the LEIE entry."
             confirmed.append(rec)
 
-    # --- OFAC SDN and Consolidated: name + full DOB ---
+    # --- OFAC SDN and Consolidated: candidates by DOB (complete), names and aliases scored here ---
     if dob:
-        s = sanctions(name, limit=50)
-        for m in s.get("matches", []):
-            if (m.get("type") or "") != "individual" or not (m.get("list") or "").startswith("OFAC"):
+        mon = date(2000, dob.month, 1).strftime("%b")
+        pats = [f"%DOB {dob.day:02d} {mon} {dob.year}%", f"%DOB {dob.day} {mon} {dob.year}%"]
+        cur = conn.cursor()
+        cur.execute("""SELECT ent_num, sdn_name, program, remarks FROM fleet.ofac_sdn
+                       WHERE sdn_type = 'individual' AND ent_num !~ ':' AND (remarks ILIKE %s OR remarks ILIKE %s)""",
+                    pats)
+        primaries = cur.fetchall()
+        aliases = {}
+        if primaries:
+            ids = [r[0] for r in primaries]
+            cur.execute("SELECT split_part(ent_num, ':aka:', 1), sdn_name FROM fleet.ofac_sdn "
+                        "WHERE split_part(ent_num, ':aka:', 1) = ANY(%s) AND ent_num LIKE '%%:aka:%%'", (ids,))
+            for eid, alias in cur.fetchall():
+                aliases.setdefault(eid, []).append(alias)
+        cur.close()
+        ofac_as_of = freshness.get("ofac").get("source_last_modified")
+        for ent, sdn_name, program, remarks in primaries:
+            if dob not in full_dobs_from_remarks(remarks or ""):
                 continue
-            if m.get("similarity", 0) < POTENTIAL_MATCH:
-                continue
-            key = f"ofac:{m.get('ent_num')}"
-            if dob in full_dobs_from_remarks(m.get("remarks") or "") and key not in suppressed:
-                confirmed.append({"list": m["list"], "list_as_of": s.get("list_as_of"),
-                                  "confirmed_by": "name and date of birth", "status": "listed",
-                                  "program": m.get("program"), "record_key": key})
+            def _variants(n):
+                parts = [x.strip() for x in (n or "").split(",")]
+                return [n] + ([parts[1] + " " + parts[0]] if len(parts) == 2 else [])
+            best = max(score(name, v) for n in [sdn_name] + aliases.get(ent, []) for v in _variants(n))
+            key = f"ofac:{ent}"
+            if best >= POTENTIAL_MATCH and record_hash(key) not in suppressed:
+                lst = "OFAC Consolidated (non-SDN)" if ent.startswith("cons:") else "OFAC SDN"
+                confirmed.append({"list": lst, "list_as_of": ofac_as_of, "confirmed_by": "name and date of birth",
+                                  "status": "listed", "program": program, "record_key": key})
 
     # --- SAM.gov, state lists, CMS revocations: NPI or license + state ---
     today = date.today()
     seen = set()
     for m in _exclusion_candidates(name, npi, lic, lic_state):
-        if m["source"] in SKIP_SOURCES:
+        if m["source"] in SKIP_SOURCES or m["source"] in skip_sources:
             continue
         sc = max(score(name, m.get("name") or ""), score(name, m.get("business") or ""))
         rnpi = _digits(m.get("npi"))
@@ -253,19 +294,22 @@ def screen_person(p: dict, suppressed: set[str] | None = None) -> dict:
             how = "name and license number"
         if not how:
             continue
-        key = f"{m['source']}:{m.get('ext_id') or m.get('name')}|{rnpi}|{m.get('excl_date')}".upper()
-        if key in suppressed or key in seen:
+        # Stable across list reloads and loader changes: the published identifier that confirmed the record, plus
+        # the published date (not the loader's formatted name).
+        ident = f"npi={rnpi}" if how == "name and NPI" else f"license={_norm_license(m.get('license'))}"
+        key = f"{m['source']}:{ident}:{m.get('excl_date') or ''}".upper()
+        if record_hash(key) in suppressed or key in seen:
             continue
         seen.add(key)
         detail = json.loads(m["detail"]) if m.get("detail") else {}
+        if _ended(m, detail, today):
+            continue
         d = _parse_date(m.get("excl_date"))
         if m["source"] in ONGOING_SOURCES:
             confirmed.append(_ongoing(m["list"], m.get("list_as_of"), how, m.get("excl_date"), m.get("excl_type"), key))
             continue
-        # events: CMS revocations, state actions
-        bar = _parse_date(detail.get("reenrollment_bar_expires"))
-        period_end = _parse_date(detail.get("period_end"))
-        if (bar and bar < today) or (period_end and period_end < today) or _is_old(d):
+        # events: CMS revocations, state actions (ended ones already left out above)
+        if _is_old(d):
             continue
         confirmed.append({"list": m["list"], "list_as_of": m.get("list_as_of"), "confirmed_by": how,
                           "status": "listed", "listed_date": d.isoformat(),
@@ -273,8 +317,9 @@ def screen_person(p: dict, suppressed: set[str] | None = None) -> dict:
     return {"confirmed_records": confirmed, "result": "RECORD FOUND" if confirmed else "NO CONFIRMED RECORD"}
 
 
-def coverage_notes() -> list[dict]:
+def coverage_notes(skip_sources: set[str] | None = None) -> list[dict]:
     """The same per-list note on every report: which identifiers can confirm a record on each list."""
+    skip_sources = skip_sources or set()
     from core.exclusions_db import DB_PATH, sources
     notes = [
         {"list": "HHS OIG LEIE", "confirms_with": "name and date of birth, or NPI"},
@@ -298,6 +343,11 @@ def coverage_notes() -> list[dict]:
             continue
         n_npi, n_lic = has.get(s["source"], (0, 0))
         ways = [w for w, n in (("NPI", n_npi), ("license number and state", n_lic)) if n]
+        if s["source"] in skip_sources:
+            notes.append({"list": s["source_name"], "confirms_with": "NOT CHECKED in this report: the list has not "
+                          "refreshed from its official source in the last 3 days; search it yourself",
+                          "official_source": s.get("url")})
+            continue
         notes.append({"list": s["source_name"],
                       "confirms_with": " or ".join(ways) if ways else
                       "nothing: this list publishes no NPI, license number or date of birth, so no record can be "
