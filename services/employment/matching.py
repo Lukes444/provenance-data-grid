@@ -294,17 +294,20 @@ def screen_person(p: dict, suppressed: set[str] | None = None, skip_sources: set
             how = "name and license number"
         if not how:
             continue
-        # Stable across list reloads and loader changes: the published identifier that confirmed the record, plus
-        # the published date (not the loader's formatted name).
-        ident = f"npi={rnpi}" if how == "name and NPI" else f"license={_norm_license(m.get('license'))}"
-        key = f"{m['source']}:{ident}:{m.get('excl_date') or ''}".upper()
-        if record_hash(key) in suppressed or key in seen:
-            continue
-        seen.add(key)
         detail = json.loads(m["detail"]) if m.get("detail") else {}
         if _ended(m, detail, today):
-            continue
+            continue  # before de-duplication, so an ended row can't hide a live one with the same key
+        # Stable across list reloads and loader changes: the published identifier plus the published date
+        # (normalized), not the loader's formatted name. A record is suppressed under either identifier form.
         d = _parse_date(m.get("excl_date"))
+        dkey = d.isoformat() if d else (m.get("excl_date") or "").strip()
+        forms = [f"{m['source']}:npi={rnpi}:{dkey}".upper() if rnpi else None,
+                 f"{m['source']}:license={_norm_license(m.get('license'))}:{dkey}".upper() if m.get("license") else None]
+        forms = [f for f in forms if f]
+        key = forms[0] if how == "name and NPI" or len(forms) == 1 else forms[-1]
+        if any(record_hash(f) in suppressed for f in forms) or key in seen:
+            continue
+        seen.add(key)
         if m["source"] in ONGOING_SOURCES:
             confirmed.append(_ongoing(m["list"], m.get("list_as_of"), how, m.get("excl_date"), m.get("excl_type"), key))
             continue

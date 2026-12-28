@@ -33,6 +33,15 @@ load_dotenv(ROOT / ".env")
 from core import fcra_store as fs  # noqa: E402
 
 
+def _dob(v: str) -> str:
+    """Exactly YYYY-MM-DD, as the service stores it (suppressions and statements are keyed by it)."""
+    import re
+    from datetime import date
+    if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", v.strip()):
+        raise SystemExit(f"date of birth must be YYYY-MM-DD, got {v!r}")
+    return date.fromisoformat(v.strip()).isoformat()
+
+
 def main(argv: list[str]) -> int:
     if not argv:
         print(__doc__)
@@ -56,7 +65,7 @@ def main(argv: list[str]) -> int:
         ok = fs.set_account_status(args[0], status, "Mike", args[1] if len(args) > 1 else "")
         print("done" if ok else "no such account")
     elif cmd == "find" and len(args) in (2, 3):
-        reps = fs.find_reports(args[0], args[1], args[2] if len(args) > 2 else "")
+        reps = fs.find_reports(args[0], _dob(args[1]), args[2] if len(args) > 2 else "")
         print(f"{len(reps)} report(s) on {args[0]} born {args[1]}")
         for r in reps:
             print(f"- {r['created_at']}  {r['id']}  to {r['business_name']} ({r['address']}, {r['city']}, {r['state']} "
@@ -67,12 +76,12 @@ def main(argv: list[str]) -> int:
         r = fs.get_report(args[0])
         print(json.dumps(r, indent=2, default=str) if r else "no such report")
     elif cmd == "suppress" and len(args) == 5:
-        print("suppressed", fs.add_suppression(args[0], args[1], args[2], args[3], args[4]))
+        print("suppressed", fs.add_suppression(args[0], args[1], _dob(args[2]), args[3], args[4]))
     elif cmd == "suppressions":
         for x in fs.list_suppressions():
             print(f"{x['id']}  {x['created_at'][:10]}  {x.get('first_name')} {x.get('last_name')}  {x['record_key']}  {x['reason']}")
     elif cmd == "statement" and len(args) == 4:
-        print("statement", fs.add_statement(args[0], args[1], args[2], args[3]))
+        print("statement", fs.add_statement(args[0], args[1], _dob(args[2]), args[3]))
     elif cmd == "recert-due":
         from datetime import datetime, timedelta, timezone
         cut = (datetime.now(timezone.utc) - timedelta(days=335)).isoformat()
@@ -84,7 +93,7 @@ def main(argv: list[str]) -> int:
         if kind not in ("disclosure", "dispute"):
             print("kind must be disclosure or dispute")
             return 1
-        r = fs.log_request(kind, {"name": name, "dob": dob, "contact": contact, "details": details},
+        r = fs.log_request(kind, {"name": name, "dob": _dob(dob), "contact": contact, "details": details},
                            args[5] if len(args) > 5 else None)
         print(f"logged {r['id']} ({kind}), received {r['received_at']}, due {r['due_at']}")
     elif cmd == "requests":

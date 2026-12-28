@@ -245,6 +245,7 @@ def _report(c: Candidate, run_id: str, acct: dict, now: str, stale: set[str]) ->
     report = {"report_id": fcra_store.new_report_id(), "run_id": run_id, "report_date": now, "employer": acct["business_name"],
               "person": {k: consumer[k] for k in ("name", "dob", "npi", "license_number", "license_state", "ref") if consumer[k]},
               "result": res["result"], "confirmed_records": res["confirmed_records"],
+              "lists_not_checked": len(stale),
               "statements_of_dispute": fcra_store.statements_for(c.first_name, c.last_name, c.dob)}
     return consumer, report
 
@@ -275,10 +276,15 @@ async def order(req: OrderRequest, request: Request):
                     "We can't issue reports right now because a list is not current: " + "; ".join(blocking) +
                     ". Nothing was charged. Try again later.")
     for p in req.people:
+        # Exactly YYYY-MM-DD (date.fromisoformat alone also takes 19800102 and week dates, which would hash
+        # differently for suppressions and skip the DOB searches). Normalized before anything uses it.
         try:
-            d = date.fromisoformat(p.dob)
+            if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", (p.dob or "").strip()):
+                raise ValueError
+            d = date.fromisoformat(p.dob.strip())
             if not (1900 <= d.year <= date.today().year - 14):
                 raise ValueError
+            p.dob = d.isoformat()
         except ValueError:
             return _err(400, "bad_dob", f"Give a full date of birth as YYYY-MM-DD for {p.first_name} {p.last_name}.")
     from core.api_keys import refund_credits
@@ -370,7 +376,8 @@ def _pdf(out: dict) -> bytes:
              (f"  |  License {p['license_number']} ({p.get('license_state') or ''})" if p.get("license_number") else "") +
              (f"  |  Your ref {p['ref']}" if p.get("ref") else ""), 9)
         pdf.ln(2)
-        line(f"Result: {r['result']}", 12, True, 7)
+        line(f"Result: {r['result']}" + (f" ({r['lists_not_checked']} list(s) not checked; see below)"
+                                          if r.get("lists_not_checked") else ""), 12, True, 7)
         if r["confirmed_records"]:
             for rec in r["confirmed_records"]:
                 bits = [f"{rec['list']} (list dated {rec.get('list_as_of') or 'n/a'})",

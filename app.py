@@ -300,7 +300,7 @@ async def swagger_docs():
 
 # Human-facing HTML pages only. Add a page here when one is added to the site.
 SITEMAP_PATHS = ["/", "/screen", "/endpoints", "/methodology", "/docs", "/billing/plans", "/support", "/privacy", "/terms",
-                 "/consumer"]  # add "/employment" once the service is open (FCRA_DATA_KEY and CRA_PHONE set)
+                 "/consumer", "/employment", "/employment/forms"]
 
 _endpoints_html = None
 

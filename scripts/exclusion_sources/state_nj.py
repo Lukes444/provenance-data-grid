@@ -104,7 +104,7 @@ def fetch():
             "excl_type": rec["action"].title(),
             "excl_date": eff.isoformat() if eff else "",
             "reason": _REASON.get(rec["reason"], rec["reason"]),
-            "expiration": "" if exp else rec["expiration"].title(),
+            "expiration": exp.isoformat() if exp else rec["expiration"].title(),  # kept so matching can see it pass
             "permanent": {"Y": "yes", "N": "no"}.get(rec["permanent"], ""),
             "agency_code": rec["agency"],
         }
