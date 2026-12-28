@@ -64,6 +64,11 @@ class PDGClient:
 
 class SanctionsScreenInput(BaseModel):
     name: str = Field(description="Name to screen against US and UK sanctions lists")
+    subject: str = Field(default="organization", description=(
+        "organization or person. A person needs a paid PDG API key, purpose and certify_not_fcra=True; not for "
+        "employment, credit, insurance, housing or licensing decisions (see https://pdg.neprovenance.com/terms)"))
+    purpose: Optional[str] = Field(default=None, description="When subject is person: sanctions_export_compliance or research")
+    certify_not_fcra: bool = Field(default=False, description="When subject is person: must be True")
 
 
 class EntitySearchInput(BaseModel):
@@ -124,26 +129,40 @@ class PDGSanctionsScreen(BaseTool):
     name: str = "pdg_sanctions_screen"
     description: str = (
         "Screen a person or entity name against US sanctions and export lists (OFAC SDN and Consolidated, BIS, State) and the UK Sanctions List, aliases included. "
-        "Returns fuzzy matches with similarity scores. Use for compliance and KYC."
+        "Returns fuzzy matches with similarity scores. Use for sanctions compliance and vendor due diligence. "
+        "Not for employment, credit, insurance, housing or licensing decisions about a person (FCRA)."
     )
     args_schema: Type[BaseModel] = SanctionsScreenInput
     client: PDGClient = Field(default_factory=PDGClient)
 
     model_config = {"arbitrary_types_allowed": True}
 
+    @staticmethod
+    def _params(name, subject, purpose, certify_not_fcra):
+        p = {"name": name, "subject": subject}
+        if subject == "person":
+            p.update({"purpose": purpose or "", "certify_not_fcra": str(bool(certify_not_fcra)).lower()})
+        return p
+
     def _run(
         self,
         name: str,
+        subject: str = "organization",
+        purpose: Optional[str] = None,
+        certify_not_fcra: bool = False,
         run_manager: Optional[CallbackManagerForToolRun] = None,
     ) -> str:
-        return _format(self.client.get("/sanctions/screen", {"name": name}))
+        return _format(self.client.get("/sanctions/screen", self._params(name, subject, purpose, certify_not_fcra)))
 
     async def _arun(
         self,
         name: str,
+        subject: str = "organization",
+        purpose: Optional[str] = None,
+        certify_not_fcra: bool = False,
         run_manager: Optional[AsyncCallbackManagerForToolRun] = None,
     ) -> str:
-        return _format(await self.client.aget("/sanctions/screen", {"name": name}))
+        return _format(await self.client.aget("/sanctions/screen", self._params(name, subject, purpose, certify_not_fcra)))
 
 
 class PDGEntitySearch(BaseTool):

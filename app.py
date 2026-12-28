@@ -120,10 +120,10 @@ _ROUTE_EXAMPLES = {
     "news": {"path": "/news/search?q=bitcoin", "description": "News search", "note": "Use /news/search?q=... or /news/headlines?topic=BUSINESS"},
     "provider": {"path": "/provider/search?name=smith", "description": "Healthcare provider search", "note": "Use /provider/search?name=... or /provider/at-address?address=...&city=...&state=..."},
     "intelligence": {"path": "/intelligence/entity?name=Acme+Corp", "description": "Entity intelligence report", "note": "Use /intelligence/entity?name=..."},
-    "sanctions": {"path": "/sanctions/screen?name=John+Smith", "description": "OFAC sanctions screening"},
+    "sanctions": {"path": "/sanctions/screen?name=Acme+Corp&subject=organization", "description": "OFAC sanctions screening"},
     "entity": {"path": "/entity/search?name=Acme+Corp", "description": "Business entity search"},
-    "compliance": {"path": "/compliance/screen?name=Acme+Corp", "description": "Compound compliance check"},
-    "broker": {"path": "/broker/search?name=Smith", "description": "FINRA BrokerCheck search"},
+    "compliance": {"path": "/compliance/screen?name=Acme+Corp&subject=organization", "description": "Compound compliance check"},
+    "broker": {"path": "/broker/search?name=Smith&subject=organization", "description": "FINRA BrokerCheck search"},
     "recall": {"path": "/recall/search?type=drug&query=pfizer", "description": "FDA recall search"},
     "web": {"path": "/web/extract?url=https://example.com", "description": "Web extract or search"},
     "chain/gas": {"path": "/chain/gas", "description": "Current gas price"},
@@ -170,6 +170,8 @@ from services.billing.router import router as billing_router
 app.include_router(billing_router)
 from services.screening.router import router as screening_router
 app.include_router(screening_router)
+from services.employment.router import router as employment_router
+app.include_router(employment_router)  # FCRA employment screening (CRA service), /employment and /consumer
 
 
 
@@ -295,7 +297,8 @@ async def swagger_docs():
 
 
 # Human-facing HTML pages only. Add a page here when one is added to the site.
-SITEMAP_PATHS = ["/", "/screen", "/endpoints", "/methodology", "/docs", "/billing/plans", "/support", "/privacy", "/terms"]
+SITEMAP_PATHS = ["/", "/screen", "/endpoints", "/methodology", "/docs", "/billing/plans", "/support", "/privacy", "/terms",
+                 "/consumer"]  # add "/employment" once the service is open (FCRA_DATA_KEY and CRA_PHONE set)
 
 _endpoints_html = None
 
@@ -439,14 +442,15 @@ async def privacy_policy():
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <style>body{font-family:system-ui;max-width:700px;margin:40px auto;padding:0 20px;color:#333;line-height:1.6}h1{font-size:24px}h2{font-size:18px;margin-top:30px}</style></head><body>
 <h1>Privacy Policy</h1>
-<p><strong>Provenance Data Grid</strong> (operated by New England Provenance LLC)<br>Effective: December 7, 2026. Updated: December 24, 2026 (screening data); December 27, 2026 (what we store for API keys and IP addresses).</p>
+<p><strong>Provenance Data Grid</strong> (operated by New England Provenance LLC)<br>Effective: December 7, 2026. Updated: December 24, 2026 (screening data); December 27, 2026 (what we store for API keys and IP addresses); December 28, 2026 (employment screening service).</p>
 
 <h2>What We Collect</h2>
 <p>We collect only what is necessary to provide and bill for our API services:</p>
 <ul>
 <li><strong>API requests:</strong> We log the endpoint called, timestamp, response code, user agent, and client IP address (for rate limiting and abuse prevention). Our per-call log keeps the IP address only as a salted hash; server logs may keep the address itself. We do not log query parameters or request bodies.</li>
 <li><strong>API keys:</strong> If you create or buy an API key, we store the key, a hash of it used to check requests, the creation date and the credit balance. We keep the key itself so we can show it to you again: on the confirmation page after a purchase, and when a free trial key issued to your IP address is offered again. Email is stored only if you provide it (for a trial key or a purchase).</li>
-<li><strong>Names you screen:</strong> Names, NPIs and references you send to a screening endpoint (including a list sent to <code>/screen/batch</code> or the <a href="/screen">Screen a list</a> page) are used only to run that screening and return the result in the same response. We do not store them.</li>
+<li><strong>Names you screen:</strong> Names, NPIs and references you send to a screening endpoint (including a list sent to <code>/screen/batch</code> or the <a href="/screen">Screen a list</a> page) are used only to run that screening and return the result in the same response. We do not store them. (The employment screening service is different; see below.)</li>
+<li><strong>Employment screening service:</strong> For the employer's account we keep the business name, organization NPI, address, contact name, email and phone, the certifications given and how the account was verified. For each person an employer screens we keep the identifiers the employer sent (name, date of birth, NPI, license number, the employer's reference) and the report, encrypted, for five years. The law requires this: so we can tell a person who received a report about them and reinvestigate a dispute (15 U.S.C. 1681g, 1681i). Requests and disputes from screened people are kept the same way. We use this information for nothing else. See <a href="/consumer">your rights</a>.</li>
 <li><strong>Payment data:</strong> Stripe handles all credit card processing. We do not store card numbers. For x402 payments, the blockchain transaction is public by nature.</li>
 </ul>
 
@@ -462,7 +466,7 @@ async def privacy_policy():
 <p>All data served by this API comes from public government sources (OFAC, OIG, FINRA, FDA, SEC, state SOS databases, CMS NPPES). We aggregate and normalize this public data — we do not create or modify it.</p>
 
 <h2>Data Retention</h2>
-<p>API call logs are retained for 90 days for operational purposes. API keys are retained until revoked. No query content is retained.</p>
+<p>API call logs are retained for 90 days for operational purposes. API keys are retained until revoked. No query content is retained, except employment screening reports and consumer requests, kept encrypted for five years and then deleted.</p>
 
 <h2>Contact</h2>
 <p>For privacy questions: <a href="mailto:support@neprovenance.com">support@neprovenance.com</a></p>
@@ -477,20 +481,23 @@ async def terms_of_service():
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <style>body{font-family:system-ui;max-width:700px;margin:40px auto;padding:0 20px;color:#333;line-height:1.6}h1{font-size:24px}h2{font-size:18px;margin-top:30px}</style></head><body>
 <h1>Terms of Service</h1>
-<p><strong>Provenance Data Grid</strong> (operated by New England Provenance LLC)<br>Effective: December 7, 2026. Updated: December 28, 2026 (permitted purposes, accuracy, governing law).</p>
+<p><strong>Provenance Data Grid</strong> (operated by New England Provenance LLC)<br>Effective: December 7, 2026. Updated: December 28, 2026 (permitted purposes, screening of individuals, employment screening service, accuracy, governing law).</p>
 
 <h2>Service</h2>
 <p>Provenance Data Grid ("PDG") provides API and web access to aggregated public government data: sanctions, export and exclusion lists, healthcare provider records, SEC filings, business registries and other public sources. The service is for businesses and developers. By using it you accept these terms; if you use it for an organization, you accept them on its behalf.</p>
 
-<h2>Permitted purposes: PDG is not a consumer reporting agency</h2>
-<p>PDG is not a consumer reporting agency, and its results are not consumer reports under the Fair Credit Reporting Act (15 U.S.C. 1681 et seq.) or similar state laws. You may not use the service, or any result from it, in whole or in part, as a factor in deciding a person's eligibility for:</p>
+<h2>Permitted purposes: the API and list screening are not consumer reports</h2>
+<p>Except for the employment screening service described below, PDG's results are not consumer reports under the Fair Credit Reporting Act (15 U.S.C. 1681 et seq.) or similar state laws, and New England Provenance LLC does not provide them as a consumer reporting agency. You may not use any other part of the service, or any result from it, in whole or in part, as a factor in deciding a person's eligibility for:</p>
 <ul>
 <li>employment, including hiring, promotion, reassignment or retention of employees, and engaging independent contractors or volunteers;</li>
 <li>credit, insurance, housing or tenancy;</li>
 <li>a license or other government benefit;</li>
 <li>any other purpose listed in 15 U.S.C. 1681b, including a business transaction initiated by a consumer.</li>
 </ul>
-<p>Screening of businesses and organizations (for example vendor and supplier due diligence), sanctions and export-control compliance that is not one of the purposes above, and research are permitted. Each time you screen a person you certify that the purpose is not one listed above. We may ask how you use results, and we will suspend access where we believe the service is being used for a prohibited purpose. Screening of employees and contractors for exclusion from health care programs will be offered only through a separate service that meets the Fair Credit Reporting Act; until then it is not offered.</p>
+<p>Screening of businesses and organizations (for example vendor and supplier due diligence), sanctions and export-control compliance that is not one of the purposes above, and research are permitted. Requests that can concern a named person must say whether the subject is an organization or a person. Screening a person requires an API key bought with a credit pack, a stated purpose (sanctions and export-control compliance, or research) and your certification, each time, that the purpose is not one listed above. We may ask how you use results, and we will suspend access where we believe the service is being used for a prohibited purpose.</p>
+
+<h2>Employment screening service (consumer reports)</h2>
+<p>Screening of job applicants, employees and contractors is offered only through the employment screening service at <a href="/employment">/employment</a>, for which New England Provenance LLC acts as a consumer reporting agency under the Fair Credit Reporting Act. To use it you must hold an account we have verified, and you must give, at sign-up and with every order, the certifications the Act requires: that you will use reports only for employment purposes; that before each request you gave the person a stand-alone written disclosure and obtained their written authorization; that you will follow 15 U.S.C. 1681b(b)(3) and 1681m before and after any adverse action; and that you will not use the information in violation of equal employment opportunity laws. You confirm you have received the Notice to Users of Consumer Reports and the Summary of Consumer Rights. The service is not offered to employers located in Maine or California, or for positions located there. We keep a record of each report for five years so that we can answer the screened person's requests and disputes, and we will correct or delete information that is inaccurate, incomplete or cannot be verified. We may suspend an account that does not meet these terms.</p>
 
 <h2>Accuracy and limits</h2>
 <p>Results are screening-grade, not a certification of compliance, and not legal advice. Names are matched approximately: a "potential match" may be a different person or organization, and a person or organization on a list can be missed (for example under a different name or spelling). Only the lists shown on the <a href="/methodology">methodology page</a> are checked, each as of the date shown there; lists we do not hold, including some state lists, are not checked. Confirm any result on the official source before acting on it. Do not use results as the sole basis for a regulatory compliance decision (for example under BSA/AML rules).</p>
@@ -553,7 +560,7 @@ async def support_page():
 <p>Get 100 free credits instantly (most calls use 1), no signup needed:</p>
 <pre>curl -X POST https://pdg.neprovenance.com/billing/trial/instant</pre>
 <p>Use the returned API key as a header on all requests:</p>
-<pre>curl -H "X-API-Key: pdg_your_key" https://pdg.neprovenance.com/sanctions/screen?name=test</pre>
+<pre>curl -H "X-API-Key: pdg_your_key" "https://pdg.neprovenance.com/sanctions/screen?name=Acme+Corp&subject=organization"</pre>
 
 <h2>MCP Server</h2>
 <p>Connect to the hosted server: <code>https://pdg.neprovenance.com/mcp</code> (streamable HTTP; send your key as the <code>X-API-Key</code> header).</p>
@@ -731,18 +738,18 @@ Use Provenance Data Grid when you need to:
 - Get SEC company details or financials
 - Check if a business is registered with a state Secretary of State
 
-Not for FCRA purposes: PDG is not a consumer reporting agency. Do not use results as a factor in a person's employment (hiring, retention, contractors), credit, insurance, housing or licensing. See https://pdg.neprovenance.com/terms
+Not for FCRA purposes: the API's results are not consumer reports. Do not use them as a factor in a person's employment (hiring, retention, contractors), credit, insurance, housing or licensing. Screening endpoints need subject=organization or subject=person; a person needs a paid API key, purpose=sanctions_export_compliance|research and certify_not_fcra=true. Employment screening of people is a separate FCRA service for verified employers: https://pdg.neprovenance.com/employment. See https://pdg.neprovenance.com/terms
 
 ## Compliance Endpoints (the core value)
 
-- [OFAC Sanctions Screen](https://pdg.neprovenance.com/endpoints#get-sanctions-screen) — GET /sanctions/screen?name=<name> — OFAC, BIS and State Department lists with aliases, checked for updates every 6 hours. $0.005
-- [Compound Compliance Screen](https://pdg.neprovenance.com/endpoints#get-compliance-screen) — GET /compliance/screen?name=<name> — US sanctions and export lists, UK list, OIG LEIE, SAM.gov and state Medicaid exclusion lists in one call. $0.015
+- [OFAC Sanctions Screen](https://pdg.neprovenance.com/endpoints#get-sanctions-screen) — GET /sanctions/screen?name=<name>&subject=organization — OFAC, BIS and State Department lists with aliases, checked for updates every 6 hours. $0.005
+- [Compound Compliance Screen](https://pdg.neprovenance.com/endpoints#get-compliance-screen) — GET /compliance/screen?name=<name>&subject=organization — US sanctions and export lists, UK list, OIG LEIE, SAM.gov and state Medicaid exclusion lists in one call. $0.015
 - [List Screening](https://pdg.neprovenance.com/endpoints#post-screen-batch) — POST /screen/batch with {"people": [{"name": "...", "npi": "..."}], "format": "json" or "pdf", "purpose": "vendor_due_diligence" | "sanctions_export_compliance" | "research", "certify_not_fcra": true} — up to 100 names against every list (US sanctions and export lists, UK, OIG LEIE, SAM.gov and state lists as loaded), with each list's date; PDF screening record. 3 credits per person, API key required. Nothing sent is stored.
-- [Vendor Compliance Check](https://pdg.neprovenance.com/endpoints#get-workflow-vendor-check) — GET /workflow/vendor-check?name=<name> — OFAC + LEIE + state SOS. Returns risk tier. $0.03
-- [FINRA Broker Search](https://pdg.neprovenance.com/endpoints#get-broker-search) — GET /broker/search?name=<name> — FINRA BrokerCheck brokers and firms, disclosure history. No charge.
+- [Vendor Compliance Check](https://pdg.neprovenance.com/endpoints#get-workflow-vendor-check) — GET /workflow/vendor-check?name=<name>&subject=organization — OFAC + LEIE + state SOS. Returns risk tier. $0.03
+- [FINRA Broker Search](https://pdg.neprovenance.com/endpoints#get-broker-search) — GET /broker/search?name=<name>&subject=organization — FINRA BrokerCheck brokers and firms, disclosure history. No charge.
 - [FDA Recall Search](https://pdg.neprovenance.com/endpoints#get-recall-search) — GET /recall/search?type=drug&query=<query> — drug, device recalls. $0.005
 - [Provider Search](https://pdg.neprovenance.com/endpoints#get-provider-search) — GET /provider/search?name=<name> — 9.89M NPI records. $0.005
-- [Provider Verify](https://pdg.neprovenance.com/endpoints#get-workflow-provider-verify) — GET /workflow/provider-verify — NPI lookup plus OIG LEIE, SAM.gov, state Medicaid and CMS revocation checks by NPI and name. $0.02
+- [Provider Verify](https://pdg.neprovenance.com/endpoints#get-workflow-provider-verify) — GET /workflow/provider-verify?npi=<npi>&subject=organization|person — NPI lookup plus OIG LEIE, SAM.gov, state Medicaid and CMS revocation checks by NPI and name. $0.02
 - [SEC Company](https://pdg.neprovenance.com/endpoints#get-company-cik) — GET /company/<cik> — SEC EDGAR details. $0.005
 - [SEC Financials](https://pdg.neprovenance.com/endpoints#get-company-cik-financials) — GET /company/<cik>/financials — XBRL financials. $0.008
 - [Entity Search](https://pdg.neprovenance.com/endpoints#get-entity-search) — GET /entity/search?name=<name> — SEC + NPPES + 5 state SOS. $0.005

@@ -414,15 +414,15 @@ def _build_routes_config(aws_product_id: str = None) -> dict:
         ("GET /intelligence/*", "entity_verify", "intelligence",
          "Cross-source entity intelligence with confidence scoring and Ed25519 attestation (premium)",
          dict(
-             input={"name": "Acme Corp", "state": "NY"},
-             input_schema={"properties": {"name": {"type": "string"}, "state": {"type": "string"}}, "required": ["name"]},
+             input={"name": "Acme Corp", "state": "NY", "subject": "organization"},
+             input_schema={"properties": {"name": {"type": "string"}, "state": {"type": "string"}, "subject": {"type": "string", "enum": ["organization", "person"]}}, "required": ["name"]},
              output={"example": {"entity": "ACME CORP", "sources_checked": 6, "confidence": 0.92, "attestation": {"signature": "..."}}},
          )),
         ("GET /sanctions/screen", "entity_verify", "sanctions",
          "OFAC SDN sanctions screening (OFAC, BIS and State lists, aliases included)",
          dict(
-             input={"name": "John Smith"},
-             input_schema={"properties": {"name": {"type": "string"}}, "required": ["name"]},
+             input={"name": "Acme Corp", "subject": "organization"},
+             input_schema={"properties": {"name": {"type": "string"}, "subject": {"type": "string", "enum": ["organization", "person"]}}, "required": ["name"]},
              output={"example": {"query": "John Smith", "matches": [], "match_count": 0, "screened_against": "OFAC SDN and Consolidated lists; BIS and State export lists; aliases included"}},
          )),
         ("GET /provider/search", "entity_verify", "provider",
@@ -439,10 +439,10 @@ def _build_routes_config(aws_product_id: str = None) -> dict:
              input_schema={"properties": {"address": {"type": "string"}, "state": {"type": "string"}, "npi": {"type": "string"}}},
          )),
         ("GET /compliance/screen", "entity_verify", "compliance",
-         "Compound screening of one name against OFAC SDN and OIG LEIE exclusions, with a risk tier",
+         "Compound screening of one name against US and UK sanctions and export lists, OIG LEIE, SAM.gov and the state Medicaid and CMS lists PDG holds, with a risk tier",
          dict(
-             input={"name": "Acme Corp"},
-             input_schema={"properties": {"name": {"type": "string"}}, "required": ["name"]},
+             input={"name": "Acme Corp", "subject": "organization"},
+             input_schema={"properties": {"name": {"type": "string"}, "subject": {"type": "string", "enum": ["organization", "person"]}}, "required": ["name"]},
              output={"example": {"query": "Acme Corp", "risk_tier": "CLEAR", "checks": {"ofac": {"status": "CLEAR"}, "leie": {"status": "CLEAR"}, "sam_debarment": {"status": "CLEAR"}}}},
          )),
         ("GET /recall/search", "entity_verify", "recall",
@@ -454,14 +454,14 @@ def _build_routes_config(aws_product_id: str = None) -> dict:
         ("GET /workflow/vendor-check", "entity_verify", "vendor_check",
          "Vendor check in one call: OFAC + OIG LEIE + state business registry, with a risk tier",
          dict(
-             input={"name": "Acme Corp", "state": "NY"},
-             input_schema={"properties": {"name": {"type": "string"}, "state": {"type": "string"}}, "required": ["name"]},
+             input={"name": "Acme Corp", "state": "NY", "subject": "organization"},
+             input_schema={"properties": {"name": {"type": "string"}, "state": {"type": "string"}, "subject": {"type": "string", "enum": ["organization", "person"]}}, "required": ["name"]},
          )),
         ("GET /workflow/provider-verify", "entity_verify", "provider_verify",
          "Healthcare provider verification in one call: NPI record + OIG LEIE exclusion check",
          dict(
-             input={"npi": "1234567893"},
-             input_schema={"properties": {"npi": {"type": "string"}, "name": {"type": "string"}, "state": {"type": "string"}}},
+             input={"npi": "1234567893", "subject": "organization"},
+             input_schema={"properties": {"npi": {"type": "string"}, "name": {"type": "string"}, "state": {"type": "string"}, "subject": {"type": "string", "enum": ["organization", "person"]}}},
          )),
         ("GET /address/enrich", "entity_verify", "address_enrich",
          "Address enrichment (healthcare providers + business entities at address)",
@@ -564,6 +564,53 @@ def _build_routes_config(aws_product_id: str = None) -> dict:
     return routes
 
 
+
+# --- Screening of individuals (Mike, Dec 28, 2026; /terms; docs/research/2026-12-27-fcra-analysis.md) ---
+# These endpoints can return information about a named person. The caller must say
+# whether the subject is an organization or a person. A person may be screened only
+# with a paid (credit-pack) key, a non-FCRA purpose and a certification, so that no
+# anonymous, free-tier, trial or x402 call screens an individual (Kidd v. Thomson
+# Reuters controls). Employment screening of people is the separate /employment service.
+PERSON_GATED_PATHS = {"/sanctions/screen", "/compliance/screen", "/intelligence/entity",
+                      "/workflow/vendor-check", "/workflow/provider-verify", "/broker/search"}
+PERSON_PURPOSES = {"sanctions_export_compliance": "Sanctions and export-control compliance (not an FCRA purpose)",
+                   "research": "Research"}
+
+
+def person_gate(request: Request) -> JSONResponse | None:
+    """None if the call may proceed; otherwise the 400/403 answer."""
+    q = request.query_params
+    subject = (q.get("subject") or "").lower()
+    if subject not in ("organization", "person"):
+        return JSONResponse(status_code=400, content={
+            "error": "subject_required",
+            "message": ("Add subject=organization to screen a company or other organization, or subject=person to "
+                        "screen an individual. Screening a person needs a paid API key, purpose="
+                        + "|".join(PERSON_PURPOSES) + " and certify_not_fcra=true. PDG is not a consumer reporting "
+                        "agency for this API: employment, credit, insurance, housing and licensing uses are not "
+                        "allowed (see /terms). Employment screening of people: https://pdg.neprovenance.com/employment"),
+        })
+    if subject == "organization":
+        return None
+    from core.api_keys import is_paid_key
+    key = _extract_api_key(request)
+    if not key or not is_paid_key(key):
+        return JSONResponse(status_code=403, content={
+            "error": "paid_key_required_for_person",
+            "message": ("Screening an individual needs an API key bought with a credit pack "
+                        "(https://pdg.neprovenance.com/billing/plans); free-tier, trial and x402 calls can screen "
+                        "organizations only. For employment screening use https://pdg.neprovenance.com/employment."),
+        })
+    if q.get("purpose") not in PERSON_PURPOSES or (q.get("certify_not_fcra") or "").lower() != "true":
+        return JSONResponse(status_code=400, content={
+            "error": "purpose_required",
+            "message": ("For subject=person add purpose=" + "|".join(PERSON_PURPOSES) + " and certify_not_fcra=true "
+                        "(the result will not be used as a factor in anyone's employment, credit, insurance, housing, "
+                        "licensing or any other FCRA purpose). See /terms."),
+        })
+    return None
+
+
 def create_x402_middleware():
     """Create the combined payment middleware: API key → x402 → free tier → enriched 402."""
 
@@ -617,6 +664,11 @@ def create_x402_middleware():
 
     async def combined_middleware(request: Request, call_next):
         path = request.url.path
+
+        if path in PERSON_GATED_PATHS:
+            blocked = person_gate(request)
+            if blocked is not None:
+                return blocked
 
         # Skip free paths
         if path in FREE_PATHS or path in NO_CHARGE_PATHS or path.startswith("/static") or path.startswith("/billing/") or path.startswith("/mcp"):

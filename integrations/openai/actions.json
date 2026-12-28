@@ -31,6 +31,41 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "subject",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "organization",
+                "person"
+              ]
+            },
+            "description": "organization or person. A person needs a paid API key, purpose (sanctions_export_compliance or research) and certify_not_fcra=true. Not for employment, credit, insurance, housing or licensing decisions (see https://pdg.neprovenance.com/terms)."
+          },
+          {
+            "name": "purpose",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "sanctions_export_compliance",
+                "research"
+              ]
+            },
+            "description": "Required when subject=person"
+          },
+          {
+            "name": "certify_not_fcra",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            },
+            "description": "Required true when subject=person"
           }
         ],
         "responses": {
@@ -389,6 +424,41 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "subject",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "organization",
+                "person"
+              ]
+            },
+            "description": "organization or person. A person needs a paid API key, purpose (sanctions_export_compliance or research) and certify_not_fcra=true. Not for employment, credit, insurance, housing or licensing decisions (see https://pdg.neprovenance.com/terms)."
+          },
+          {
+            "name": "purpose",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "sanctions_export_compliance",
+                "research"
+              ]
+            },
+            "description": "Required when subject=person"
+          },
+          {
+            "name": "certify_not_fcra",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            },
+            "description": "Required true when subject=person"
           }
         ],
         "responses": {
@@ -425,6 +495,41 @@
               "type": "string",
               "default": "individual"
             }
+          },
+          {
+            "name": "subject",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "organization",
+                "person"
+              ]
+            },
+            "description": "organization or person. A person needs a paid API key, purpose (sanctions_export_compliance or research) and certify_not_fcra=true. Not for employment, credit, insurance, housing or licensing decisions (see https://pdg.neprovenance.com/terms)."
+          },
+          {
+            "name": "purpose",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "sanctions_export_compliance",
+                "research"
+              ]
+            },
+            "description": "Required when subject=person"
+          },
+          {
+            "name": "certify_not_fcra",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            },
+            "description": "Required true when subject=person"
           }
         ],
         "responses": {

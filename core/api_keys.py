@@ -334,3 +334,27 @@ def get_key_info(api_key: str) -> dict | None:
     except Exception as e:
         logger.error(f"get_key_info error: {e}")
         return None
+
+
+def is_paid_key(api_key: str) -> bool:
+    """True for a key bought through Stripe checkout (session id cs_...), not a free trial key.
+
+    Screening of individuals and the FCRA employment service need a key tied to a
+    paying, identified customer (see /terms)."""
+    if not api_key:
+        return False
+    try:
+        conn = _db_conn()
+        cur = conn.cursor()
+        cur.execute("SELECT stripe_session_id FROM fleet.api_keys WHERE key_hash = %s", (_hash_key(api_key),))
+        row = cur.fetchone()
+        cur.close()
+        conn.close()
+        return bool(row and (row[0] or "").startswith("cs_"))
+    except Exception as e:
+        logger.error(f"is_paid_key error: {e}")
+        return False
+
+
+def key_hash(api_key: str) -> str:
+    return _hash_key(api_key)

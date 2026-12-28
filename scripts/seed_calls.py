@@ -39,9 +39,9 @@ SAMPLES = {
     "/web/extract-batch": ("POST", "/web/extract-batch", {"urls": ["https://example.com"]}),
     "/web/search": "/web/search?q=OFAC+screening+API",
     "/entity/search": "/entity/search?name=Acme&state=NY",
-    "/sanctions/screen": "/sanctions/screen?name=John+Smith",
-    "/compliance/screen": "/compliance/screen?name=Acme+Corp",
-    "/broker/search": "/broker/search?name=John+Smith",
+    "/sanctions/screen": "/sanctions/screen?name=Acme+Corp&subject=organization",
+    "/compliance/screen": "/compliance/screen?name=Acme+Corp&subject=organization",
+    "/broker/search": "/broker/search?name=Acme+Securities&subject=organization",
     "/recall/search": "/recall/search?query=metformin&type=drug",
     "/provider/search": "/provider/search?name=smith&state=MA",
     "/provider/at-address": "/provider/at-address?address=55+Fruit+St&city=Boston&state=MA",
@@ -54,8 +54,8 @@ SAMPLES = {
     "/chain/tx/{tx_hash}": "/chain/tx/0x5c504ed432cb51138bcf09aa5e8a410dd4a1e204ef84bfed1be16dfba1b22060?chain=base",
     "/market/search": "/market/search?q=election",
     "/market/quote/{market_id}": None,  # filled from a live /market/search result
-    "/workflow/vendor-check": "/workflow/vendor-check?name=Acme+Corp&state=NY",
-    "/workflow/provider-verify": "/workflow/provider-verify?npi=1003000126",
+    "/workflow/vendor-check": "/workflow/vendor-check?name=Acme+Corp&state=NY&subject=organization",
+    "/workflow/provider-verify": "/workflow/provider-verify?npi=1003014952&subject=organization",
 }
 
 

@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Employment exclusion screening for healthcare employers (FCRA) — Provenance Data Grid</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="description" content="Screen job applicants, employees and contractors against OIG LEIE, SAM.gov, state Medicaid exclusion lists and OFAC, matched on date of birth, NPI or license, under the Fair Credit Reporting Act.">
+<link rel="canonical" href="https://pdg.neprovenance.com/employment">
+<style>
+body{font-family:system-ui;max-width:860px;margin:40px auto;padding:0 20px;color:#222;line-height:1.6}
+h1{font-size:27px;margin-bottom:6px}h2{font-size:19px;margin-top:34px}
+label{font-weight:600;display:block;margin-top:12px}
+input[type=text],input[type=email],textarea{width:100%;box-sizing:border-box;font:14px system-ui;padding:7px;border:1px solid #bbb;border-radius:6px}
+textarea{height:150px;font-family:ui-monospace,monospace}
+button{margin-top:14px;padding:10px 18px;font-size:15px;border:0;border-radius:6px;background:#0b1344;color:#fff;cursor:pointer}
+.box{background:#f6f7fa;border-radius:8px;padding:12px 16px;margin-top:16px}.hint{color:#666;font-size:13px}
+.cert{font-weight:400;display:flex;gap:8px;margin-top:8px}.err{color:#a40000}#aout,#oout{white-space:pre-wrap;font-size:14px;margin-top:10px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}
+</style></head><body>
+<p><a href="/">Provenance Data Grid</a> &rsaquo; Employment screening</p>
+<h1>Exclusion screening for job applicants, employees and contractors</h1>
+<p>For healthcare employers: check people against OIG's List of Excluded Individuals/Entities, SAM.gov exclusions,
+the state Medicaid exclusion lists we hold, CMS revocations and the OFAC sanctions lists, before hire and as often
+as you re-screen. Each person gets a one-page report. A record is reported only when it is confirmed to be that
+person: the name matches <em>and</em> the date of birth, NPI or license number agrees.</p>
+<div class="box">This is a consumer report service under the Fair Credit Reporting Act (FCRA). New England
+Provenance LLC is the consumer reporting agency for it. You must give each person a stand-alone disclosure and get
+their written authorization before you order a report, and follow the FCRA's steps before and after any adverse
+action. Templates are on the <a href="/employment/forms">forms page</a>. Not offered to employers in Maine or
+California, or for positions there.</div>
+
+<h2>What one report checks, and how records are confirmed</h2>
+<ul>
+<li><strong>OIG LEIE:</strong> name and date of birth, or NPI.</li>
+<li><strong>OFAC SDN and Consolidated lists:</strong> name and full date of birth.</li>
+<li><strong>SAM.gov exclusions and CMS revocations:</strong> NPI.</li>
+<li><strong>State Medicaid exclusion lists</strong> (which states, with dates: <a href="/methodology">methodology</a>): NPI, or license number and state, where the state publishes them.</li>
+</ul>
+<p>Where a list publishes no identifier we can match on, the report says so and names the list for you to search
+yourself. Unconfirmed name similarities are never reported: they would be inaccurate information about someone.</p>
+
+<h2>Price</h2>
+<p>3 credits a person: 1.5 cents on the $5 pack, 0.9 cents on the $300 pack. <a href="/billing/plans">Credit packs</a>.
+No contract.</p>
+
+<h2>How to start</h2>
+<ol>
+<li>Buy a credit pack (<a href="/billing/plans">plans</a>). A free trial key cannot be used for this service.</li>
+<li>Read the <a href="/static/fcra/notice-to-users.pdf">Notice to Users of Consumer Reports</a> and
+<a href="/static/fcra/summary-of-rights.pdf">A Summary of Your Rights Under the FCRA</a>.</li>
+<li>Apply below with your key, your organization's NPI and the certifications. We check the NPI against NPPES and
+open the account; if something does not match, we review it by hand.</li>
+<li>Order reports below, with each person's date of birth (and NPI or license number if they have one).</li>
+</ol>
+
+<h2>Apply for an account</h2>
+<label for="akey">API key (from a credit pack)</label><input type="text" id="akey" placeholder="pdg_...">
+<div class="grid">
+<div><label for="bn">Organization name (as registered in NPPES)</label><input type="text" id="bn"></div>
+<div><label for="onpi">Organization NPI</label><input type="text" id="onpi"></div>
+<div><label for="ad">Street address</label><input type="text" id="ad"></div>
+<div><label for="ci">City</label><input type="text" id="ci"></div>
+<div><label for="stt">State (2 letters)</label><input type="text" id="stt" maxlength="2"></div>
+<div><label for="zp">ZIP</label><input type="text" id="zp"></div>
+<div><label for="cn">Contact name</label><input type="text" id="cn"></div>
+<div><label for="ce">Contact email</label><input type="email" id="ce"></div>
+<div><label for="ph">Phone</label><input type="text" id="ph"></div>
+</div>
+<p><strong>Certifications</strong> (all are required):</p>
+<div id="certs"></div>
+<button type="button" id="apply">Apply</button>
+<div id="aout"></div>
+
+<h2>Order reports</h2>
+<label for="okey">API key</label><input type="text" id="okey" placeholder="pdg_...">
+<label for="people">People, one per line: first name, last name, date of birth (YYYY-MM-DD), NPI (optional), license number (optional), license state (optional), your reference (optional)</label>
+<textarea id="people" placeholder="Jane, Doe, 1980-04-12, 1234567893&#10;John, Smith, 1975-09-30, , RN123456, PA, EMP-0042"></textarea>
+<p class="hint">Up to 100 people per order.</p>
+<label class="cert"><input type="checkbox" id="ocert"> <span>For every person in this order we requested the report for an
+employment purpose, gave the required stand-alone disclosure and hold the person's written authorization, and the
+position is not located in Maine or California.</span></label>
+<button type="button" id="order">Order reports (PDF)</button>
+<div id="oout"></div>
+
+<h2>Questions</h2>
+<p>Employers: <a href="mailto:support@neprovenance.com">support@neprovenance.com</a>. People who were screened:
+see <a href="/consumer">your rights and how to get or dispute your file</a>.</p>
+<p class="hint"><a href="/terms">Terms</a> · <a href="/privacy">Privacy</a> · <a href="/methodology">Methodology</a></p>
+
+<script>
+const $ = id => document.getElementById(id);
+const CERTS = {
+ employment_purpose_only: "We will request reports only for employment purposes (evaluating a person for employment, promotion, reassignment or retention as an employee, or engagement as a contractor) and will use them for no other purpose.",
+ disclosure_and_authorization: "Before requesting a report on any person, we will have given that person a clear and conspicuous written disclosure, in a document that consists solely of the disclosure, that a consumer report may be obtained for employment purposes, and obtained the person's written authorization (15 U.S.C. 1681b(b)(2)).",
+ adverse_action: "Before taking any adverse action based in whole or in part on a report, we will give the person a copy of the report and 'A Summary of Your Rights Under the Fair Credit Reporting Act', and after acting we will give the notice required by 15 U.S.C. 1681m (15 U.S.C. 1681b(b)(3)).",
+ equal_employment_opportunity: "Information from these reports will not be used in violation of any applicable federal or state equal employment opportunity law or regulation.",
+ notices_received: "We have received and read 'Notice to Users of Consumer Reports: Obligations of Users Under the FCRA' and 'A Summary of Your Rights Under the Fair Credit Reporting Act'.",
+ not_maine_or_california: "Our organization is not located in Maine or California, and we will not use this service for positions located in Maine or California."
+};
+$("certs").innerHTML = Object.entries(CERTS).map(([k, t]) =>
+  `<label class="cert"><input type="checkbox" data-k="${k}"> <span>${t}</span></label>`).join("");
+$("apply").addEventListener("click", async () => {
+  const certifications = {};
+  document.querySelectorAll("#certs input").forEach(i => certifications[i.dataset.k] = i.checked);
+  const body = {business_name: $("bn").value.trim(), org_npi: $("onpi").value.trim(), address: $("ad").value.trim(),
+    city: $("ci").value.trim(), state: $("stt").value.trim().toUpperCase(), zip: $("zp").value.trim(),
+    contact_name: $("cn").value.trim(), contact_email: $("ce").value.trim(), phone: $("ph").value.trim(), certifications};
+  const r = await fetch("/employment/account", {method: "POST",
+    headers: {"Content-Type": "application/json", "X-API-Key": $("akey").value.trim()}, body: JSON.stringify(body)});
+  const d = await r.json().catch(() => ({}));
+  $("aout").innerHTML = r.ok ? `Account ${d.account_id}: ${d.status}. ${d.message}` :
+    `<span class="err">${d.message || (d.detail && JSON.stringify(d.detail)) || r.status}</span>`;
+});
+$("order").addEventListener("click", async () => {
+  const people = $("people").value.split(/\r?\n/).map(l => l.trim()).filter(Boolean).map(l => {
+    const c = l.split(",").map(x => x.trim());
+    const p = {first_name: c[0], last_name: c[1], dob: c[2]};
+    if (c[3]) p.npi = c[3]; if (c[4]) p.license_number = c[4]; if (c[5]) p.license_state = c[5].toUpperCase();
+    if (c[6]) p.ref = c[6];
+    return p;
+  });
+  if (!people.length) { $("oout").innerHTML = '<span class="err">Enter at least one person.</span>'; return; }
+  if (!$("ocert").checked) { $("oout").innerHTML = '<span class="err">Tick the order certification.</span>'; return; }
+  $("oout").textContent = `Screening ${people.length} people...`;
+  const r = await fetch("/employment/screen", {method: "POST",
+    headers: {"Content-Type": "application/json", "X-API-Key": $("okey").value.trim()},
+    body: JSON.stringify({people, certify_order: true, format: "pdf"})});
+  if (!r.ok) { const d = await r.json().catch(() => ({})); $("oout").innerHTML = `<span class="err">${d.message || (d.detail && JSON.stringify(d.detail)) || r.status}</span>`; return; }
+  const blob = await r.blob(); const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = (r.headers.get("Content-Disposition") || "").split('filename="')[1]?.replace('"', "") || "pdg-employment-reports.pdf";
+  a.click(); $("oout").textContent = `Done. ${r.headers.get("X-Credits-Remaining") || "?"} credits left.`;
+});
+</script>
+</body></html>

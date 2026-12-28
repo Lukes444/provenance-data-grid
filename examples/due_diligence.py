@@ -140,9 +140,9 @@ def step_compliance_screen(client: httpx.Client, company_name: str) -> dict:
     - SAM.gov: federal debarment/exclusion records
     """
     print(f"\n[2/4] Running compound compliance screening")
-    print(f"      GET /compliance/screen?name={company_name}")
+    print(f"      GET /compliance/screen?name={company_name}&subject=organization")
 
-    result = pdg_get(client, "/compliance/screen", {"name": company_name})
+    result = pdg_get(client, "/compliance/screen", {"name": company_name, "subject": "organization"})
 
     if not result:
         return {"screened": False, "overall_status": "ERROR", "checks": {}}

@@ -62,6 +62,9 @@ CERTIFICATION = (
 class BatchRequest(BaseModel):
     people: list[Person] = Field(..., min_length=1, max_length=MAX_PEOPLE)
     format: str = Field("json", description="json or pdf")
+    subject: str | None = Field(None, description="Required: organization (companies and other organizations) or "
+                                                  "person (individuals; needs a paid API key and purpose "
+                                                  "sanctions_export_compliance or research)")
     purpose: str | None = Field(None, description="Required: " + ", ".join(PURPOSES))
     certify_not_fcra: bool = Field(False, description=(
         "Required true: the results will not be used as a factor in employment (hiring, retention, "
@@ -121,12 +124,12 @@ def _pdf(record: dict) -> bytes:
     pdf.set_auto_page_break(True, margin=15)
     pdf.add_page()
     pdf.set_font("Helvetica", "B", 15)
-    pdf.cell(0, 9, "Screening record", new_x="LMARGIN", new_y="NEXT")
+    pdf.cell(0, 9, "Screening record (not a consumer report)", new_x="LMARGIN", new_y="NEXT")
     pdf.set_font("Helvetica", "", 9)
     for line in (f"Run ID: {record['run_id']}", f"Run at: {record['run_at']} (UTC)",
                  f"People screened: {len(record['results'])}",
                  f"Potential matches: {sum(1 for r in record['results'] if r['status'] != 'CLEAR')}",
-                 f"Purpose (stated by the user): {record['purpose']}",
+                 f"Purpose (stated by the user): {record['purpose']}; list of: {'people' if record.get('subject') == 'person' else 'organizations'}",
                  "Provider: Provenance Data Grid (pdg.neprovenance.com), New England Provenance LLC"):
         pdf.cell(0, 5, _latin1(line), new_x="LMARGIN", new_y="NEXT")
     pdf.ln(3)
@@ -179,6 +182,23 @@ async def screen_batch(req: BatchRequest, request: Request):
                         "contractors), credit, insurance, housing or licensing is not permitted. See /terms."),
             "purposes": PURPOSES})
     key = _extract_api_key(request)
+    if req.subject not in ("organization", "person"):
+        return JSONResponse(status_code=400, content={
+            "error": "subject_required",
+            "message": ("Set subject to organization (a list of companies or other organizations) or person (a list "
+                        "of individuals). Employment screening of people: https://pdg.neprovenance.com/employment")})
+    if req.subject == "person":
+        from core.api_keys import is_paid_key
+        if not key or not is_paid_key(key):
+            return JSONResponse(status_code=403, content={
+                "error": "paid_key_required_for_person",
+                "message": ("Screening individuals needs an API key bought with a credit pack "
+                            "(https://pdg.neprovenance.com/billing/plans); trial keys can screen organizations only. "
+                            "For employment screening use https://pdg.neprovenance.com/employment.")})
+        if req.purpose not in ("sanctions_export_compliance", "research"):
+            return JSONResponse(status_code=400, content={
+                "error": "purpose_not_allowed_for_person",
+                "message": "For a list of people the purpose must be sanctions_export_compliance or research."})
     per_person = credits_for_price(get_pricing("entity_verify", "compliance"))
     needed = per_person * len(req.people)
     if not key:
@@ -199,6 +219,7 @@ async def screen_batch(req: BatchRequest, request: Request):
         "run_id": str(uuid.uuid4()),
         "run_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "lists_screened": _lists_screened(),
+        "subject": req.subject,
         "purpose": PURPOSES[req.purpose],
         "certification": CERTIFICATION,
         "results": results,

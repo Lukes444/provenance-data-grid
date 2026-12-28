@@ -49,7 +49,7 @@ API Key: not set (using free tier / dry-run mode)
       SEC CIK found: 320193
 
 [2/4] Screening against OFAC sanctions list
-      GET /sanctions/screen?name=Apple
+      GET /sanctions/screen?name=Apple&subject=organization
       CLEAR — no sanctions matches found
 
 [3/4] Fetching SEC financial data

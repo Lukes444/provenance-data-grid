@@ -31,7 +31,7 @@ CHECKS = [
     {"path": "/weather/42.36,-71.06", "expect_status": 402},
     {"path": "/web/extract?url=https://example.com", "expect_status": 402},
     {"path": "/entity/search?name=Apple&state=NY", "expect_status": 402},
-    {"path": "/sanctions/screen?name=test", "expect_status": 402},
+    {"path": "/sanctions/screen?name=test&subject=organization", "expect_status": 402},
     {"path": "/market/search?q=bitcoin", "expect_status": 402},
 ]
 

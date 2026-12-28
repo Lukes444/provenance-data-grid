@@ -76,8 +76,12 @@ async def _post(path: str, body: dict) -> dict:
             return {"error": f"HTTP {resp.status_code}", "message": resp.text[:300]}
 
 
+_extra_params = contextvars.ContextVar("pdg_extra_params", default={})
+
+
 async def _call(path: str, params: dict = None) -> dict:
     global PDG_API_KEY
+    params = {**(params or {}), **_extra_params.get()}
     caller = _hosted_caller.get()
     headers = {"User-Agent": "pdg-mcp"}
     if caller is not None:
@@ -214,14 +218,15 @@ TOOLS.append(types.Tool(
         "type": "object", "properties": {"name": {"type": "string"}, "npi": {"type": "string"},
                                          "ref": {"type": "string", "description": "Your own reference, e.g. a vendor ID"}},
         "required": ["name"]}},
+        "subject": {"type": "string", "enum": ["organization", "person"], "description": "What the list contains. A list of people needs a paid API key and purpose sanctions_export_compliance or research."},
         "purpose": {"type": "string", "enum": ["vendor_due_diligence", "sanctions_export_compliance", "research"]},
         "certify_not_fcra": {"type": "boolean", "description": "Must be true: results will not be used for employment, credit, insurance, housing, licensing or any other FCRA purpose."}},
-        "required": ["people", "purpose", "certify_not_fcra"]},
+        "required": ["people", "subject", "purpose", "certify_not_fcra"]},
     annotations={"readOnlyHint": True, "destructiveHint": False, "openWorldHint": False}))
 
 DISPATCH = {
     "screen_roster": lambda a: _post("/screen/batch", {"people": a["people"], "format": "json",
-                                                        "purpose": a.get("purpose"),
+                                                        "purpose": a.get("purpose"), "subject": a.get("subject"),
                                                         "certify_not_fcra": bool(a.get("certify_not_fcra"))}),
     "crypto_price": lambda a: _call(f"/price/crypto/{a['symbol']}"),
     "crypto_top": lambda a: _call("/price/crypto", {"limit": a.get("limit", 20)}),
@@ -248,6 +253,48 @@ DISPATCH = {
     "vendor_check": lambda a: _call("/workflow/vendor-check", {"name": a["name"], **({"state": a["state"]} if a.get("state") else {})}),
     "provider_verify": lambda a: _call("/workflow/provider-verify", {k: v for k, v in a.items() if v}),
 }
+
+# Tools that can return information about a named person must declare the subject
+# (Mike, Dec 28, 2026; see /terms). A person needs a paid key, a non-FCRA purpose and
+# the certification; the API enforces it. Employment screening is /employment, not MCP.
+SUBJECT_TOOLS = {"sanctions_screen", "compliance_screen", "broker_search", "vendor_check", "provider_verify"}
+SUBJECT_PROPS = {
+    "subject": {"type": "string", "enum": ["organization", "person"],
+                "description": "organization (company or other organization) or person (an individual: needs a paid API key, "
+                               "purpose and certify_not_fcra=true)"},
+    "purpose": {"type": "string", "enum": ["sanctions_export_compliance", "research"],
+                "description": "Required when subject is person"},
+    "certify_not_fcra": {"type": "boolean",
+                         "description": "Required true when subject is person: the result will not be used as a factor in "
+                                        "anyone's employment, credit, insurance, housing, licensing or other FCRA purpose"},
+}
+for _t in TOOLS:
+    if _t.name in SUBJECT_TOOLS:
+        _schema = dict(_t.input_schema)
+        _schema["properties"] = {**_schema.get("properties", {}), **SUBJECT_PROPS}
+        _schema["required"] = list(dict.fromkeys(list(_schema.get("required", [])) + ["subject"]))
+        _t.input_schema = _schema
+        _t.description = (_t.description + " Not for employment, credit, insurance, housing, licensing or other FCRA "
+                          "purposes (see https://pdg.neprovenance.com/terms); set subject.")
+
+
+def _with_subject(fn):
+    def call(a):
+        extra = {k: (str(a[k]).lower() if isinstance(a[k], bool) else a[k])
+                 for k in ("subject", "purpose", "certify_not_fcra") if a.get(k) not in (None, "")}
+
+        async def run():
+            token = _extra_params.set(extra)
+            try:
+                return await fn(a)
+            finally:
+                _extra_params.reset(token)
+        return run()
+    return call
+
+
+for _n in SUBJECT_TOOLS:
+    DISPATCH[_n] = _with_subject(DISPATCH[_n])
 
 
 # --- MCP protocol handlers ---

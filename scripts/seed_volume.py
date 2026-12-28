@@ -57,7 +57,7 @@ DAILY_CALLS = [
     ("/company/320193/financials", "Apple financials"),
 
     # Sanctions
-    ("/sanctions/screen?name=ROSNEFT", "OFAC screening"),
+    ("/sanctions/screen?name=ROSNEFT&subject=organization", "OFAC screening"),
 
     # Prediction markets
     ("/market/search?q=bitcoin", "BTC prediction markets"),

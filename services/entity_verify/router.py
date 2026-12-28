@@ -1,6 +1,6 @@
 """Entity verification service: US business lookups, federal data. (Property data disabled Dec 21, 2026.)"""
 
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import Depends, APIRouter, HTTPException, Query
 
 from core.config import get_cache_ttl
 from core.cache import cached_get, cached_set
@@ -18,6 +18,17 @@ from services.entity_verify.sec_local import search_sec_local
 from services.entity_verify.ofac_local import screen_name as ofac_screen
 
 router = APIRouter(tags=["entity_verify"])
+
+
+def screening_subject(
+    subject: str = Query(..., description="organization or person. A person needs a paid API key, a purpose and "
+                                          "certify_not_fcra=true; this API is not for employment, credit, insurance, "
+                                          "housing or licensing (see /terms)."),
+    purpose: str | None = Query(None, description="Required when subject=person: sanctions_export_compliance or research"),
+    certify_not_fcra: bool = Query(False, description="Required true when subject=person"),
+):
+    """Declared on every endpoint that can return information about a named person (enforced in the middleware)."""
+    return subject
 
 # States with Socrata SOS APIs + NE Provenance states for address lookups
 SOS_STATES = set(get_supported_states())  # NY, PA, CT, CO, OR
@@ -312,6 +323,7 @@ async def company_financials(cik: str):
 
 @router.get("/sanctions/screen", summary="Sanctions and export screening — OFAC, BIS and State lists, aliases included")
 async def sanctions_screen(
+    _subject: str = Depends(screening_subject),
     name: str = Query(..., description="Name to screen against OFAC SDN list"),
 ):
     """Screen a name against the US OFAC Specially Designated Nationals (SDN) list.
@@ -342,6 +354,7 @@ async def sanctions_screen(
 
 @router.get("/broker/search", tags=["entity_verify"], summary="FINRA BrokerCheck — search brokers and investment advisors")
 async def broker_search(
+    _subject: str = Depends(screening_subject),
     name: str = Query(..., description="Broker or advisor name"),
     type: str = Query("individual", description="Search type: individual or firm"),
     limit: int = Query(10, description="Max results (default 10)"),
@@ -411,6 +424,7 @@ async def recall_search(
 
 @router.get("/compliance/screen", tags=["entity_verify"], summary="Compound screening — sanctions and export lists, OIG LEIE, SAM.gov and state exclusion lists in one call")
 async def compliance_screen(
+    _subject: str = Depends(screening_subject),
     name: str = Query(..., description="Name to screen (person or entity)"),
 ):
     """Run OFAC SDN and OIG LEIE exclusion list checks in parallel.
@@ -444,6 +458,7 @@ async def compliance_screen(
 
 @router.get("/intelligence/entity", tags=["intelligence"], summary="Entity intelligence — cross-source report with confidence score and Ed25519 attestation")
 async def entity_intelligence(
+    _subject: str = Depends(screening_subject),
     name: str = Query(..., description="Business or entity name"),
     state: str = Query(None, description="Two-letter state code"),
     address: str = Query(None, description="Street address (if known)"),
@@ -497,6 +512,7 @@ async def entity_intelligence(
 
 @router.get("/workflow/vendor-check", tags=["workflow"], summary="Vendor check — sanctions, exclusion lists (LEIE, SAM.gov, state) and state business registry in one call")
 async def workflow_vendor_check(
+    _subject: str = Depends(screening_subject),
     name: str = Query(..., description="Vendor or entity name to screen"),
     state: str = Query(None, description="Two-letter state code for SOS lookup"),
 ):
@@ -574,6 +590,7 @@ async def workflow_vendor_check(
 
 @router.get("/workflow/provider-verify", tags=["workflow"], summary="Provider verification — NPI lookup plus LEIE, SAM.gov, state Medicaid and CMS checks in one call")
 async def workflow_provider_verify(
+    _subject: str = Depends(screening_subject),
     npi: str = Query(None, description="10-digit NPI number"),
     name: str = Query(None, description="Provider name (if NPI not known)"),
     state: str = Query(None, description="State code (helps narrow search)"),

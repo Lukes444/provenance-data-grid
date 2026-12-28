@@ -25,8 +25,8 @@ same request. Results are screening-grade: a potential match needs review on the
 and the record is not a certification of compliance.</div>
 <div class="box"><strong>Permitted purposes only.</strong> PDG is not a consumer reporting agency. Do not use this
 screen, or its results, for decisions about a person's employment (hiring, retention, contractors), credit,
-insurance, housing or licensing. Screening of employees and contractors will be offered separately, through a
-service that meets the Fair Credit Reporting Act. See the <a href="/terms">terms</a>.</div>
+insurance, housing or licensing. Screening of employees and contractors is a separate
+<a href="/employment">service that meets the Fair Credit Reporting Act</a>. See the <a href="/terms">terms</a>.</div>
 
 <label for="key">API key</label>
 <input type="text" id="key" placeholder="pdg_..." autocomplete="off">
@@ -38,6 +38,11 @@ service that meets the Fair Credit Reporting Act. See the <a href="/terms">terms
 <p class="hint">Optionally add the NPI after a comma. Or load a CSV file with a <code>name</code> column
 (and optional <code>npi</code> and <code>ref</code> columns): <input type="file" id="csv" accept=".csv,text/csv"></p>
 
+<label for="subject">This list contains</label>
+<select id="subject">
+<option value="organization">Companies or other organizations</option>
+<option value="person">People (needs a key bought with a credit pack; purpose sanctions/export compliance or research)</option>
+</select>
 <label for="purpose">Purpose</label>
 <select id="purpose">
 <option value="">Choose a purpose</option>
@@ -93,13 +98,13 @@ async function run(format) {
   people = people.map((p, n) => refs[n] ? {...p, ref: refs[n]} : p);
   if (!key) { $("out").innerHTML = '<p class="err">Enter an API key first.</p>'; return; }
   if (!people.length) { $("out").innerHTML = '<p class="err">Enter at least one name.</p>'; return; }
-  const purpose = $("purpose").value, certify_not_fcra = $("certify").checked;
+  const purpose = $("purpose").value, certify_not_fcra = $("certify").checked, subject = $("subject").value;
   if (!purpose || !certify_not_fcra) { $("out").innerHTML = '<p class="err">Choose a purpose and tick the certification.</p>'; return; }
   if (people.length > 100) { $("out").innerHTML = '<p class="err">Up to 100 names per run; split the list.</p>'; return; }
   $("out").textContent = `Screening ${people.length} name(s)...`;
   const r = await fetch("/screen/batch", {method: "POST",
     headers: {"Content-Type": "application/json", "X-API-Key": key},
-    body: JSON.stringify({people, format, purpose, certify_not_fcra})});
+    body: JSON.stringify({people, format, purpose, certify_not_fcra, subject})});
   if (!r.ok) { const d = await r.json().catch(() => ({})); $("out").innerHTML = `<p class="err">${d.message || d.detail || r.status}</p>`; return; }
   if (format === "pdf") {
     const blob = await r.blob(); const a = document.createElement("a");

@@ -193,7 +193,7 @@ async def create_instant_trial(request: Request):
         "credits": TRIAL_CREDITS,
         "usage": {
             "header": "X-API-Key",
-            "example": f'curl -H "X-API-Key: {key}" https://pdg.neprovenance.com/sanctions/screen?name=test',
+            "example": f'curl -H "X-API-Key: {key}" https://pdg.neprovenance.com/sanctions/screen?name=Acme+Corp&subject=organization',
         },
         "message": f"Your API key is ready. Add 'X-API-Key: {key}' as a header to all requests. You have {TRIAL_CREDITS} credits that work on any endpoint. When credits run out, buy more at /billing/plans.",
         "balance_check": "GET /billing/balance with your X-API-Key header",
