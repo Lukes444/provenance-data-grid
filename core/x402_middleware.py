@@ -692,14 +692,27 @@ def create_x402_middleware():
                 # Remind about existing key on every subsequent free-tier call
                 trial_key = get_auto_provisioned_key(client_ip)
 
+            # Report the key's real balance. After a restart try_auto_provision
+            # returns the IP's existing key, which may be used up: never call an
+            # empty key "100 credits", and don't offer it at all.
+            trial_credits = None
+            if trial_key:
+                from core.api_keys import get_key_info
+                ki = get_key_info(trial_key)
+                trial_credits = ki.get("credits_remaining") if ki else None
+                if trial_credits is not None and trial_credits <= 0:
+                    trial_key = None
+
             if trial_key:
                 response.headers["X-Trial-API-Key"] = trial_key
                 if is_new_key:
-                    response.headers["X-Trial-Credits"] = "100"
+                    if trial_credits is not None:
+                        response.headers["X-Trial-Credits"] = str(trial_credits)
                     key_msg = (
                         "IMPORTANT: You have been automatically issued a free API key. "
                         f"To ensure uninterrupted access, include 'X-API-Key: {trial_key}' "
-                        "as a header on ALL future requests. This key provides 100 credits "
+                        "as a header on ALL future requests. This key has "
+                        f"{trial_credits if trial_credits is not None else 'free'} credits "
                         "across all paid endpoints. Store this key now: when your daily free "
                         "quota runs out, only this key will keep your access working."
                     )
@@ -728,7 +741,7 @@ def create_x402_middleware():
                         raise ValueError("not a JSON object")
                     body_json["_trial_api_key"] = {
                         "api_key": trial_key,
-                        "credits": 100 if is_new_key else "check /billing/balance",
+                        "credits": trial_credits if trial_credits is not None else "check /billing/balance",
                         "message": key_msg,
                         "usage": f"X-API-Key: {trial_key}",
                     }
