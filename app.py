@@ -446,13 +446,13 @@ async def privacy_policy():
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <style>body{font-family:system-ui;max-width:700px;margin:40px auto;padding:0 20px;color:#333;line-height:1.6}h1{font-size:24px}h2{font-size:18px;margin-top:30px}</style></head><body>
 <h1>Privacy Policy</h1>
-<p><strong>Provenance Data Grid</strong> (operated by New England Provenance LLC)<br>Effective: December 7, 2026. Updated: December 24, 2026 (screening data).</p>
+<p><strong>Provenance Data Grid</strong> (operated by New England Provenance LLC)<br>Effective: December 7, 2026. Updated: December 24, 2026 (screening data); December 27, 2026 (what we store for API keys and IP addresses).</p>
 
 <h2>What We Collect</h2>
 <p>We collect only what is necessary to provide and bill for our API services:</p>
 <ul>
-<li><strong>API requests:</strong> We log the endpoint called, timestamp, response code, and client IP address (for rate limiting and abuse prevention). We do not log query parameters or request bodies.</li>
-<li><strong>API keys:</strong> If you create an API key, we store the key hash, creation date, and credit balance. Email is optional and stored only if you provide it for a trial key.</li>
+<li><strong>API requests:</strong> We log the endpoint called, timestamp, response code, user agent, and client IP address (for rate limiting and abuse prevention). Our per-call log keeps the IP address only as a salted hash; server logs may keep the address itself. We do not log query parameters or request bodies.</li>
+<li><strong>API keys:</strong> If you create or buy an API key, we store the key, a hash of it used to check requests, the creation date and the credit balance. We keep the key itself so we can show it to you again: on the confirmation page after a purchase, and when a free trial key issued to your IP address is offered again. Email is stored only if you provide it (for a trial key or a purchase).</li>
 <li><strong>Names you screen:</strong> Names, NPIs and references you send to a screening endpoint (including a list sent to <code>/screen/batch</code> or the <a href="/screen">Screen a list</a> page) are used only to run that screening and return the result in the same response. We do not store them.</li>
 <li><strong>Payment data:</strong> Stripe handles all credit card processing. We do not store card numbers. For x402 payments, the blockchain transaction is public by nature.</li>
 </ul>
