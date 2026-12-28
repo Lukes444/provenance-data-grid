@@ -100,6 +100,6 @@ Actual values will vary based on the company searched and current database conte
 
 ### API access
 
-PDG endpoints use x402 micropayments ($0.002-$0.008 per call). In dry-run mode (no API key), endpoints return data with pricing info in the response headers.
+PDG endpoints use x402 micropayments ($0.001-$0.03 per call; compliance screening from $0.005; every price is on https://pdg.neprovenance.com/endpoints). In dry-run mode (no API key), endpoints return data with pricing info in the response headers.
 
 For paid access, visit: https://pdg.neprovenance.com

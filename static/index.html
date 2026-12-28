@@ -122,7 +122,7 @@
     <div class="eyebrow">Provenance Data Grid</div>
     <h1>Compliance screening for <span style="color:var(--terracotta)">AI agents</span> and developers</h1>
     <p>Screen names against US and UK sanctions and export lists, OIG LEIE, SAM.gov and state Medicaid exclusion lists in a single call, or screen a whole staff list at once and download a dated record. Search 9.89M healthcare providers, look up SEC filings, check FINRA and FDA records. Searches that normally take a dozen government websites, in one API.</p>
-    <p>No sales call, no contract, no minimum spend. <strong>10 free calls a day</strong> to try any endpoint. Pay as you go from $0.005/call. Available as an MCP server that works natively with Claude, Cursor, and any AI agent framework.</p>
+    <p>No sales call, no contract, no minimum spend. <strong>10 free calls a day</strong> to try any endpoint. Pay as you go: compliance screening from {{COMPLIANCE_FROM}} a call, other endpoints from {{OTHER_FROM}}. Available as an MCP server that works natively with Claude, Cursor, and any AI agent framework.</p>
     <div class="hero-btns">
       <a href="/billing/plans#trial-section" class="btn-terra">Get Free Trial Key &rsaquo;</a>
       <a href="/endpoints" class="btn-outline">All Endpoints &rsaquo;</a>
@@ -146,9 +146,9 @@
   <div class="w">
     <div class="eyebrow">Data coverage</div>
     <h2>Sanctions and exclusion lists, one API</h2>
-    <p class="lead">Enterprise compliance tools charge $10K–$100K/year and require weeks to set up. Government sites require manual searches with no API access. We give you programmatic access to all of them for $0.005/call, with compound screening that checks multiple databases in parallel.</p>
+    <p class="lead">Enterprise compliance tools are sold on annual contracts. The government lists sit on separate websites, each searched or downloaded on its own. We give you programmatic access to all of them from {{COMPLIANCE_FROM}} a call, with compound screening that checks the lists on <a href="/methodology" style="color:inherit">/methodology</a> in one call.</p>
     <div class="stats">
-      <div class="stat"><div class="stat-label">Compliance Screening</div><div class="stat-value">100K+</div><div class="stat-sub">US sanctions and export lists from OFAC, BIS and State + OIG LEIE, checked for updates every 6 hours. Compound screening in one call.</div></div>
+      <div class="stat"><div class="stat-label">Compliance Screening</div><div class="stat-value">100K+</div><div class="stat-sub">US and UK sanctions and export lists, OIG LEIE, SAM.gov and state Medicaid exclusion lists. Sanctions checked for updates every 6 hours, other lists daily. Compound screening in one call.</div></div>
       <div class="stat"><div class="stat-label">Healthcare Providers</div><div class="stat-value">9.89M</div><div class="stat-sub">CMS NPPES. All 50 US states.</div></div>
       <div class="stat"><div class="stat-label">FINRA Brokers &amp; Firms</div><div class="stat-value">Live</div><div class="stat-sub">Live FINRA BrokerCheck search: brokers, firms, disclosure history. No charge.</div></div>
       <div class="stat"><div class="stat-label">FDA Recalls</div><div class="stat-value">Live</div><div class="stat-sub">Live openFDA search of drug and device enforcement actions, with recall class.</div></div>
@@ -170,8 +170,6 @@
     <h2>Built for developers, not enterprise sales</h2>
     <p class="lead">Compliance data has been locked behind expensive enterprise contracts and manual government websites. We make it accessible to any developer or AI agent — instant API access, no signup, transparent pricing. Every response includes source attribution so you know exactly where the data came from.</p>
     <div class="cards">
-      <div class="card"><div class="card-icon"><svg fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg></div><h3>Cryptographic Attestation</h3><p>Ed25519 digital signatures accompany all entity intelligence and verified price responses. Agents verify signatures against our published public key to confirm data origin and integrity in transit.</p></div>
-      <div class="card"><div class="card-icon"><svg fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/></svg></div><h3>Multi-Source Verification</h3><p>Cryptocurrency prices are queried simultaneously from three independent, regulated sources. A verified price is returned only when all three report values within a 0.5% tolerance band. Individual source values and deviations are included in every response.</p></div>
       <div class="card"><div class="card-icon"><svg fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M13 10V3L4 14h7v7l9-11h-7z"/></svg></div><h3>Confidence Scoring</h3><p>Entity intelligence responses include a quantitative confidence score derived from source authority weighting, cross-source corroboration, and data freshness. An entity confirmed across four authoritative databases receives a materially higher score than one found in a single source.</p></div>
       <div class="card"><div class="card-icon"><svg fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg></div><h3>Compliance Screening</h3><p>OFAC Specially Designated Nationals list screening with both exact and fuzzy matching is embedded in every entity intelligence report. Results include match classification, similarity scores, and associated sanctions program details.</p></div>
       <div class="card"><div class="card-icon"><svg fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M20.25 6.375c0 2.278-3.694 4.125-8.25 4.125S3.75 8.653 3.75 6.375m16.5 0c0-2.278-3.694-4.125-8.25-4.125S3.75 4.097 3.75 6.375m16.5 0v11.25c0 2.278-3.694 4.125-8.25 4.125s-8.25-1.847-8.25-4.125V6.375m16.5 0v3.75m-16.5-3.75v3.75m16.5 0v3.75C20.25 16.153 16.556 18 12 18s-8.25-1.847-8.25-4.125v-3.75m16.5 0c0 2.278-3.694 4.125-8.25 4.125s-8.25-1.847-8.25-4.125"/></svg></div><h3>High Availability</h3><p>Three-tier response strategy ensures continuity: primary cache, stale cache with explicit age disclosure, and structured error responses. When an upstream source experiences an outage, the most recent verified response is served with a staleness indicator rather than failing the request.</p></div>
@@ -183,13 +181,11 @@
 <div class="section">
   <div class="w">
     <div class="eyebrow">Endpoints</div>
-    <h2>Every endpoint, two pricing tiers</h2>
-    <p class="lead">Standard endpoints return data from individual sources at $0.001 to $0.008 per call. Premium endpoints perform cross-source verification, consensus checking, and return cryptographically signed attestations at $0.01 to $0.03 per call. All endpoints accept payment via the x402 protocol.</p>
-    <div class="ep-cat"><div class="ep-cat-header"><h3>Entity Intelligence</h3><span class="badge-premium">Premium &middot; Signed</span></div><div class="ep-grid"><div class="ep premium"><div><code>/intelligence/entity</code><div class="desc">Cross-references 6+ authoritative sources with confidence scoring and attestation</div></div><div class="price">$0.025</div></div></div></div>
-    <div class="ep-cat"><div class="ep-cat-header"><h3>Verified Prices</h3><span class="badge-premium">Premium &middot; Signed</span></div><div class="ep-grid"><div class="ep premium"><div><code>/price/verified/crypto/{symbol}</code><div class="desc">Three-source consensus verification with signed attestation</div></div><div class="price">$0.010</div></div></div></div>
+    <h2>Endpoints and prices</h2>
+    <p class="lead">Compliance screening from {{COMPLIANCE_FROM}} a call; the compound screen checks the lists on <a href="/methodology" style="color:inherit">/methodology</a> for $0.015. Other endpoints (market data, blockchain, prediction markets, web) from {{OTHER_FROM}}. Premium endpoints perform cross-source verification and return cryptographically signed attestations. All endpoints accept payment via the x402 protocol.</p>
     <div class="ep-cat"><div class="ep-cat-header"><h3>Entity &amp; Compliance</h3></div><div class="ep-grid">
-      <div class="ep"><div><code>/compliance/screen</code><div class="desc">Compound screening: OFAC SDN + OIG LEIE exclusions in one call</div></div><div class="price">$0.015</div></div>
-      <div class="ep"><div><code>/sanctions/screen</code><div class="desc">OFAC SDN screening with exact and fuzzy matching (OFAC SDN + Consolidated, BIS and State export lists, with aliases)</div></div><div class="price">$0.005</div></div>
+      <div class="ep"><div><code>/compliance/screen</code><div class="desc">Compound screening: US and UK sanctions and export lists, OIG LEIE, SAM.gov, state Medicaid and CMS lists in one call</div></div><div class="price">$0.015</div></div>
+      <div class="ep"><div><code>/sanctions/screen</code><div class="desc">Sanctions screening with exact and fuzzy matching (OFAC SDN + Consolidated, BIS and State export lists, UK Sanctions List, with aliases)</div></div><div class="price">$0.005</div></div>
       <div class="ep"><div><code>/broker/search</code><div class="desc">FINRA BrokerCheck: brokers, firms, disciplinary history</div></div><div class="price">no charge</div></div>
       <div class="ep"><div><code>/recall/search</code><div class="desc">FDA drug and device recalls with severity classification (78K+ records)</div></div><div class="price">$0.005</div></div>
       <div class="ep"><div><code>/provider/search</code><div class="desc">Search 9.89M US healthcare providers by name, NPI, location, or specialty</div></div><div class="price">$0.005</div></div>
@@ -198,7 +194,10 @@
       <div class="ep"><div><code>/company/{cik}/financials</code><div class="desc">Pre-parsed XBRL financial data: revenue, net income, assets, equity, EPS</div></div><div class="price">$0.008</div></div>
       <div class="ep"><div><code>/address/enrich</code><div class="desc">Address enrichment combining healthcare provider and business entity data at an address</div></div><div class="price">$0.008</div></div>
     </div></div>
-    <div class="ep-cat"><div class="ep-cat-header"><h3>Market Data</h3></div><div class="ep-grid">
+    <div class="ep-cat"><div class="ep-cat-header"><h3>Entity Intelligence</h3><span class="badge-premium">Premium &middot; Signed</span></div><div class="ep-grid"><div class="ep premium"><div><code>/intelligence/entity</code><div class="desc">Cross-references 6+ authoritative sources with confidence scoring and attestation</div></div><div class="price">$0.025</div></div></div></div>
+    <h3 style="margin:40px 0 16px;font-size:1.25rem">Other endpoints</h3>
+    <div class="ep-cat"><div class="ep-cat-header"><h3>Verified Prices</h3><span class="badge-premium">Premium &middot; Signed</span></div><div class="ep-grid"><div class="ep premium"><div><code>/price/verified/crypto/{symbol}</code><div class="desc">Three-source consensus verification with signed attestation</div></div><div class="price">$0.010</div></div></div></div>
+    <div class="ep-cat"><div class="ep-cat-header"><h3>Market Data, Weather and News</h3></div><div class="ep-grid">
       <div class="ep"><div><code>/price/crypto/{symbol}</code><div class="desc">Current price, 24-hour change, volume, and market capitalization</div></div><div class="price">$0.002</div></div>
       <div class="ep"><div><code>/price/stock/{ticker}</code><div class="desc">Equity quote with day range, volume, and previous close</div></div><div class="price">$0.003</div></div>
       <div class="ep"><div><code>/weather/{coordinates}</code><div class="desc">Current conditions and 48-hour forecast for any global coordinate</div></div><div class="price">$0.002</div></div>
@@ -244,13 +243,13 @@
       <div class="card" style="text-align:center;border:1.5px solid var(--navy);box-shadow:0 4px 20px rgba(11,19,68,0.12)">
         <div style="background:var(--navy);color:#fff;font-size:11px;font-weight:700;padding:3px 12px;border-radius:20px;display:inline-block;margin-bottom:8px;text-transform:uppercase;letter-spacing:0.05em">Most Flexible</div>
         <h3 style="margin-bottom:4px">API Key</h3>
-        <div style="font-family:'Plus Jakarta Sans';font-size:2rem;font-weight:800;color:var(--navy);margin:8px 0"><span style="font-size:14px;font-weight:400;color:#6c718e">from </span>$0.003<span style="font-size:14px;font-weight:400;color:#6c718e">/call</span></div>
-        <p style="color:#6c718e;font-size:13px;margin-bottom:16px">Credit packs from $5. Pay by card, Apple Pay, or Google Pay. Credits never expire.</p>
+        <div style="font-family:'Plus Jakarta Sans';font-size:2rem;font-weight:800;color:var(--navy);margin:8px 0"><span style="font-size:14px;font-weight:400;color:#6c718e">from </span>$0.003<span style="font-size:14px;font-weight:400;color:#6c718e">/credit</span></div>
+        <p style="color:#6c718e;font-size:13px;margin-bottom:16px">Credit packs from $5 (1,000 credits); $0.003 a credit with the 100,000 pack. Most calls use 1 credit. Pay by card, Apple Pay, or Google Pay. Credits never expire.</p>
         <a href="/billing/plans" class="btn-terra" style="width:100%;justify-content:center;padding:10px">Buy Credits</a>
       </div>
       <div class="card" style="text-align:center;border:1.5px solid var(--border)">
         <h3 style="margin-bottom:4px">x402 Protocol</h3>
-        <div style="font-family:'Plus Jakarta Sans';font-size:2rem;font-weight:800;color:var(--navy);margin:8px 0"><span style="font-size:14px;font-weight:400;color:#6c718e">from </span>$0.001<span style="font-size:14px;font-weight:400;color:#6c718e">/call</span></div>
+        <div style="font-family:'Plus Jakarta Sans';font-size:2rem;font-weight:800;color:var(--navy);margin:8px 0"><span style="font-size:14px;font-weight:400;color:#6c718e">from </span>{{ANY_FROM}}<span style="font-size:14px;font-weight:400;color:#6c718e">/call</span></div>
         <p style="color:#6c718e;font-size:13px;margin-bottom:16px">Pay per call in USDC on Base. No account needed. Best for autonomous agents.</p>
         <a href="/docs" class="btn-outline" style="width:100%;justify-content:center;padding:10px">Learn More</a>
       </div>

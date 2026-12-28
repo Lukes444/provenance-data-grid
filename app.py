@@ -50,13 +50,26 @@ async def lifespan(app: FastAPI):
     print("Fleet shut down")
 
 
+def _yaml_floor(group: str | None = None, exclude: str | None = None) -> str:
+    """Lowest per-call price in config/services.yaml for a group (or all groups but one).
+    Used only for the OpenAPI description, which is built before routes exist;
+    pages use core/endpoints_page.price_floors."""
+    from core.config import load_services_config
+    pricing = load_services_config()["pricing"]
+    prices = [v for g, eps in pricing.items()
+              if (group is None or g == group) and g != exclude
+              for v in eps.values() if v]
+    return f"${min(prices):g}"
+
+
 app = FastAPI(
     title="Provenance Data Grid",
     description=(
         "Compliance screening and entity intelligence API for AI agents and developers. "
         "OFAC sanctions, OIG LEIE exclusions, FINRA BrokerCheck, FDA recalls, 9.89M healthcare "
         "providers, SEC filings, business entity search. US and UK sanctions lists, OIG, SAM.gov and state Medicaid exclusion lists in one API. "
-        "10 free calls/day, then from $0.005/call. Hosted MCP server: https://pdg.neprovenance.com/mcp"
+        f"10 free calls/day, then compliance screening from {_yaml_floor('entity_verify')}/call, "
+        f"other endpoints from {_yaml_floor(exclude='entity_verify')}/call. Hosted MCP server: https://pdg.neprovenance.com/mcp"
     ),
     version="0.1.0",
     contact={"name": "New England Provenance LLC", "email": "support@neprovenance.com", "url": "https://pdg.neprovenance.com"},
@@ -384,7 +397,7 @@ async def agent_card():
         },
         "capabilities": {
             "free_tier": {"calls_per_day": FREE_CALLS_PER_DAY, "no_auth_required": True},
-            "pricing": {"model": "per-call", "range": "$0.002-$0.03"},
+            "pricing": {"model": "per-call", "range": _price_range()},
         },
         "documentationUrl": "https://pdg.neprovenance.com/docs",
         "openApiUrl": "https://pdg.neprovenance.com/openapi.json",
@@ -620,7 +633,7 @@ async def mcp_server_card():
             "model": "per-call",
             "currency": "USD",
             "free_tier": f"{FREE_CALLS_PER_DAY} calls/day per IP, all endpoints",
-            "range": "$0.001-$0.03",
+            "range": _price_range(),
         },
         "tools_count": len(_MCP_TOOLS),
         "categories": ["compliance", "entity-verification", "market-data", "web-extraction"],
@@ -639,11 +652,27 @@ async def mcp_server_card():
     }
 
 
+def _floors() -> dict:
+    """Starting prices, computed from the live price table (core/endpoints_page.price_floors)."""
+    from core.endpoints_page import price_floors
+    return price_floors(app.openapi())
+
+
+def _price_range() -> str:
+    f = _floors()
+    return f"{f['any_from']}-{f['any_to']}"
+
+
 @app.get("/", response_class=HTMLResponse, include_in_schema=False)
 async def trust_page():
     index = STATIC_DIR / "index.html"
     if index.exists():
-        return HTMLResponse(content=index.read_text())
+        f = _floors()
+        page = (index.read_text()
+                .replace("{{COMPLIANCE_FROM}}", f["compliance_from"])
+                .replace("{{OTHER_FROM}}", f["other_from"])
+                .replace("{{ANY_FROM}}", f["any_from"]))
+        return HTMLResponse(content=page)
     return HTMLResponse(content="<h1>Fleet Data Services</h1><p><a href='/docs'>API Docs</a></p>")
 
 
@@ -653,11 +682,11 @@ async def trust_page():
 async def llms_txt():
     from fastapi.responses import PlainTextResponse
     return PlainTextResponse(content="""\
-# Last updated: 2026-12-24
+# Last updated: 2026-12-27
 
 # Provenance Data Grid
 
-> Compliance screening and entity intelligence API for AI agents. Government screening data in one API: US sanctions and export lists (OFAC, BIS, State), the UK Sanctions List, OIG LEIE, SAM.gov and state Medicaid exclusion lists, FINRA BrokerCheck, FDA recalls and state business registries, plus 9.89M healthcare providers and SEC EDGAR — all in one API. From $0.005/call, 10 free calls/day, no signup needed. The alternative is $10K-$100K/year enterprise tools or manually searching separate government websites.
+> Compliance screening and entity intelligence API for AI agents. Government screening data in one API: US sanctions and export lists (OFAC, BIS, State), the UK Sanctions List, OIG LEIE, SAM.gov and state Medicaid exclusion lists, FINRA BrokerCheck, FDA recalls and state business registries, plus 9.89M healthcare providers and SEC EDGAR — all in one API. Compliance screening from {{COMPLIANCE_FROM}}/call, other endpoints from {{OTHER_FROM}}/call; 10 free calls/day, no signup needed. The alternative is an enterprise tool on an annual contract or searching separate government websites by hand.
 
 ## Quick Start
 
@@ -708,7 +737,7 @@ Use Provenance Data Grid when you need to:
 
 - **Free tier**: 10 calls/day per IP across all endpoints, no auth
 - **Instant trial**: POST /billing/trial/instant — 100 free credits
-- **API keys**: $5/1K, $40/10K, $300/100K at /billing/plans
+- **API keys**: credit packs $5/1K, $40/10K, $300/100K credits at /billing/plans ($0.005 to $0.003 a credit; most calls use 1 credit, see /endpoints)
 - **x402**: USDC on Base for crypto-native agents
 - **MCP**: hosted at https://pdg.neprovenance.com/mcp (streamable HTTP; send your API key as the X-API-Key header)
 
@@ -720,7 +749,7 @@ Use Provenance Data Grid when you need to:
 - [Pricing](https://pdg.neprovenance.com/pricing)
 - [MCP Server (PyPI)](https://pypi.org/project/pdg-mcp/)
 - [GitHub](https://github.com/Lukes444/provenance-data-grid)
-""")
+""".replace("{{COMPLIANCE_FROM}}", _floors()["compliance_from"]).replace("{{OTHER_FROM}}", _floors()["other_from"]))
 
 
 @app.get("/.well-known/x402", include_in_schema=False)

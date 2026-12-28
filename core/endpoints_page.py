@@ -184,3 +184,33 @@ with an API key (<a href="/billing/plans">credit packs</a>) or with USDC on Base
 Machine-readable: <a href="/openapi.json">OpenAPI</a> · <a href="/llms.txt">llms.txt</a> ·
 <a href="/.well-known/mcp.json">MCP server card</a> · <a href="/sitemap.xml">sitemap</a></div></footer>
 </body></html>"""
+
+
+# Sections whose endpoints count as compliance screening for the
+# "compliance from $X" line. Everything else is an "other endpoint".
+COMPLIANCE_SECTIONS = ("screening", "workflow", "intelligence", "entity_verify")
+
+
+def _usd(p: float) -> str:
+    return f"${p:g}"
+
+
+def price_floors(spec: dict) -> dict:
+    """Starting prices quoted on the home page, llms.txt and discovery files.
+
+    Computed from the same price table the API charges (no-charge endpoints
+    excluded), so the "from" prices cannot drift from the real ones.
+    """
+    compliance, other = [], []
+    for key, items in _group(spec).items():
+        for _m, path, _op in items:
+            p = _price(path)
+            if p:
+                (compliance if key in COMPLIANCE_SECTIONS else other).append(p)
+    every = compliance + other
+    return {
+        "compliance_from": _usd(min(compliance)),
+        "other_from": _usd(min(other)),
+        "any_from": _usd(min(every)),
+        "any_to": _usd(max(every)),
+    }

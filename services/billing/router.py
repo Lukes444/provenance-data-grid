@@ -56,7 +56,7 @@ async def plans_page(request: Request):
           <h3>{p['name']}</h3>
           <div class="plan-price">{price_display}</div>
           <div class="plan-credits">{p['credits']:,} credits</div>
-          <div class="plan-per">{p['per_call']} per call</div>
+          <div class="plan-per">{p['per_call']} per credit</div>
           <form method="POST" action="/billing/checkout">
             <input type="hidden" name="plan" value="{plan_id}">
             <input type="email" name="email" placeholder="your@email.com" required class="email-input">
