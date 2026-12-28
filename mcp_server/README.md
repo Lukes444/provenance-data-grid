@@ -39,13 +39,16 @@ pip install pdg-mcp
 
 ## Tools
 
+**Screening a person or an organization.** Every screening tool takes `subject`: `organization` (companies and other organizations; individual records are left out) or `person`. Screening a person needs an API key bought with a credit pack, `purpose` (`sanctions_export_compliance` or `research`) and `certify_not_fcra: true`, and checks sanctions and export lists only. These tools are not for employment, credit, insurance, housing or licensing decisions about a person (the Fair Credit Reporting Act); see https://pdg.neprovenance.com/terms. Employment screening of applicants, employees and contractors is a separate service for verified employers: https://pdg.neprovenance.com/employment
+
+
 ### Compliance Workflows (compound, one-call)
 
 | Tool | Description | Price |
 |------|-------------|-------|
 | `vendor_check` | Sanctions and export lists + LEIE, SAM.gov and state exclusion lists + state business registry → risk tier | $0.03 |
 | `provider_verify` | NPI lookup + LEIE, SAM.gov, state Medicaid and CMS checks by NPI and name | $0.02 |
-| `screen_roster` | Up to 100 names at once against every list, with list dates (API key; 3 credits a name) | $0.015 a name |
+| `screen_roster` | Up to 100 organizations (or people, sanctions lists only) at once, with list dates (API key; subject, purpose and certification required; 3 credits a name) | $0.015 a name |
 | `compliance_screen` | US and UK sanctions lists + LEIE, SAM.gov and state Medicaid exclusion lists in one call | $0.015 |
 
 ### Entity & Compliance (individual)
@@ -53,7 +56,7 @@ pip install pdg-mcp
 | Tool | Description | Price |
 |------|-------------|-------|
 | `sanctions_screen` | Sanctions screening (OFAC, BIS and State lists plus the UK Sanctions List, aliases included, checked every 6 hours) | $0.005 |
-| `broker_search` | FINRA BrokerCheck | no charge |
+| `broker_search` | FINRA BrokerCheck, firms only | no charge |
 | `recall_search` | FDA drug + device recalls (78K+ records) | $0.005 |
 | `provider_search` | 9.89M US healthcare providers by name, NPI, specialty | $0.005 |
 | `company_detail` | SEC company details + filings | $0.005 |
